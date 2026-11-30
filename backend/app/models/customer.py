@@ -7,3 +7,5 @@ class Customer(db.Model):
     email = db.Column(db.String(160), nullable=False)
     phone = db.Column(db.String(50))
     company_id = db.Column(db.Integer, db.ForeignKey("company.id"), nullable=False, index=True)
+    # Custom fields' values ({field id: value}).
+    custom = db.Column(db.JSON, nullable=False, default=dict, server_default="{}")

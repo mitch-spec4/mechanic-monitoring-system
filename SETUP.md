@@ -356,6 +356,18 @@ Messages can use `{job}`, `{customer}`, `{equipment}`, `{technician}`, `{status}
 
 **What ran.** The page lists the last 100 runs with their result. Deleting a rule keeps its log lines. The data export has `automation_rules.csv` and `automation_log.csv`; deleting a company deletes them.
 
+## Custom fields and custom statuses
+
+**On the Business plan.** Under **Settings → Custom fields and statuses**:
+
+**Custom fields.** Add fields to **jobs**, **equipment** or **customers**: a label and a kind (text, number, date, or a choice from a list). Values are checked against the kind. Managers fill them in on the record's page (**More details → Edit**); technicians see a job's and a piece of equipment's. Customers only see fields marked **Customers can see it**, and only when they're filled in. A field's kind can't change once made (values already given wouldn't fit); rename it, change its choices, or switch it off (its values stay, hidden).
+
+**Filters.** The **Jobs** list has a filter for each choice field on jobs ("Shift: Night"). Through the API, `?field_<id>=value` filters a job list by any job field.
+
+**Custom statuses.** A company's own name for a stage of a job, each a stage of one of the usual statuses: "Waiting for parts" is a stage of Paused, "Briefed" of Assigned. Managers and the lead technician pick it under the job's status (**Stage**). It can only be picked while the job is in that status, and it's cleared whenever the status changes. The state machine, the technician's buttons and every report go on using the usual status. Switching a custom status off takes it off the jobs that show it.
+
+**Also:** a job's history notes custom field and stage changes. The data export has `custom_fields.csv` and `custom_statuses.csv`, and each job, piece of equipment and customer has a `custom` column with its values as JSON. Deleting a company deletes them.
+
 ## Checks
 
 ```bash

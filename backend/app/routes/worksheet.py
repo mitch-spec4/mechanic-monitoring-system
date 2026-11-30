@@ -31,6 +31,7 @@ from app.services.worksheet import (
 )
 from app.services.catalog import service_summary
 from app.services.meters import job_meters
+from app.services.custom_fields import status_out, values_out
 from app.services.reliability import downtime_out, job_failure, open_downtime
 from app.services.crew import crew_out, on_job, read_mentions, technician_jobs
 from app.services.location import shift_at
@@ -184,6 +185,9 @@ def job_detail(job, user):
         "service": service_summary(job),
         "estimated_minutes": job.estimated_minutes,
         "customer": {"id": customer.id, "name": customer.name} if customer else None,
+        # Custom fields (customers: the ones shown to them) and the company's own status name.
+        "custom_fields": values_out(job, "job", user),
+        "custom_status": status_out(job),
         "machine": {"id": machine.id, "name": machine.name, "serial_no": machine.serial_no} if machine else None,
         "mechanic": {"id": job.mechanic_id, "name": names.get(job.mechanic_id)} if job.mechanic_id else None,
         # Technicians working with the lead (mechanic) on a crew job.

@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify
 
 from app import db
+from app.services.custom_fields import read_custom
 from app.models.crew import EquipmentNote
 from app.models.constants import MACHINE_STATUSES
 from app.models.customer import Customer
@@ -35,6 +36,7 @@ def out(machine):
         "site_id": machine.site_id,
         "installed_on": machine.installed_on.isoformat() if machine.installed_on else None,
         "notes": machine.notes,
+        "custom": machine.custom or {},
     }
 
 
@@ -70,6 +72,10 @@ def machines():
     if user.role == "customer":
         query = query.filter_by(customer_id=user.customer_id)
     rows = [out(machine) for machine in query.order_by(Machine.name).all()]
+    if user.role == "customer":
+        # Custom values are for the team; customers get the ones meant for them on the equipment's page.
+        for row in rows:
+            row.pop("custom")
     if user.role == "boss":
         rows = with_work(rows, user.company_id)
     return jsonify(machines=rows)
@@ -97,6 +103,7 @@ def create():
         status=choice(data, "status", MACHINE_STATUSES, "Status", default="Operational"),
     )
     read_details(machine, data, customer_id)
+    machine.custom = read_custom(data, company_id, "equipment", {})
     db.session.add(machine)
     db.session.commit()
     return jsonify(id=machine.id, machine=out(machine)), 201
@@ -119,6 +126,8 @@ def update(mid):
     if "status" in data:
         machine.status = choice(data, "status", MACHINE_STATUSES, "Status", default=machine.status)
     read_details(machine, data, machine.customer_id)
+    if "custom" in data:
+        machine.custom = read_custom(data, machine.company_id, "equipment", machine.custom)
     db.session.commit()
     return jsonify(ok=True, machine=out(machine))
 

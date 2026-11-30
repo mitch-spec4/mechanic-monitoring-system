@@ -26,6 +26,8 @@ import type { CatalogService, EquipmentDetail, MaintenancePlan, Meter, PlanTrigg
 import { METER_UNITS, MetersCard, readingText } from "../components/Meters";
 import { MentionNoteForm } from "../components/Crew";
 import { DowntimeCard } from "../components/Reliability";
+import { CustomFieldsCard } from "../components/CustomFields";
+import { saveCustom } from "../services/api";
 import { servicesFor } from "../components/JobForms";
 import { CertificateList } from "../components/JobFormsCard";
 import { can } from "../lib/plan";
@@ -205,6 +207,9 @@ export default function EquipmentPage({ machineId, user, onBack, onOpenJob, onOp
         {(machine.can_edit || machine.plans.length > 0) && <PlansCard machine={machine} user={user} onChanged={setMachine} onOpenJob={onOpenJob} openable={openable} />}
         {machine.can_edit && <ServiceShortcuts machine={machine} onOpenJob={onOpenJob} />}
         <DocumentsCard machine={machine} user={user} onChanged={setMachine} />
+        {(machine.custom_fields?.length ?? 0) > 0 && (
+          <CustomFieldsCard fields={machine.custom_fields ?? []} editable={machine.can_edit} onSave={(custom) => saveCustom(`/machines/${machine.id}`, custom).then(load)} />
+        )}
         {machine.downtime && <DowntimeCard machine={machine} onChanged={(downtime) => setMachine({ ...machine, downtime })} />}
         {machine.staff_notes && <StaffNotesCard machine={machine} onChanged={(notes) => setMachine({ ...machine, staff_notes: notes })} />}
         {machine.certificates.length > 0 && (

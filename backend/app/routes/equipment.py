@@ -16,6 +16,7 @@ from app.models.user import User
 from app.routes.machines import out as machine_out
 from app.routes.services import out as record_out
 from app.services import equipment, meters
+from app.services.custom_fields import values_out
 from app.models.crew import EquipmentNote
 from app.services.crew import on_job, read_mentions, technician_jobs
 from app.services.notifications import notify
@@ -175,6 +176,8 @@ def detail_out(machine, user):
         .all()
     )
     data = machine_out(machine)
+    if user.role == "customer":
+        data.pop("custom")
     data.update(
         customer={"id": customer.id, "name": customer.name} if customer else None,
         site=site_out(site) if site else None,
@@ -191,6 +194,7 @@ def detail_out(machine, user):
         meters=[meters.meter_out(meter) for meter in Meter.query.filter_by(machine_id=machine.id).order_by(Meter.name).all()],
         meter_units=list(meters.UNITS),
         can_record_readings=user.role in ("boss", "mechanic"),
+        custom_fields=values_out(machine, "equipment", user),
         # When it went down and came back up (staff, plans with reliability reports).
         **(
             {"downtime": machine_downtime(machine)}

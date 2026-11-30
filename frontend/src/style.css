@@ -2434,3 +2434,51 @@ small .crewTag {
 .automationLog .outcome.skipped {
   color: #b7791f;
 }
+
+/* Custom fields and statuses */
+.customFieldList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.customFieldList dt {
+  font-size: 12px;
+  color: #64748b;
+}
+.customFieldList dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.customStatusTag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.12);
+  color: #6d28d9;
+  font-size: 12px;
+  font-weight: 700;
+}
+.customStatusPicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.customFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.customFilters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.customFieldAdd {
+  margin: 12px 0 18px;
+}

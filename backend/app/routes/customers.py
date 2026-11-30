@@ -4,6 +4,7 @@ from datetime import timedelta
 from flask import Blueprint, jsonify
 
 from app import db
+from app.services.custom_fields import read_custom, values_out
 from app.models.customer import Customer
 from app.models.equipment import Site
 from app.models.invitation import Invitation
@@ -94,6 +95,7 @@ def customer_detail(cid):
         job_count=jobs.count(),
         completed_job_count=jobs.filter_by(status="Completed").count(),
         records=[record_out(record) for record in records],
+        custom_fields=values_out(customer, "customer", current_user()),
     )
     return jsonify(customer=data)
 
@@ -159,6 +161,8 @@ def update_customer(cid):
     if "email" in data:
         # The contact email; a customer's sign-in email is managed on their user account.
         customer.email = read_email(data)
+    if "custom" in data:
+        customer.custom = read_custom(data, customer.company_id, "customer", customer.custom)
     db.session.commit()
     return jsonify(ok=True, customer=customer_out(customer))
 

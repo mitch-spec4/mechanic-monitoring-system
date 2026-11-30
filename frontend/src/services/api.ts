@@ -1,6 +1,8 @@
 import { language, t } from "../i18n";
 import type {
   Colleague,
+  CustomConfig,
+  CustomFieldDef,
   AutomationOptions,
   AutomationRule,
   AutomationRun,
@@ -333,7 +335,8 @@ export const setPayRate = (userId: number, payRate: string | null) => patch<{ us
 export const PAGE_SIZE = 25;
 const paged = (path: string, page: number, q: string) =>
   `${path}?page=${page}&per_page=${PAGE_SIZE}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`;
-export const jobsPage = (page: number, q = "") => api<{ jobs: Job[] } & Paging>(paged("/jobs", page, q));
+export const jobsPage = (page: number, q = "", filters: Record<string, string> = {}) =>
+  api<{ jobs: Job[] } & Paging>(paged("/jobs", page, q) + Object.entries(filters).map(([key, value]) => `&${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join(""));
 export const servicesPage = (page: number, q = "") => api<{ records: ServiceRecord[] } & Paging>(paged("/services", page, q));
 export const reviewsPage = (page: number, q = "") => api<{ reviews: Review[] } & Paging>(paged("/reviews", page, q));
 export const notificationsPage = (page: number, q = "") => api<{ notifications: Notification[] } & Paging>(paged("/notifications", page, q));
@@ -502,6 +505,14 @@ export type AutomationDraft = Partial<Omit<AutomationRule, "id" | "preset" | "co
 export const createAutomation = (data: AutomationDraft) => post<Automations>("/automations", data);
 export const updateAutomation = (id: number, data: AutomationDraft) => patch<Automations>(`/automations/${id}`, data);
 export const deleteAutomation = (id: number) => remove<Automations>(`/automations/${id}`);
+export const customConfig = () => api<CustomConfig>("/custom");
+export const addCustomField = (data: Omit<CustomFieldDef, "id" | "active" | "position">) => post<CustomConfig>("/custom/fields", data);
+export const updateCustomField = (id: number, data: Partial<Pick<CustomFieldDef, "label" | "options" | "customer_visible" | "active">>) =>
+  patch<CustomConfig>(`/custom/fields/${id}`, data);
+export const addCustomStatus = (data: { name: string; core_status: string }) => post<CustomConfig>("/custom/statuses", data);
+export const updateCustomStatus = (id: number, data: { name?: string; active?: boolean }) => patch<CustomConfig>(`/custom/statuses/${id}`, data);
+/** Custom field values: {"<field id>": value or null to clear}. */
+export const saveCustom = (path: string, custom: Record<string, string | null>) => api<unknown>(path, { method: "PATCH", body: JSON.stringify({ custom }) });
 export const createPlanJob = (planId: number) => post<{ job_id: number; machine: EquipmentDetail }>(`/plans/${planId}/job`, {});
 export const sites = (customerId?: number) => api<{ sites: Site[] }>(customerId ? `/sites?customer_id=${customerId}` : "/sites");
 export const createSite = (data: Payload) => post<{ site: Site }>("/sites", data);

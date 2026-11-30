@@ -21,3 +21,4 @@ from app.models.crew import EquipmentNote, JobCrewMember
 from app.models.reliability import Downtime, FailureCode
 from app.models.skills import TechnicianSkill
 from app.models.automation import AutomationRule, AutomationRun
+from app.models.custom import CustomField, CustomStatus

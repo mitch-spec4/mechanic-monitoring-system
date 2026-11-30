@@ -13,6 +13,8 @@ from app import create_app, db
 from app.models import (
     MaintenancePlan,
     Meter,
+    CustomField,
+    CustomStatus,
     AutomationRule,
     TechnicianSkill,
     Downtime,
@@ -95,7 +97,9 @@ def acme_records(data):
     downtime = Downtime(company_id=acme, machine_id=data["machine"], started_at=utcnow())
     skill = TechnicianSkill(company_id=acme, user_id=mechanic, name="Electrical")
     rule = AutomationRule(company_id=acme, name="Rule", trigger="job_created", action="notify_role", params={"message": "hi"}, conditions={})
-    db.session.add_all([meter, code, downtime, skill, rule])
+    field = CustomField(company_id=acme, entity="job", label="PO", kind="text")
+    status = CustomStatus(company_id=acme, name="Briefed", core_status="Assigned")
+    db.session.add_all([meter, code, downtime, skill, rule, field, status])
     db.session.commit()
     return {
         "tid": template.id,
@@ -121,6 +125,8 @@ def acme_records(data):
         "downtime": downtime.id,
         "skill": skill.id,
         "rule": rule.id,
+        "field": field.id,
+        "status": status.id,
         "form": form.id,
     }
 
@@ -188,6 +194,8 @@ def attempts(ids):
         ("GET", f"/api/jobs/{jid}/suggestions", None),
         ("PATCH", f"/api/automations/{ids['rule']}", {"enabled": False}),
         ("DELETE", f"/api/automations/{ids['rule']}", None),
+        ("PATCH", f"/api/custom/fields/{ids['field']}", {"label": "Stolen"}),
+        ("PATCH", f"/api/custom/statuses/{ids['status']}", {"name": "Stolen"}),
         ("POST", f"/api/machines/{ids['mid']}/documents", {"content_type": "application/pdf", "size": 10, "name": "x.pdf"}),
         ("POST", f"/api/machines/{ids['mid']}/documents/{ids['document']}/confirm", {}),
         ("DELETE", f"/api/machines/{ids['mid']}/documents/{ids['document']}", None),
