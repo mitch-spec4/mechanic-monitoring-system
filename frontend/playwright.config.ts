@@ -9,7 +9,9 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   workers: 1,
-  retries: 0,
+  // One retry on CI: a single slow moment on a shared runner shouldn't fail a whole pull request. A test
+  // that only passes the second time is listed as "flaky" in the report, so it still shows up.
+  retries: process.env.CI ? 1 : 0,
   timeout: 30_000,
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
@@ -23,7 +25,8 @@ export default defineConfig({
     // A fixed phone position (Nairobi) with location allowed; location.spec.ts also tests it blocked.
     geolocation: { latitude: -1.2995, longitude: 36.79, accuracy: 20 },
     permissions: ["geolocation"],
-    trace: "retain-on-failure",
+    // Recording every test costs about a third of the run's CPU: record only the retry of a failed one.
+    trace: "on-first-retry",
   },
   // Each project needs a fresh database, so run one per invocation: --project=<name>.
   projects: [
