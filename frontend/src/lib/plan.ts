@@ -9,6 +9,7 @@ export const FEATURES: Record<Feature, { name: string; plan: string }> = {
   routes: { name: mark("Route planning"), plan: "Business" },
   costing: { name: mark("Job costing and margins"), plan: "Business" },
   forms: { name: mark("Custom forms and certificates"), plan: "Professional" },
+  crews: { name: mark("Crew jobs"), plan: "Professional" },
 };
 
 /** Whether the company's plan includes a feature. A profile saved before plans had features says

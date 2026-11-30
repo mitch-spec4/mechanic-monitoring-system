@@ -1,5 +1,7 @@
 import { language, t } from "../i18n";
 import type {
+  Colleague,
+  StaffNote,
   AuditEvent,
   CustomForm,
   FormField,
@@ -376,7 +378,12 @@ export const addPart = (jobId: number, data: Payload) => post<WithJob>(`/jobs/${
 export const removePart = (jobId: number, partId: number) => remove<WithJob>(`/jobs/${jobId}/parts/${partId}`);
 export const updateChecklistItem = (jobId: number, itemId: number, data: Payload) => patch<WithJob>(`/jobs/${jobId}/checklist/${itemId}`, data);
 export const saveRecord = (jobId: number, data: Payload) => put<WithJob>(`/jobs/${jobId}/record`, data);
-export const addNote = (jobId: number, note: string) => post<WithJob>(`/jobs/${jobId}/notes`, { note });
+export const addNote = (jobId: number, note: string, mentions: number[] = []) => post<WithJob>(`/jobs/${jobId}/notes`, { note, mentions });
+export const setJobCrew = (jobId: number, crew: number[]) => put<{ job: Job }>(`/jobs/${jobId}/crew`, { crew });
+export const crewTime = (jobId: number, action: "start" | "stop") => post<WithJob>(`/jobs/${jobId}/crew-time/${action}`, {});
+export const colleagues = () => api<{ colleagues: Colleague[] }>("/users/colleagues");
+export const addMachineNote = (machineId: number, note: string, mentions: number[] = []) =>
+  post<{ staff_notes: StaffNote[] }>(`/machines/${machineId}/notes`, { note, mentions });
 
 // Checklist templates (managers)
 export type ChecklistDraft = { job_type: string; items: { label: string; required: boolean }[] };

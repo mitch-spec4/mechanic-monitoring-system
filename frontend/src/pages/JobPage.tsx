@@ -21,6 +21,7 @@ import {
   Share2,
   Trash2,
   Truck,
+  Users,
   Wrench,
 } from "lucide-react";
 import { jobDetail, apiUrl, downloadReport, saveCosting } from "../services/api";
@@ -53,6 +54,9 @@ import { Loading } from "../components/States";
 import Field from "../components/Field";
 import { SkillTags } from "../components/ServiceCatalog";
 import JobFormsCard from "../components/JobFormsCard";
+import { CrewEditor, MentionNoteForm, crewNames } from "../components/Crew";
+import { crewTime } from "../services/api";
+import { can } from "../lib/plan";
 
 type Props = { jobId: number; user: User; onBack: () => void; onOpenMachine?: (id: number) => void };
 
@@ -110,6 +114,14 @@ function historyText(event: JobEvent): string {
       return note ? t("assigned it to {name}", { name: after(note, /^Assigned to/) }) : t("assigned the job");
     case "unassigned":
       return t("removed the technician");
+    case "crew_added":
+      return t("added {name} to the crew", { name: note });
+    case "crew_removed":
+      return t("took {name} off the crew", { name: note });
+    case "crew_started":
+      return t("started their time");
+    case "crew_stopped":
+      return t("stopped their time");
     case "status":
       return t("moved it from {from} to {to}", { from: t(event.from_status || ""), to: t(event.to_status || "") });
     case "updated": {
@@ -249,6 +261,8 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
 
   const isMechanic = user.role === "mechanic";
   const canEdit = Boolean(job.can_edit);
+  // On a crew job, the lead moves the status; crew members start and stop their own time.
+  const isCrewMember = isMechanic && job.is_lead === false;
   const isCustomer = user.role === "customer";
   const blockers = job.completion_blockers ?? [];
   const entries = job.entries ?? [];
@@ -319,7 +333,8 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
           ) : (
             <Meta label={t("Due")} value={formatDate(job.due_date) || t("Not set")} />
           )}
-          {!isMechanic && <Meta label={t("Technician")} value={job.mechanic?.name || t("Not assigned")} />}
+          {!isMechanic && !job.crew?.length && <Meta label={t("Technician")} value={job.mechanic?.name || t("Not assigned")} />}
+          {!isCustomer && (job.crew?.length ?? 0) > 0 && <Meta label={t("Crew")} value={crewNames(job.mechanic?.name, job.crew)} />}
           {job.estimated_minutes ? <Meta label={t("Estimated time")} value={formatMinutes(job.estimated_minutes)} icon={<Clock size={13} />} /> : null}
           {job.service && !isCustomer && (
             <div>
@@ -349,7 +364,24 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
           </p>
         )}
 
-        {isMechanic && canEdit && (
+        {isCrewMember && canEdit && (
+          <div className="jobActions">
+            {job.status === "In Progress" ? (
+              job.my_timer_running ? (
+                <button className="secondary" disabled={busy} onClick={() => run(() => crewTime(job.id, "stop"))}>
+                  <Pause size={16} /> {t("Stop my time")}
+                </button>
+              ) : (
+                <button className="primary" disabled={busy} onClick={() => run(() => crewTime(job.id, "start"))}>
+                  <Play size={16} /> {t("Start my time")}
+                </button>
+              )
+            ) : (
+              <p className="muted">{t("You're on the crew. {name} starts the job; then you can start your own time.", { name: job.mechanic?.name || t("The lead") })}</p>
+            )}
+          </div>
+        )}
+        {isMechanic && !isCrewMember && canEdit && (
           <div className="jobActions">
             {job.visit && !job.on_the_way_at && NOT_STARTED.includes(job.status) && (
               <button className="secondary" disabled={busy} onClick={() => run(() => queueOnTheWay(job))}>
@@ -590,7 +622,19 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
                 </li>
               ))}
             </ol>
-            <NoteForm busy={busy} onAdd={(note) => run(() => queueNote(job, note))} />
+            <MentionNoteForm
+              busy={busy}
+              label={t("Add a note to the history")}
+              placeholder={t("e.g. {example}", { example: t("Customer asked us to call before arriving") })}
+              onAdd={(note, mentions) => run(() => queueNote(job, note, mentions))}
+            />
+            <p className="muted small">{t("Notes are for your team only; customers never see them.")}</p>
+          </Card>
+        )}
+
+        {user.role === "boss" && can(user, "crews") && job.status !== "Completed" && job.status !== "Cancelled" && (
+          <Card title={t("Crew")} icon={<Users size={16} />}>
+            <CrewEditor job={job} onSaved={load} />
           </Card>
         )}
       </div>
@@ -1065,25 +1109,3 @@ function RecordForm({ record, pending, onSave, busy }: { record: JobDetail["reco
   );
 }
 
-function NoteForm({ onAdd, busy }: { onAdd: (note: string) => Promise<unknown>; busy: boolean }) {
-  return (
-    <form
-      className="inlineForm noteForm"
-      onSubmit={async (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const formElement = event.currentTarget;
-        const note = String(new FormData(formElement).get("note") || "").trim();
-        if (!note) return;
-        await onAdd(note);
-        formElement.reset();
-      }}
-    >
-      <Field wrap className="grow" label={t("Add a note to the history")}>
-        <input name="note" placeholder={t("e.g. {example}", { example: t("Customer asked us to call before arriving") })} />
-      </Field>
-      <button className="secondary" disabled={busy}>
-        {t("Add note")}
-      </button>
-    </form>
-  );
-}

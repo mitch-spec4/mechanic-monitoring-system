@@ -47,6 +47,19 @@ def mechanics():
     )
 
 
+@bp.get("/colleagues")
+@roles("boss", "mechanic")
+def colleagues():
+    """Managers and technicians to @mention in a note: names and roles only."""
+    user = current_user()
+    people = (
+        User.query.filter(User.company_id == user.company_id, User.role.in_(("boss", "mechanic")), User.removed_at.is_(None), User.id != user.id)
+        .order_by(User.name)
+        .all()
+    )
+    return jsonify(colleagues=[{"id": person.id, "name": person.name, "role": person.role} for person in people])
+
+
 @bp.get("/me")
 @roles("boss", "mechanic", "customer", before_two_factor=True)
 def me():
@@ -140,6 +153,7 @@ def delete_user(uid):
     open_jobs = Job.query.filter(Job.mechanic_id == user.id, Job.status.notin_(("Completed", "Cancelled"))).count()
     if open_jobs:
         return jsonify(error=_("Reassign {name}'s open jobs first ({count}).", name=user.name, count=open_jobs)), 409
+    leave_open_crews(user)
     email = user.email
     try:
         with db.session.begin_nested():
@@ -169,3 +183,21 @@ def remove_access(user):
     user.set_password(secrets.token_urlsafe(32))  # also ends every session (token_version)
     # Frees the address for a new invitation; the activity log keeps the old one.
     user.email = f"removed-{user.id}@removed.invalid"
+
+
+def leave_open_crews(user):
+    """Someone leaving comes off the crews of unfinished jobs; their time stays on the worksheets."""
+    from app.models.crew import JobCrewMember
+    from app.services.worksheet import record_event, stop_timer
+
+    rows = (
+        JobCrewMember.query.join(Job, Job.id == JobCrewMember.job_id)
+        .filter(JobCrewMember.user_id == user.id, Job.status.notin_(("Completed", "Cancelled")))
+        .all()
+    )
+    for row in rows:
+        job = db.session.get(Job, row.job_id)
+        stop_timer(job, user.id)
+        record_event(job, current_user(), "crew_removed", note=user.name, previous_mechanic_id=user.id)
+        db.session.delete(row)
+    db.session.flush()

@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify
 
 from app import db
 from app.models.constants import ACTIVE_JOB_STATUSES, DEFAULT_PRIORITY, PRIORITIES
+from app.models.crew import JobCrewMember
 from app.models.customer import Customer
 from app.models.equipment import Site
 from app.models.job import Job
@@ -11,8 +12,9 @@ from app.models.request import ServiceRequest
 from app.models.media import JobFile
 from app.models.user import User
 from app.models.worksheet import WorkEntry
-from app.services.billing import require_active
+from app.services.billing import require_active, require_feature
 from app.services.booking import tell_customer, visit_moved
+from app.services.crew import crew_by_job, crew_ids, crew_out, on_job, staff_members, technician_jobs
 from app.services.catalog import find_service, service_job_type, service_summary
 from app.services.equipment import plan_job_moved, site_label
 from app.services.location import shift_at, stamp_job
@@ -66,7 +68,8 @@ LOCATION_FIELDS = {"latitude", "longitude", "accuracy", "location_error"}
 STAMPED = {"In Progress": "job_start", "Completed": "job_complete"}
 
 
-def out(job):
+def out(job, crews=None):
+    """A job for lists; `crews` ({job id: crew}) saves a query per job."""
     return {
         "id": job.id,
         "title": job.title,
@@ -79,6 +82,8 @@ def out(job):
         "customer_id": job.customer_id,
         "machine_id": job.machine_id,
         "mechanic_id": job.mechanic_id,
+        # Technicians working with the lead (mechanic_id) on a crew job.
+        "crew": crews.get(job.id, []) if crews is not None else crew_out(job),
         # A visit a customer booked: when, and whether the technician has set off.
         "request_id": job.request_id,
         "visit": job.visit,
@@ -116,7 +121,7 @@ def list_jobs():
     user = current_user()
     query = Job.query.filter_by(company_id=user.company_id)
     if user.role == "mechanic":
-        query = query.filter_by(mechanic_id=user.id)
+        query = technician_jobs(query, user.id)
     if user.role == "customer":
         query = query.filter_by(customer_id=user.customer_id)
     if user.role == "boss":
@@ -129,7 +134,7 @@ def list_jobs():
         customers = db.select(Customer.id).where(Customer.company_id == user.company_id, matches([Customer.name]))
         machines = db.select(Machine.id).where(Machine.company_id == user.company_id, matches([Machine.name, Machine.serial_no]))
         query = query.filter(db.or_(match, Job.customer_id.in_(customers), Job.machine_id.in_(machines)))
-    return listing(query.order_by(Job.id.desc()), "jobs", out)
+    return listing(query.order_by(Job.id.desc()), "jobs", out, prepare=lambda rows: crew_by_job(job.id for job in rows))
 
 
 @bp.post("")
@@ -200,6 +205,8 @@ def update_job(jid):
 
     if user.role == "mechanic":
         if job.mechanic_id != user.id:
+            if on_job(job, user.id):
+                raise ValidationError(_("Only the lead technician can change this job's status"), 403)
             # A start, pause or complete sent from the phone's queue after the job moved on.
             left = handed_over(job, user)
             if left:
@@ -379,12 +386,16 @@ def assign_mechanic(job, mechanic_id, user):
     old_status, previous = job.status, job.mechanic_id
     if mechanic_id:
         mechanic = find_mechanic(job.company_id, mechanic_id)
+        # A crew member who becomes the lead leaves the crew.
+        JobCrewMember.query.filter_by(job_id=job.id, user_id=mechanic_id).delete()
         job.mechanic_id = mechanic_id
         job.status = "Assigned"
         record_event(job, user, "assigned", from_status=old_status, to_status=job.status, note=f"Assigned to {mechanic.name}", previous_mechanic_id=previous)
         copy_checklist(job)
         notify(mechanic_id, N_("New job assigned"), N_("{title} was assigned to you."), "job", title=job.title)
     else:
+        if crew_ids(job):
+            raise ValidationError(_("Take everyone off the crew before unassigning the lead technician"), 409)
         job.mechanic_id = None
         job.status = "Pending"
         record_event(job, user, "unassigned", from_status=old_status, to_status=job.status, previous_mechanic_id=previous)
@@ -406,3 +417,40 @@ def delete_job(jid):
     db.session.delete(job)
     db.session.commit()
     return jsonify(ok=True)
+
+
+# ---------- Crew ----------
+
+
+@bp.put("/<int:jid>/crew")
+@roles("boss")
+def set_crew(jid):
+    """The technicians working with the lead: {crew: [user ids]}. Those added are told; those taken
+    off have their running time stopped, and work they did stays on the worksheet."""
+    user = current_user()
+    job = Job.query.filter_by(id=jid, company_id=user.company_id).first_or_404()
+    require_feature(job.company_id, "crews")
+    data = json_body()
+    if job.status in FINISHED_STATUSES:
+        raise ValidationError(_("The crew of a finished job cannot be changed"), 409)
+    wanted_people = staff_members(job.company_id, data.get("crew", []))
+    if any(person.role != "mechanic" for person in wanted_people):
+        raise ValidationError(_("Only technicians can be on a crew"))
+    wanted_ids = [person.id for person in wanted_people if person.id != job.mechanic_id]
+    if wanted_ids and not job.mechanic_id:
+        raise ValidationError(_("Assign a lead technician first"), 409)
+    current = crew_ids(job)
+    for person in wanted_people:
+        if person.id in wanted_ids and person.id not in current:
+            db.session.add(JobCrewMember(job_id=job.id, user_id=person.id, added_by=user.id))
+            record_event(job, user, "crew_added", note=person.name)
+            notify(person.id, N_("Added to a crew"), N_("You're on the crew for {title}."), "job", title=job.title)
+    for member_id in current:
+        if member_id not in wanted_ids:
+            member = db.session.get(User, member_id)
+            JobCrewMember.query.filter_by(job_id=job.id, user_id=member_id).delete()
+            stop_timer(job, member_id)
+            record_event(job, user, "crew_removed", note=member.name if member else None, previous_mechanic_id=member_id)
+            notify(member_id, N_("Taken off a crew"), N_("You're no longer on the crew for {title}."), "job", title=job.title)
+    db.session.commit()
+    return jsonify(job=out(job))

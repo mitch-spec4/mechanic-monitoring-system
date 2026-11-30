@@ -1901,3 +1901,78 @@ body {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* Crew jobs and @mentions */
+.crewTag {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(9, 105, 215, 0.12);
+  color: #0969d7;
+  font-size: 11px;
+  font-weight: 700;
+}
+small .crewTag {
+  margin-inline-start: 0;
+  padding: 0;
+  background: none;
+}
+.crewEditor fieldset,
+.mentionPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.crewEditor legend,
+.mentionPicker legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mentionPicker {
+  margin-top: 10px;
+}
+.mentionChip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mentionChip input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.mentionChip.on {
+  border-color: #0969d7;
+  background: rgba(9, 105, 215, 0.12);
+  color: #0969d7;
+}
+.mentionChip:focus-within {
+  outline: 2px solid #0969d7;
+  outline-offset: 2px;
+}
+.staffNotes {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.staffNotes li p {
+  margin: 2px 0;
+  white-space: pre-wrap;
+}

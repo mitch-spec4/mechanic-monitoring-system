@@ -123,7 +123,7 @@ export default function MechanicDashboard({ u, onOpenJob }: Props) {
       </div>
       <ClockCard />
       <InstallCard />
-      <TodaysJobs jobs={todaysJobs(activeJobs)} routeHref={routeHref} changing={changing} onChange={change} onOpenJob={onOpenJob} />
+      <TodaysJobs jobs={todaysJobs(activeJobs)} userId={u.id} routeHref={routeHref} changing={changing} onChange={change} onOpenJob={onOpenJob} />
       <div className="kpiGrid">
         <Kpi icon={<FileText />} color="blue" number={activeJobs.length} label={t("Pending work")} detail={t("Needs attention")} />
         <Kpi icon={<CheckCircle2 />} color="green" number={completed} label={t("Completed")} detail={t("Total all time")} />
@@ -159,6 +159,7 @@ export default function MechanicDashboard({ u, onOpenJob }: Props) {
                     <strong>{job.title}</strong>
                   </button>
                   <span className={`jobStatus ${String(job.status).replace(/ /g, "").toLowerCase()}`}>{t(job.status)}</span>
+                  {job.mechanic_id !== u.id && <span className="crewTag">{t("Crew")}</span>}
                   {job.pending_status && <Waiting />}
                 </div>
                 <p>{job.description}</p>
@@ -170,6 +171,8 @@ export default function MechanicDashboard({ u, onOpenJob }: Props) {
                 <button className="secondary" onClick={() => onOpenJob(job.id)}>
                   <ClipboardList size={14} /> {t("Worksheet")}
                 </button>
+                {job.mechanic_id === u.id && (
+                <>
                 {job.status === "Assigned" && (
                   <button className="secondary" onClick={() => change(job.id, "Accepted")}>
                     {t("Accept")}
@@ -194,6 +197,8 @@ export default function MechanicDashboard({ u, onOpenJob }: Props) {
                       {t("Complete")}
                     </button>
                   </>
+                )}
+                </>
                 )}
               </fieldset>
             </article>
@@ -247,6 +252,8 @@ export default function MechanicDashboard({ u, onOpenJob }: Props) {
 }
 
 type TodayProps = {
+  /** Jobs on someone else's crew open the worksheet: the lead starts them. */
+  userId: number;
   jobs: Job[];
   routeHref: string | null;
   changing: number | null;
@@ -255,7 +262,7 @@ type TodayProps = {
 };
 
 /** The day's work, one big button each: Open the job being worked on, Resume a paused one, or Start. */
-function TodaysJobs({ jobs, routeHref, changing, onChange, onOpenJob }: TodayProps) {
+function TodaysJobs({ jobs, userId, routeHref, changing, onChange, onOpenJob }: TodayProps) {
   const day = today();
   return (
     <section className="todayPanel" aria-labelledby="todays-jobs">
@@ -295,7 +302,7 @@ function TodaysJobs({ jobs, routeHref, changing, onChange, onOpenJob }: TodayPro
                     {job.on_the_way_at && <em>{t("On the way")}</em>}
                   </small>
                 </div>
-                {job.status === "In Progress" ? (
+                {job.status === "In Progress" || job.mechanic_id !== userId ? (
                   <button className="primary todayAction" onClick={() => onOpenJob(job.id)}>
                     <ClipboardList size={16} /> {t("Open")}
                   </button>

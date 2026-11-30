@@ -3,6 +3,8 @@ from datetime import timedelta
 from flask import Blueprint, jsonify, request
 
 from app import db
+from app.services.crew import technician_jobs
+from app.services.worksheet import record_event
 from app.models.job import Job
 from app.models.location import LocationPoint, Shift
 from app.models.user import User
@@ -68,7 +70,20 @@ def pause_running_jobs(mechanic, actor, at=None):
         )
         for entry in entries:
             entry.ended_at = at
+    stop_crew_time(mechanic, actor, at)
     return paused
+
+
+def stop_crew_time(mechanic, actor, at=None):
+    """A crew member's own running time on someone else's job stops when they clock out."""
+    entries = WorkEntry.query.join(Job, Job.id == WorkEntry.job_id).filter(
+        WorkEntry.mechanic_id == mechanic.id, WorkEntry.ended_at.is_(None), Job.mechanic_id != mechanic.id
+    )
+    now = happened_at()
+    for entry in entries.all():
+        end = at if at and at < now else now
+        entry.ended_at = max(end, entry.started_at)
+        record_event(db.session.get(Job, entry.job_id), actor, "crew_stopped")
 
 
 def status_payload(user):
@@ -219,7 +234,7 @@ def live():
     user = current_user()
     data = json_body()
     job_id = integer(data, "job_id", "Job", required=True)
-    job = Job.query.filter_by(id=job_id, company_id=user.company_id, mechanic_id=user.id).first_or_404()
+    job = technician_jobs(Job.query.filter_by(id=job_id, company_id=user.company_id), user.id).first_or_404()
     if job.status != "In Progress":
         raise ValidationError(_("Live location is only shared while a job is in progress"), 409)
     shift = open_shift(user)
@@ -261,7 +276,7 @@ def team():
             .order_by(LocationPoint.recorded_at.desc(), LocationPoint.id.desc())
             .first()
         )
-        job = Job.query.filter_by(mechanic_id=mechanic.id, status="In Progress").first()
+        job = technician_jobs(Job.query.filter_by(status="In Progress"), mechanic.id).first()
         team.append(
             {
                 "user_id": mechanic.id,

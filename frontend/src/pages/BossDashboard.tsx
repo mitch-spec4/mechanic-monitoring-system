@@ -383,6 +383,12 @@ function JobRow({ j, mechanics, onAssign, onDelete, onCancel, onEdit, onOpen }: 
         <p>{j.description}</p>
         <small>
           📍 {j.location || t("No site")} · {t("Due {date}", { date: formatDate(j.due_date) || t("Not set") })}
+          {(j.crew?.length ?? 0) > 0 && (
+            <span className="crewTag" title={(j.crew ?? []).map((person) => person.name).join(", ")}>
+              {" "}
+              · {t("+{count} crew", { count: j.crew?.length ?? 0 })}
+            </span>
+          )}
         </small>
       </div>
       <select

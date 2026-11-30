@@ -240,6 +240,20 @@ Mitch's compressor job was made from the compressor service. With the generator 
 
 DK Engineering has a logo. The generator certificate shows the rule: its load and voltage questions appear only when "Load test done" is "Yes", and "Why not?" only when it's "No". Brian completed the inspection certificate on the conveyor inspection, so XYZ Factory can download it from the conveyor's page. His mixer repair has the site safety check, not started yet.
 
+## Crew jobs, team notes and mentions
+
+**Crews (managers, Professional and Business plans).** A job has one **lead** technician (the one it's assigned to) and, if it needs more hands, a **crew**. On the job's page, the **Crew** card lists the other technicians: tick the ones working with the lead and **Save crew**. Those added are notified, and so are those taken off. A crew needs a lead first, and a finished job's crew can't change.
+
+**Who does what.** The lead moves the job through its statuses (Start, Pause, Complete, On my way), as before. Crew members see the job in their list (marked **Crew**), open its worksheet and add parts, photos, ticks, notes and forms. Each technician clocks **their own time**: once the lead has started the job, a crew member taps **Start my time** and **Stop my time**, and must be clocked in. Pausing, completing or cancelling the job stops everyone's time; a crew member clocking out stops theirs. Two people working side by side each have their own hours, so their time entries may overlap each other's (but not their own). Making a crew member the lead takes them off the crew; the lead can't be unassigned while there's a crew.
+
+**Taken off a crew.** Their access to the job ends at once and their running time stops; what they did stays on the worksheet. Changes they made offline before being taken off are still accepted, as with a reassigned job. Removing someone from the team takes them off the crews of unfinished jobs.
+
+**Team notes.** Notes on a job's history and on a piece of equipment (**Team notes** on its page) are for managers and technicians only: customers never see them, and they're never deleted. Technicians see notes on equipment they have (or had) a job on.
+
+**Mentions.** Under a note, **Notify** lists the company's managers and technicians: tick the ones to tell, and each gets a notification ("You were mentioned") with the note. You're never notified of your own note. Job notes with mentions work offline like other notes.
+
+**Also:** crew time shows on the job's worksheet and counts in job costing like anyone else's. Crew time start and stop need a signal (the lead's Start and Pause still work offline). The data export has `job_crews.csv` and `equipment_notes.csv`; deleting a company deletes both. On Starter, the Crew card is hidden and the API refuses crew changes; crews already set stay as they are.
+
 ## Checks
 
 ```bash
