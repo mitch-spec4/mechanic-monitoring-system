@@ -226,7 +226,9 @@ export default function Integrations() {
         <p className="muted">{t("Lists take ?page= and ?per_page= (up to 200), and jobs ?status=. Each key may make 120 requests a minute and 5,000 a day; more get 429. Changes made through the API are in the activity log.")}</p>
         <p>{t("Webhooks are POSTed as JSON with these headers. Check the signature before trusting a delivery:")}</p>
         <pre>{SIGNATURE_SAMPLE}</pre>
-        <p className="muted">{t("A delivery that doesn't get a 2xx answer within 8 seconds is tried again after 1, 5, 30, 120 and 720 minutes.")}</p>
+        <p className="muted">
+          {t("A delivery that doesn't get a 2xx answer within 8 seconds is tried again after 1, 5, 30, 120 and 720 minutes.")} {t("Redirects aren't followed, so give the final address.")}
+        </p>
       </div>
     </section>
   );

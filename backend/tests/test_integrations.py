@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import json
+import socket
 from datetime import date, timedelta
 
 import pytest
@@ -11,6 +12,7 @@ from app.models import AuditEvent, Job, Subscription, User
 from app.models.integrations import ApiKey, WebhookDelivery, WebhookEndpoint
 from app.services import integrations
 from app.utils.time import utcnow
+from app.utils.validation import ValidationError
 
 
 def boss(auth):
@@ -151,27 +153,17 @@ def add_webhook(client, auth, events=("job.created", "job.completed")):
 
 
 class Captured:
+    """Stands in for the network: records each POST and answers with a status code."""
+
     def __init__(self, monkeypatch, status=200):
         self.calls = []
         self.status = status
 
-        def fake(request, timeout):
-            self.calls.append(request)
-            if self.status >= 400:
-                raise integrations.urllib.error.HTTPError(request.full_url, self.status, "Bad", {}, None)
+        def fake(url, body, headers):
+            self.calls.append({"url": url, "body": body, "headers": {k.lower(): v for k, v in headers.items()}})
+            return self.status
 
-            class Answer:
-                status = self.status
-
-                def __enter__(inner):
-                    return inner
-
-                def __exit__(inner, *args):
-                    return False
-
-            return Answer()
-
-        monkeypatch.setattr(integrations.urllib.request, "urlopen", fake)
+        monkeypatch.setattr(integrations, "post", fake)
 
 
 def test_events_are_signed_and_delivered(app, client, auth, data, business, monkeypatch):
@@ -179,13 +171,25 @@ def test_events_are_signed_and_delivered(app, client, auth, data, business, monk
     secret = add_webhook(client, auth)
     sent = Captured(monkeypatch)
     client.post("/api/jobs", headers=boss(auth), json={"title": "Hooked", "description": "x"})
-    [request] = sent.calls
-    body = request.data
+    [call] = sent.calls
+    body, headers = call["body"], call["headers"]
+    assert call["url"] == "https://hooks.example.com/mp"
     assert json.loads(body)["event"] == "job.created" and json.loads(body)["data"]["title"] == "Hooked"
-    headers = {k.lower(): v for k, v in request.header_items()}
     expected = "sha256=" + hmac.new(secret.encode(), headers["x-mechanicpro-timestamp"].encode() + b"." + body, hashlib.sha256).hexdigest()
     assert headers["x-mechanicpro-signature"] == expected
     assert WebhookDelivery.query.one().status == "delivered"
+
+
+def test_new_deliveries_go_once_the_response_has_been_sent(app, client, auth, data, business, monkeypatch):
+    app.config["WEBHOOKS_AFTER_RESPONSE"] = True
+    add_webhook(client, auth)
+    sent = Captured(monkeypatch)
+    for title in ("First", "Second"):
+        # buffered: the test client closes the response, as a server does once it's sent.
+        response = client.post("/api/jobs", headers=boss(auth), json={"title": title, "description": "x"}, buffered=True)
+        assert response.status_code == 201
+    assert [json.loads(call["body"])["data"]["title"] for call in sent.calls] == ["First", "Second"]
+    assert {delivery.status for delivery in WebhookDelivery.query.all()} == {"delivered"}
 
 
 def test_failed_deliveries_retry_then_give_up(app, client, auth, data, business, monkeypatch):
@@ -212,10 +216,110 @@ def test_only_subscribed_events_are_sent(app, client, auth, data, business, monk
 
 def test_webhook_addresses_are_checked(app, client, auth, data, business):
     app.config.update(WEBHOOKS_ALLOW_PRIVATE=False)
-    for url in ("http://hooks.example.com/x", "https://127.0.0.1/x", "https://localhost/x", "https://10.0.0.5/x", "https://169.254.169.254/latest"):
+    refused = (
+        "http://hooks.example.com/x",
+        "https://127.0.0.1/x",
+        "https://localhost/x",
+        "https://10.0.0.5/x",
+        "https://169.254.169.254/latest",
+        "https://[::1]/x",
+        "https://[::ffff:127.0.0.1]/x",
+        "https://100.64.0.1/x",
+        "https://224.0.0.1/x",
+        "https://hooks.example.com:99999/x",
+    )
+    for url in refused:
         response = client.post("/api/integrations/webhooks", headers=boss(auth), json={"url": url, "events": ["job.created"]})
         assert response.status_code == 400, url
     assert client.post("/api/integrations/webhooks", headers=boss(auth), json={"url": "https://8.8.8.8/x", "events": ["nope"]}).status_code == 400
+
+
+def test_the_address_checked_is_the_one_connected_to(app, monkeypatch):
+    """No second DNS lookup between the check and the connection (one answering 127.0.0.1 the second
+    time would get past the check), and every send looks again."""
+    app.config.update(WEBHOOKS_ALLOW_PRIVATE=False)
+    answers = iter(["93.184.216.34", "127.0.0.1"])
+    lookups, connected = [], []
+
+    def lookup(host, port, *args, **kwargs):
+        lookups.append(host)
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (next(answers), port))]
+
+    class Refusing:
+        def __init__(self, *args):
+            pass
+
+        def settimeout(self, seconds):
+            pass
+
+        def connect(self, address):
+            connected.append(address)
+            raise ConnectionRefusedError("refused")
+
+        def close(self):
+            pass
+
+    with monkeypatch.context() as patch:
+        patch.setattr(integrations.socket, "getaddrinfo", lookup)
+        patch.setattr(integrations.socket, "socket", Refusing)
+        with pytest.raises(ConnectionRefusedError):
+            integrations.post("https://hooks.example.com/in", b"{}", {})
+        with pytest.raises(ValidationError):
+            integrations.post("https://hooks.example.com/in", b"{}", {})
+    assert connected == [("93.184.216.34", 443)] and lookups == ["hooks.example.com"] * 2
+
+
+def test_redirects_are_not_followed(app, client, auth, data, business, monkeypatch):
+    """A redirect could point anywhere, the server's own network too: the answer counts as it is."""
+    opened = []
+
+    class Redirecting:
+        def __init__(self, host, port, **kwargs):
+            opened.append((host, port))
+
+        def request(self, method, target, body=None, headers=None):
+            opened.append((method, target))
+
+        def getresponse(self):
+            return type("Answer", (), {"status": 302})()
+
+        def close(self):
+            pass
+
+    with monkeypatch.context() as patch:
+        patch.setattr(integrations.http.client, "HTTPSConnection", Redirecting)
+        assert integrations.post("https://hooks.example.com:8443/in?team=north side", b"{}", {}) == 302
+    assert opened == [("hooks.example.com", 8443), ("POST", "/in?team=north%20side")]
+
+    app.config["WEBHOOKS_INLINE"] = True
+    add_webhook(client, auth)
+    Captured(monkeypatch, status=302)
+    client.post("/api/jobs", headers=boss(auth), json={"title": "Hooked", "description": "x"})
+    delivery = WebhookDelivery.query.one()
+    assert delivery.status == "pending" and delivery.last_status_code == 302 and delivery.last_error == "HTTP 302"
+
+
+def test_a_run_tries_a_failing_endpoint_once_and_keeps_to_its_time(app, client, auth, data, business, monkeypatch):
+    add_webhook(client, auth)
+    for title in ("One", "Two", "Three"):
+        client.post("/api/jobs", headers=boss(auth), json={"title": title, "description": "x"})
+    assert WebhookDelivery.query.count() == 3
+    sent = Captured(monkeypatch, status=503)
+    assert integrations.deliver_due(now=utcnow() + timedelta(seconds=1)) == {"webhook_deliveries": 1, "delivered": 0}
+    # Answering again: a run out of time starts no new try, and the next run sends the rest.
+    sent.status = 200
+    later = utcnow() + timedelta(minutes=2)
+    app.config["WEBHOOKS_TIME_BUDGET"] = 0
+    assert integrations.deliver_due(now=later) == {"webhook_deliveries": 1, "delivered": 1}
+    app.config["WEBHOOKS_TIME_BUDGET"] = 50
+    assert integrations.deliver_due(now=later) == {"webhook_deliveries": 2, "delivered": 2}
+    assert len(sent.calls) == 4
+
+    # A switched-off webhook's deliveries wait for it.
+    client.post("/api/jobs", headers=boss(auth), json={"title": "Four", "description": "x"})
+    endpoint = WebhookEndpoint.query.one()
+    client.patch(f"/api/integrations/webhooks/{endpoint.id}", headers=boss(auth), json={"active": False})
+    assert integrations.deliver_due(now=later + timedelta(minutes=5))["webhook_deliveries"] == 0
 
 
 def test_secrets_stay_out_of_the_data_export(client, auth, data, business):

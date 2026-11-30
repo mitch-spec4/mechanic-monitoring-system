@@ -138,7 +138,11 @@ def build_config():
         "FEEDBACK_RATE_LIMIT": os.getenv("FEEDBACK_RATE_LIMIT", "20 per hour"),
         # The public API: requests per API key.
         "API_RATE_LIMIT": os.getenv("API_RATE_LIMIT", "120 per minute;5000 per day"),
-        # Webhooks: deliver while the request runs (tests), and allow private addresses (tests only).
+        # Webhooks: new deliveries go once each response has been sent, and a run of them starts no new
+        # try after WEBHOOKS_TIME_BUDGET seconds (well inside GUNICORN_TIMEOUT). Tests deliver while the
+        # request runs (WEBHOOKS_INLINE) and allow private addresses (WEBHOOKS_ALLOW_PRIVATE).
+        "WEBHOOKS_AFTER_RESPONSE": True,
+        "WEBHOOKS_TIME_BUDGET": int(os.getenv("WEBHOOKS_TIME_BUDGET", "50")),
         "WEBHOOKS_INLINE": False,
         "WEBHOOKS_ALLOW_PRIVATE": False,
         # Workflow automations: at most this many rule runs per company an hour.

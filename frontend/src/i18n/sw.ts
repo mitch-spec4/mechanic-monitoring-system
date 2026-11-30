@@ -1898,4 +1898,5 @@ export const SW: Record<string, string> = {
   "https only, on the public internet.": "https pekee, kwenye intaneti ya umma.",
   "Save it now: it won't be shown again.": "Ihifadhi sasa: haitaonyeshwa tena.",
   "A private link your calendar app subscribes to: Google Calendar (From URL), Outlook (Subscribe from web) or Apple Calendar (New Calendar Subscription). Booked visits show at their time, other jobs on their due date. Making a new link ends the old one.": "Kiungo binafsi ambacho programu yako ya kalenda hujiunga nacho: Google Calendar (From URL), Outlook (Subscribe from web) au Apple Calendar (New Calendar Subscription). Ziara zilizowekwa huonekana kwa muda wake, kazi nyingine kwa tarehe zake. Kutengeneza kiungo kipya humaliza cha zamani.",
+  "Redirects aren't followed, so give the final address.": "Hatufuati uelekezaji upya (redirect), kwa hivyo weka anwani ya mwisho.",
 };

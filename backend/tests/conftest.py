@@ -33,6 +33,8 @@ def app(tmp_path):
             "TWO_FACTOR_REQUIRED": False,
             "TESTING": True,
             "STORAGE_LOCAL_DIR": str(tmp_path / "uploads"),
+            # Webhook tests send while the request runs (WEBHOOKS_INLINE) or turn this on themselves.
+            "WEBHOOKS_AFTER_RESPONSE": False,
         }
     )
     with app.app_context():
