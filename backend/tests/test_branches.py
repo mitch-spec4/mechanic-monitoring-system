@@ -75,6 +75,9 @@ def test_new_records_join_the_managers_branch(client, auth, data, north):
 
 def test_branch_managers_cant_change_company_wide_settings(client, auth, data, north):
     manager = auth("north@acme.test")
+    # Nor read the whole company's activity log, or other branches' customer accounts.
+    assert client.get("/api/company/activity", headers=manager).status_code == 403
+    assert [person["email"] for person in client.get("/api/users", headers=manager).get_json()["users"] if person["role"] == "customer"] == []
     for method, url, body in (
         ("POST", "/api/branches", {"name": "South"}),
         ("POST", "/api/checklists", {"job_type": "X", "items": [{"label": "a"}]}),
@@ -176,3 +179,18 @@ def test_the_migration_puts_existing_records_into_a_default_branch(tmp_path):
         assert database.execute(f"select branch_id from {table}").fetchone() == (main,)
     # Technicians join it; managers stay owners.
     assert database.execute("select role, branch_id from user order by id").fetchall() == [("mechanic", main), ("boss", None)]
+
+
+def test_the_scope_listeners_are_added_once(app):
+    """Every app made (the tests make one each) shares one pair of listeners."""
+    from sqlalchemy import event
+    from sqlalchemy.orm import Session
+
+    from app import create_app
+    from app.services import branches
+
+    before = branches._listeners
+    create_app({"SQLALCHEMY_DATABASE_URI": "sqlite://", "TESTING": True})
+    create_app({"SQLALCHEMY_DATABASE_URI": "sqlite://", "TESTING": True})
+    assert branches._listeners == before and len(before) == 2
+    assert event.contains(Session, "do_orm_execute", before[0]) and event.contains(Session, "before_flush", before[1])

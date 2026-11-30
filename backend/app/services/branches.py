@@ -12,7 +12,7 @@ and deletion) are for owners: managers without a branch, who see every branch, o
 with the X-Branch-Id header (the app's branch switcher).
 """
 from flask import g, has_request_context, request
-from sqlalchemy import event, or_, select
+from sqlalchemy import and_, event, or_, select
 from sqlalchemy.orm import Session, with_loader_criteria
 
 from app import db
@@ -41,8 +41,8 @@ OWNER_ONLY_PREFIXES = (
 )
 
 
-# Even reading these is for owners: payments are the whole company's.
-OWNER_ONLY_READS = ("/api/billing/payments", "/api/billing/test")
+# Even reading these is for owners: payments and the activity log are the whole company's.
+OWNER_ONLY_READS = ("/api/billing/payments", "/api/billing/test", "/api/company/activity")
 
 
 class Scope:
@@ -124,8 +124,17 @@ def in_branch(column, scope):
     return column == scope.branch_id
 
 
+_installed = False
+_listeners = ()
+
+
 def install():
-    """Narrow every ORM query in a branch-scoped request to the branch."""
+    """Narrow every ORM query in a branch-scoped request to the branch. The listeners belong to
+    the Session class, so they're added once however many apps are made (the tests make many)."""
+    global _installed
+    if _installed:
+        return
+    _installed = True
 
     @event.listens_for(Session, "do_orm_execute")
     def narrow(state):
@@ -148,8 +157,16 @@ def install():
             with_loader_criteria(Job, in_branch(Job.branch_id, scope), include_aliases=True),
             with_loader_criteria(Machine, in_branch(Machine.branch_id, scope), include_aliases=True),
             with_loader_criteria(Customer, in_branch(Customer.branch_id, scope), include_aliases=True),
-            # Managers and customers' own accounts aren't branch records; technicians are.
-            with_loader_criteria(User, or_(User.role != "mechanic", in_branch(User.branch_id, scope)), include_aliases=True),
+            # Managers aren't branch records; technicians are, and customers' accounts go with their customer.
+            with_loader_criteria(
+                User,
+                or_(
+                    User.role == "boss",
+                    and_(User.role == "mechanic", in_branch(User.branch_id, scope)),
+                    and_(User.role == "customer", User.customer_id.in_(customers)),
+                ),
+                include_aliases=True,
+            ),
             with_loader_criteria(Branch, Branch.id == scope.branch_id, include_aliases=True),
             with_loader_criteria(ServiceRecord, ServiceRecord.machine_id.in_(machines), include_aliases=True),
             with_loader_criteria(Review, Review.machine_id.in_(machines), include_aliases=True),
@@ -181,4 +198,7 @@ def install():
                 item.branch_id = (customer.branch_id if customer else None) or (scope.branch_id if scope else None)
             elif isinstance(item, Customer) and scope:
                 item.branch_id = scope.branch_id
+
+    global _listeners
+    _listeners = (narrow, fill_branch)
 

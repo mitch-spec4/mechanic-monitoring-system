@@ -21,10 +21,14 @@ export function SmsSettings() {
   }, []);
   const toggle = async () => {
     if (!usage) return;
+    const next = !usage.enabled;
+    // Ticked at once; put back if the server says no.
+    setUsage({ ...usage, enabled: next });
     try {
-      setUsage((await saveSms(!usage.enabled)).sms);
-      toast(usage.enabled ? t("Text messages switched off") : t("Text messages switched on"));
+      setUsage((await saveSms(next)).sms);
+      toast(next ? t("Text messages switched on") : t("Text messages switched off"));
     } catch (problem) {
+      setUsage(usage);
       toast(errorMessage(problem), "error");
     }
   };
