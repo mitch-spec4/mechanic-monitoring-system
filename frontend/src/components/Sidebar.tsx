@@ -4,11 +4,15 @@ import type { Report, Role } from "../services/types";
 import { usePolling } from "../lib/usePolling";
 import { mark, t } from "../i18n";
 import { can } from "../lib/plan";
+import { BranchSwitcher } from "./Branches";
 import type { Feature } from "../services/types";
 import {
   BarChart3,
   Bell,
   CalendarClock,
+  CalendarRange,
+  Plug,
+  Building,
   ClipboardCheck,
   ClipboardList,
   Clock,
@@ -27,6 +31,7 @@ import {
   UserRound,
   Users,
   Wrench,
+  Zap,
 } from "lucide-react";
 
 function BellIcon() {
@@ -48,6 +53,10 @@ const roleLinks = {
     [ClipboardCheck, mark("Forms")],
     [UserRound, mark("Technicians")],
     [MapIcon, mark("Team Map")],
+    [CalendarRange, mark("Schedule")],
+    [Zap, mark("Automations")],
+    [Building, mark("Branches")],
+    [Plug, mark("API & Integrations")],
     [RouteIcon, mark("Routes")],
     [Clock, mark("Shifts")],
     [BarChart3, mark("Reports")],
@@ -78,7 +87,7 @@ const utilityLinks = [
   [HelpCircle, mark("Help & Support")],
 ] as const;
 // Pages that need a feature the plan may not include: they show a lock, and an upgrade card when opened.
-const PAGE_FEATURES: Record<string, Feature> = { Routes: "routes", Forms: "forms" };
+const PAGE_FEATURES: Record<string, Feature> = { Routes: "routes", Forms: "forms", Schedule: "scheduling", Automations: "automations", Branches: "branches", "API & Integrations": "api" };
 export const ROLE_NAMES: Record<Role, string> = { boss: mark("Boss"), mechanic: mark("Technician"), customer: mark("Customer") };
 
 function sidebarRows(role: Role, stats: Report): [string, number][] {
@@ -141,6 +150,7 @@ export default function Sidebar({ user, active, onNavigate }: SidebarProps) {
           </button>
         ))}
       </nav>
+      <BranchSwitcher user={user} />
       <div className="sidebarUser">
         <span className="sidebarAvatar">{user.name[0].toUpperCase()}</span>
         <div>

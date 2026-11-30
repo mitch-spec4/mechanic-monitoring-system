@@ -37,3 +37,6 @@ docs/mockups/
 # Playwright output
 frontend/test-results/
 frontend/playwright-report/
+# Also when they're symlinks (a git worktree sharing another checkout's installs).
+node_modules
+.venv

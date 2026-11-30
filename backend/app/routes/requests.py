@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from flask import Blueprint, jsonify
 
 from app import db
+from app.services.automations import request_fired
 from app.models.company import Company
 from app.models.constants import CLOSED_REQUEST_STATUSES, DEFAULT_PRIORITY, MANUAL_REQUEST_STATUSES, PRIORITIES
 from app.models.customer import Customer
@@ -142,6 +143,12 @@ def create_request():
     )
     db.session.add(service_request)
     notify_bosses(user.company_id, N_("New customer service request"), N_("{subject} was submitted."), "request", subject=service_request.subject)
+    db.session.flush()
+    request_fired(service_request)
+    from app.routes.public_api import request_out
+    from app.services.integrations import emit
+
+    emit("request.created", service_request.company_id, request_out(service_request))
     db.session.commit()
     return jsonify(id=service_request.id), 201
 

@@ -32,6 +32,10 @@ from app.models import (
     LocationPoint,
     Machine,
     MaintenancePlan,
+    Meter,
+    MeterReading,
+    Downtime,
+    TechnicianSkill,
     Notification,
     Payment,
     Review,
@@ -208,6 +212,48 @@ def populate(company, tag=None, password=None):
             MaintenancePlan(
                 company_id=company.id, machine_id=compressor.id, title="Full service", job_type="Preventive maintenance",
                 every=6, unit="months", next_due=today + timedelta(days=40), last_done=today - timedelta(days=142),
+            ),
+        ]
+    )
+
+    # The compressor's hour meter, read on the last few visits, with a service every 500 hours.
+    # It's at 3,180 of 3,500, so a reading of 3,450 or more brings that service due.
+    hours = Meter(company_id=company.id, machine_id=compressor.id, name="Running hours", unit="hours")
+    db.session.add(hours)
+    db.session.flush()
+    for days_ago, value in ((120, 2610), (75, 2840), (30, 3010), (6, 3180)):
+        db.session.add(MeterReading(company_id=company.id, meter_id=hours.id, value=value, reading_at=now - timedelta(days=days_ago), recorded_by=amina.id))
+    db.session.add(
+        MaintenancePlan(
+            company_id=company.id, machine_id=compressor.id, title="500-hour service", job_type="Preventive maintenance",
+            trigger="reading", meter_id=hours.id, every_reading=500, next_reading=3500,
+        )
+    )
+
+    # Skills and certificates for smart scheduling: Mitch's electrical certificate runs out in three
+    # weeks (a reminder is due), and only Brian welds.
+    for person, name, reference, expires in (
+        (mitch, "Generators", None, None),
+        (mitch, "Electrical", "EPRA class C1", today + timedelta(days=21)),
+        (amina, "Compressors", None, None),
+        (amina, "Electrical", "EPRA class C1", today + timedelta(days=400)),
+        (brian, "Conveyors", None, None),
+        (brian, "Welding", "NITA grade II", None),
+    ):
+        db.session.add(TechnicianSkill(company_id=company.id, user_id=person.id, name=name, reference=reference, expires_on=expires))
+
+    # Downtime for the reliability report: the pump is down now (it's under repair); the conveyor
+    # stopped twice in the last two months.
+    db.session.add_all(
+        [
+            Downtime(company_id=company.id, machine_id=pump.id, started_at=now - timedelta(hours=26), note="Losing pressure", recorded_by=mitch.id),
+            Downtime(
+                company_id=company.id, machine_id=conveyor.id, started_at=now - timedelta(days=50), ended_at=now - timedelta(days=50) + timedelta(hours=5),
+                note="Belt snapped", recorded_by=brian.id, ended_by=brian.id,
+            ),
+            Downtime(
+                company_id=company.id, machine_id=conveyor.id, started_at=now - timedelta(days=12), ended_at=now - timedelta(days=12) + timedelta(hours=3),
+                note="Motor tripped", recorded_by=brian.id, ended_by=brian.id,
             ),
         ]
     )

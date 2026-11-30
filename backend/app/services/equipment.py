@@ -51,15 +51,29 @@ def company_today(company):
     return datetime.now(timezone.utc).astimezone(ZoneInfo(company.timezone)).date()
 
 
-def plan_state(plan, today):
-    """overdue, due (within its lead time) or scheduled; paused when switched off."""
-    if not plan.active:
-        return "paused"
+STATE_ORDER = ("scheduled", "due", "overdue")
+
+
+def date_state(plan, today):
+    """overdue, due (within its lead time) or scheduled by its date; None for a plan by reading only."""
+    if plan.trigger == "reading" or plan.next_due is None:
+        return None
     if plan.next_due < today:
         return "overdue"
     if plan.next_due <= today + timedelta(days=plan.lead_days):
         return "due"
     return "scheduled"
+
+
+def plan_state(plan, today):
+    """overdue, due or scheduled, by date or meter reading, whichever is further on; paused when
+    switched off."""
+    if not plan.active:
+        return "paused"
+    from app.services.meters import reading_state
+
+    states = [state for state in (date_state(plan, today), reading_state(plan)) if state]
+    return max(states, key=STATE_ORDER.index) if states else "scheduled"
 
 
 def open_job(plan):
@@ -79,10 +93,10 @@ def create_plan_job(plan, user=None):
     job = Job(
         company_id=plan.company_id,
         title=f"{plan.title}: {machine.name}",
-        description=f"Planned maintenance, every {plan.every} {plan.unit}.",
+        description=plan_summary(plan),
         job_type=plan.job_type,
         location=site_label(site),
-        due_date=plan.next_due,
+        due_date=plan.next_due or company_today(db.session.get(Company, plan.company_id)),
         customer_id=machine.customer_id,
         machine_id=machine.id,
         status="Pending",
@@ -92,6 +106,21 @@ def create_plan_job(plan, user=None):
     db.session.flush()
     record_event(job, user, "created", to_status=job.status, note="planned")
     return job
+
+
+def plan_summary(plan):
+    """"Planned maintenance, every 3 months or 250 hours." (stored on the job, in English like
+    the rest of a job's own text)."""
+    from app.models.equipment import Meter
+    from app.services.meters import show
+
+    parts = []
+    if plan.trigger != "reading" and plan.every:
+        parts.append(f"{plan.every} {plan.unit}")
+    meter = db.session.get(Meter, plan.meter_id) if plan.meter_id else None
+    if plan.trigger != "date" and meter and plan.every_reading:
+        parts.append(f"{show(plan.every_reading)} {meter.unit} ({meter.name})")
+    return f"Planned maintenance, every {' or '.join(parts)}." if parts else "Planned maintenance."
 
 
 def plan_job_moved(job, new_status, done_at):
@@ -105,9 +134,16 @@ def plan_job_moved(job, new_status, done_at):
 
 
 def mark_done(plan, done_on):
+    """Done on that day: the next date is one interval on, and (by reading) the next reading is one
+    interval on from the latest reading."""
+    from app.services.meters import reading_done
+
     plan.last_done = done_on
-    plan.next_due = add_interval(done_on, plan.every, plan.unit)
-    plan.reminded_for = None
+    if plan.trigger != "reading" and plan.every and plan.unit:
+        plan.next_due = add_interval(done_on, plan.every, plan.unit)
+        plan.reminded_for = None
+    if plan.trigger != "date":
+        reading_done(plan)
 
 
 def is_routine(job):
@@ -179,17 +215,24 @@ def send_due_reminders(now=None):
         if not has_feature(company.id, "maintenance"):
             continue
         today = (now.replace(tzinfo=timezone.utc).astimezone(ZoneInfo(company.timezone)).date()) if now else company_today(company)
-        if plan_state(plan, today) not in ("due", "overdue") or plan.reminded_for == plan.next_due:
+        # Plans by reading come due when a reading is recorded (app/services/meters.py).
+        if date_state(plan, today) not in ("due", "overdue") or plan.reminded_for == plan.next_due:
             continue
         machine = db.session.get(Machine, plan.machine_id)
-        if not Job.query.filter_by(plan_id=plan.id, due_date=plan.next_due).first():
-            create_plan_job(plan)
+        if not open_job(plan) and not Job.query.filter_by(plan_id=plan.id, due_date=plan.next_due).first():
+            job = create_plan_job(plan)
             sent["maintenance_jobs"] += 1
+            from app.services.automations import fire
+
+            fire("service_due", plan.company_id, job=job)
         plan.reminded_for = plan.next_due
         values = {"title": plan.title, "machine": machine.name, "date": plan.next_due}
         for boss in User.query.filter_by(company_id=plan.company_id, role="boss", removed_at=None).all():
             tell(boss, company, N_("Service due"), N_("{title} for {machine} is due on {date}. Its job is waiting to be assigned."), f"/equipment/{machine.id}", **values)
         for person in User.query.filter_by(company_id=plan.company_id, customer_id=machine.customer_id, role="customer", removed_at=None).all():
             tell(person, company, N_("Service due"), N_("{title} for your {machine} is due on {date}. We'll be in touch to arrange the visit."), f"/equipment/{machine.id}", **values)
+        from app.services.sms import text_customer
+
+        text_customer(machine.customer_id, "service_due", N_("{company}: {title} for your {machine} is due on {date}."), title=plan.title, machine=machine.name, date=written_date(plan.next_due))
         sent["service_due_reminders"] += 1
     return sent

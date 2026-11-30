@@ -254,6 +254,198 @@ DK Engineering has a logo. The generator certificate shows the rule: its load an
 
 **Also:** crew time shows on the job's worksheet and counts in job costing like anyone else's. Crew time start and stop need a signal (the lead's Start and Pause still work offline). The data export has `job_crews.csv` and `equipment_notes.csv`; deleting a company deletes both. On Starter, the Crew card is hidden and the API refuses crew changes; crews already set stay as they are.
 
+## Customer feedback
+
+**The email.** When a job with equipment is completed and its customer has an email address, the customer gets "How did we do?" with a link to rate the work from 1 to 5 and add a comment. No sign-in is needed: the link is the key. It works once and for 30 days, only its hash is stored, and wrong links are limited per address (`FEEDBACK_RATE_LIMIT`, 20 an hour by default). The email is in the customer's language (their account's, else the company's).
+
+**When it's sent.** Under **Settings → Customer feedback**, a manager chooses how many days after completion (0 to 14; 1 by default). With 0 it goes as the job is completed; otherwise the daily run sends it once the days have passed. The emails can be switched off there too. Demo companies never send email.
+
+**What a rating does.** The technician and managers are notified, as with a rating left in the app. A **1 or 2** alerts every manager in the app and by email ("Low rating"), with the comment, so someone can call the customer. A **4 or 5** shows the customer the company's **public review page** (Google, Facebook…) if one is set in Settings, to leave a public review too. A customer who rates the job in the app instead isn't asked again, and the same alerts apply.
+
+**Ratings on the dashboard.** The team list shows each technician's average rating and how many reviews it's from; the side bar shows the company's average. Both are real averages of the ratings given.
+
+**Also:** the data export has `feedback_requests.csv`; deleting a company deletes them.
+
+## Meters and maintenance by reading
+
+**Meters (Professional and Business plans).** On a piece of equipment's page, a manager adds meters under **Meters**: a name ("Engine hours", "Odometer") and a unit (hours, km, miles or cycles). A meter that's no longer used can be switched off; one with no readings or plans can be deleted.
+
+**Readings.** Managers and technicians record readings on the equipment's page, and technicians on the job's worksheet (**Meter readings**), which links the reading to the job. A reading can't be lower than the one before it, nor higher than a later one, unless it's marked as a **reset** (meter replaced or zeroed). Readings are never deleted. The page shows each meter's latest reading, its history as a line (broken at resets; hover or tab to a point for its value) and as a table. Customers see the readings but can't add any. Equipment with readings counts as having history, so it can't be deleted.
+
+**Plans by reading.** A maintenance plan **comes due** by date (as before), by meter reading ("every 250 hours"), or by **whichever comes first**. By reading, it has a meter, an interval and the reading for the next service (by default one interval on from the latest reading). When a reading comes within 10% of the interval before that (225 hours into a 250-hour interval), the plan is **due**: its job is created (unless one is already open) and the managers and the customer are told, once per service. At or past it, the plan is **overdue**. Completing the job, or **Mark done**, moves the next service one interval on from the latest reading (and, for "whichever comes first", the date on too). A reset keeps the distance still to go, counted from the new value.
+
+**Also:** the daily run still handles the date side of plans; the reading side happens when a reading is saved. The data export has `meters.csv` and `meter_readings.csv`; deleting a company deletes them.
+
+**In the demo data:** the Compressor C-55 has a **Running hours** meter with four readings (3,180 now) and a **500-hour service** due at 3,500, so a reading of 3,450 or more brings it due.
+
+## Downtime, failure codes and reliability
+
+**On the Business plan.**
+
+**Failure codes.** Each company has a list of **problems** (what went wrong), **causes** (why) and **actions** (what was done). It starts from a starter list in the company's language the first time it's needed (seven of each: "Won't start", "Wear and tear", "Replaced a part"…). Managers edit it under **Settings → Failure codes**: add codes, rename them (jobs that have a code show the new name), and switch them off (a switched-off code stays on jobs that have it but can't be picked again). On a job's page, the **Failure and downtime** card lets the technicians on the job, and managers, pick one of each. The job's history notes the change.
+
+**Downtime.** On the job's card, or on the equipment's page (**Downtime**), **Equipment is down** starts a period and **Back up** ends it. A period started from a job is linked to it. A piece of equipment has at most one open period, and periods can't overlap. Technicians start and end periods; managers can also correct the times of finished ones. Equipment with downtime counts as having history, so it can't be deleted.
+
+**The report.** Under **Reports**, below Insights and for the same range, **Reliability** shows:
+- failures (each downtime period that started in the range);
+- downtime hours (the part of every period inside the range; one still open runs to now);
+- **mean time between failures** (hours up in the range divided by failures; for the whole company and for each type, every piece of equipment counts towards the hours);
+- **mean time to repair** (the average length of the periods that have ended);
+- the top failing equipment and each equipment type, and the most common causes and problems on jobs completed in the range.
+
+It downloads as Excel or PDF, like Insights.
+
+**Also:** the data export has `downtime.csv` and `failure_codes.csv`; deleting a company deletes them. Deleting an unstarted job keeps its downtime, without the link.
+
+**In the demo data:** the Hydraulic Pump H-21 has been down for a day, and the Conveyor Line CL-4 stopped twice in the last two months.
+
+## Smart scheduling and skills
+
+**On the Professional and Business plans.**
+
+**Skills and certificates.** A manager opens a technician from the dashboard's team list and adds their skills under **Skills and certificates**: a name ("Electrical", "Gas Safe"), and optionally a certificate number or issuer and an expiry date. Technicians see their own under **Settings**. An expired one no longer counts. The daily run reminds the technician (in the app and by email) and the managers (in the app) once per expiry date, from 30 days before it.
+
+**Skills a job needs.** From its service (**Settings → Services you offer**, as before) and now also from its job type (**Checklists → Skills needed**).
+
+**Suggested technicians.** On a job's page, managers see the technicians ranked, best first, with short reasons ("Has every skill needed · Clocked in · 3.2 km away · 2 open jobs"). The ranking goes:
+- skills (anyone missing one comes after everyone who has them all);
+- free at a booked visit's time;
+- clocked in now;
+- distance from their last position today to the site;
+- fewest open jobs.
+
+**Assign** is one tap. The manager always chooses: assigning someone without a needed skill is allowed, with a warning ("Mech One doesn't have every skill this job needs: Electrical.").
+
+**The schedule.** **Schedule** in the side bar shows the week's open jobs by technician (rows, plus Not assigned) and day (columns). Dragging a job to another cell moves its due date and, for another row, who has it (with the same warning). Each job also has arrows to move it a day without a mouse. Jobs with no date are listed under the grid. Visits a customer booked keep their time and can't be dragged: move them from the request.
+
+**Also:** the data export has `skills.csv`; removing a technician removes their skills; deleting a company deletes them all.
+
+**In the demo data:** Mitch has Generators and Electrical (his certificate runs out in three weeks), Amina Compressors and Electrical, and Brian Conveyors and Welding, so Brian is first for conveyor work.
+
+## Workflow automations
+
+**On the Business plan.** **Automations** in the side bar holds the company's rules: "when this happens, do that", from fixed lists, with no code.
+
+**When** (the trigger):
+- a job is created, assigned or completed;
+- a job is overdue, or due or booked tomorrow (checked by the daily run);
+- a customer sends a request;
+- planned maintenance comes due (by date or by meter reading);
+- a customer gives a low rating (1 or 2).
+
+**Only if** (optional, every one given must match): job type, equipment type, priority, customer.
+
+**Then** (the action):
+- email the customer;
+- email staff, or notify them in the app (managers, or the job's technician);
+- assign a technician (to a job nobody has yet);
+- change the status (pause or cancel).
+
+Messages can use `{job}`, `{customer}`, `{equipment}`, `{technician}`, `{status}`, `{due_date}`, `{company}` and `{app_link}`; nothing else in them is read as code.
+
+**Ready-made rules**, added switched off the first time the page opens, in the company's language:
+- **Send the report on completion**: emails the customer when a job is completed.
+- **Chase overdue jobs**: tells the managers about each overdue job, once.
+- **Remind before visits**: emails the technician about tomorrow's jobs.
+
+**Safety.**
+- No loops: what a rule does (an assignment, a status change) never sets off other rules.
+- The daily triggers and "service due" run a rule once per job.
+- Each company runs at most `AUTOMATION_HOURLY_LIMIT` rules an hour (200 by default); runs over the limit are logged as held back.
+- A rule whose action can't be done (no customer email, a status the job can't move to) is logged as failed and changes nothing.
+
+**What ran.** The page lists the last 100 runs with their result. Deleting a rule keeps its log lines. The data export has `automation_rules.csv` and `automation_log.csv`; deleting a company deletes them.
+
+## Custom fields and custom statuses
+
+**On the Business plan.** Under **Settings → Custom fields and statuses**:
+
+**Custom fields.** Add fields to **jobs**, **equipment** or **customers**: a label and a kind (text, number, date, or a choice from a list). Values are checked against the kind. Managers fill them in on the record's page (**More details → Edit**); technicians see a job's and a piece of equipment's. Customers only see fields marked **Customers can see it**, and only when they're filled in. A field's kind can't change once made (values already given wouldn't fit); rename it, change its choices, or switch it off (its values stay, hidden).
+
+**Filters.** The **Jobs** list has a filter for each choice field on jobs ("Shift: Night"). Through the API, `?field_<id>=value` filters a job list by any job field.
+
+**Custom statuses.** A company's own name for a stage of a job, each a stage of one of the usual statuses: "Waiting for parts" is a stage of Paused, "Briefed" of Assigned. Managers and the lead technician pick it under the job's status (**Stage**). It can only be picked while the job is in that status, and it's cleared whenever the status changes. The state machine, the technician's buttons and every report go on using the usual status. Switching a custom status off takes it off the jobs that show it.
+
+**Also:** a job's history notes custom field and stage changes. The data export has `custom_fields.csv` and `custom_statuses.csv`, and each job, piece of equipment and customer has a `custom` column with its values as JSON. Deleting a company deletes them.
+
+## Multiple branches
+
+**On the Business plan.** **Branches** in the side bar.
+
+**Branches.** The first time an owner opens the page, a default branch (**Main branch**) is made and everything goes into it; the database migration does the same for companies that existed before. Owners add branches (a name and an address), rename them, and delete empty ones (never the default).
+
+**Who and what is where.** Technicians, customers, equipment and jobs each belong to a branch. On the Branches page an owner moves:
+- a technician;
+- a customer, whose equipment and unfinished jobs go with them;
+- a manager, which makes them that branch's **branch manager**, or back to **owner**.
+
+There's always at least one owner. New records take a branch by themselves: a job its equipment's or customer's; equipment its customer's; anything a branch manager adds, or invites, theirs.
+
+**Branch managers** see only their branch, everywhere: jobs, customers, equipment, technicians, requests, records, reviews, shifts, the map, reports and insights. This is enforced once for every request (`app/services/branches.py`), not route by route, and a test tries every route with an ID against another branch's records. Company-wide settings stay with owners: billing and payments, company settings, checklists, services, forms, failure codes, automations, custom fields and branches.
+
+**Owners** see every branch, or one at a time with the **branch switcher** at the foot of the side bar (kept on the device and sent as `X-Branch-Id`). The Branches page compares the branches over the last 30 days: technicians, jobs created and completed, open jobs, hours clocked in, and average rating.
+
+**Also:** the data export has `branches.csv` and a `branch_id` column on people, customers, equipment and jobs. Deleting a company deletes its branches.
+
+## Text messages
+
+**On the Professional and Business plans.** Under **Settings → Text messages** a manager switches them on. Customers then get a text, in their language:
+- the day before a booked visit;
+- when the technician taps **On my way**;
+- when planned maintenance comes due (by date or by meter reading).
+
+Customers can opt out under their **Settings**; managers can also do it for them (`sms_opt_out` on the customer).
+
+**Numbers.** A customer's phone number is read with its country code (`+254 712…`) or the local way (`0712 345 678`), which takes the country from the company's currency (KES → +254, TZS → +255, UGX → +256…). A number that can't be read is skipped and logged.
+
+**The monthly cap.** Professional sends up to 200 texts a calendar month and Business up to 1,000, counted on the company's clock. Over the cap, texts are held back and logged. The settings page shows "N of the cap this month" and the last 50 texts with what happened to each. Demo companies never send.
+
+**Providers.** Behind one interface, chosen by `SMS_BACKEND`:
+
+| `API_RATE_LIMIT` | `120 per minute;5000 per day` | Public API requests per API key |
+| `SMS_BACKEND` | Needs | Notes |
+| --- | --- | --- |
+| `log` (default) | nothing | Written to the server log; nothing is sent or paid for. Development, tests and staging. |
+| `africastalking` | `SMS_USERNAME`, `SMS_API_KEY`, optional `SMS_SENDER` (your sender ID) | Africa's Talking, for East and West Africa. |
+| `twilio` | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `SMS_SENDER` (the from number) | Twilio. |
+
+The app refuses to start if a provider is chosen without its keys. Texts cost money with either provider: pick one that covers your countries, decide how to price SMS for your customers, and keep the plan caps in `app/services/plans.py` in line with that. Replies such as STOP aren't read by the app; opt-outs are made in the app.
+
+**Also:** the data export has `text_messages.csv`; deleting a company deletes them.
+
+## Calendar feeds, API and webhooks
+
+**On the Business plan.**
+
+**Calendar feeds.** A technician opens **Settings → Your jobs in your calendar → Make my calendar link** and subscribes to the link in Google Calendar (From URL), Outlook (Subscribe from web) or Apple Calendar. The feed (`/api/calendar/<token>.ics`, iCalendar) lists their unfinished jobs, theirs and their crew's: booked visits at their time, others all day on their due date. Only a hash of the link is stored, and making a new link ends the old one.
+
+**API keys.** Under **API & Integrations**, an owner makes a key with a name and scopes (`jobs:read`, `jobs:write`, `equipment:read`, `customers:read`, `requests:read`). The key (`mp_…`) is shown once and stored as a hash, and can be revoked. Making and revoking keys, and every change made through the API, go into the activity log.
+
+**The API (v1).** `https://<your site>/api/v1` with `Authorization: Bearer <key>`; `GET /api/v1` lists it.
+
+| Request | Scope |
+| --- | --- |
+| `GET /api/v1/jobs` (`?status=`, `?page=`, `?per_page=` up to 200), `GET /api/v1/jobs/{id}` | `jobs:read` |
+| `POST /api/v1/jobs`, `PATCH /api/v1/jobs/{id}` (title, description, priority, job type, due date) | `jobs:write` |
+| `GET /api/v1/equipment`, `/api/v1/equipment/{id}` | `equipment:read` |
+| `GET /api/v1/customers`, `/api/v1/customers/{id}` | `customers:read` |
+| `GET /api/v1/requests`, `/api/v1/requests/{id}` | `requests:read` |
+
+Everything is limited to the key's company. Statuses aren't changed through the API: they stay with people in the app. Each key may make `API_RATE_LIMIT` requests (default `120 per minute;5000 per day`); more get 429.
+
+**Webhooks.** An owner adds an https address and the events it wants: `job.created`, `job.assigned`, `job.status_changed`, `job.completed`, `request.created`. The signing secret is shown once.
+
+Each event is POSTed as JSON with these headers:
+- `X-MechanicPro-Event`, `X-MechanicPro-Delivery`;
+- `X-MechanicPro-Timestamp`;
+- `X-MechanicPro-Signature: sha256=<HMAC-SHA256(secret, "<timestamp>.<body>")>`.
+
+Check the signature (and that the timestamp is recent) before trusting a delivery. Rarely, the same delivery can arrive twice: ignore an `X-MechanicPro-Delivery` you've already had. Delivery is tried at once. Without a 2xx answer within 8 seconds, it's retried after 1, 5, 30, 120 and 720 minutes, then given up; the page shows the last ten deliveries of each webhook. Addresses must be https, and ones that resolve to private, local or cloud-metadata addresses are refused, when saved and again when sent: the connection goes to the very address just checked, and redirects aren't followed. New deliveries go once the response to whatever caused them has been sent, so nobody waits on an endpoint, and each run of deliveries starts no new try after `WEBHOOKS_TIME_BUDGET` seconds (50 by default); an endpoint that fails is tried once per run.
+
+**Retries need a schedule.** `/api/cron/webhooks`, with the same `Authorization: Bearer <CRON_SECRET>` as the daily run, sends the retries that are due. Call it every few minutes from any scheduler; the daily run sends them too, so without it retries wait until the next day. It isn't in `render.yaml`, because an extra Render cron job costs money: add one if you use webhooks.
+
+**Also:** the data export has `api_keys.csv` and `webhooks.csv` without the key hashes, signing secrets or calendar links. Deleting a company deletes its keys, webhooks and deliveries.
+
 ## Checks
 
 ```bash
@@ -309,6 +501,11 @@ All backend settings live in `backend/.env` (see `backend/.env.example`).
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Your frontend origin(s); `*` is rejected. Defaults to `APP_URL`, which is right when the web app and the API are on the same site (as in the Docker image) |
 | `JWT_ACCESS_MINUTES` | `30` | Access token lifetime |
 | `JWT_REFRESH_MINUTES` | `10080` (7 days) | Refresh token lifetime |
+| `SMS_BACKEND` | `log` | Text messages: `log` (nothing sent), `africastalking` or `twilio` (see Text messages) |
+| `SMS_USERNAME`, `SMS_API_KEY`, `SMS_SENDER` | | Africa's Talking account, API key and sender ID; `SMS_SENDER` is also Twilio's from number |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | | Twilio's account and token |
+| `AUTOMATION_HOURLY_LIMIT` | `200` | Workflow automation runs per company an hour; more are logged as held back |
+| `FEEDBACK_RATE_LIMIT` | `20 per hour` | Wrong customer feedback links per IP. Stored in the database |
 | `LOGIN_RATE_LIMIT` | `10 per minute;50 per hour` | Failed sign-ins per IP and per email; invitation and reset attempts per IP. Stored in the database |
 | `TRUSTED_PROXY_COUNT` | `0` | Number of proxies/load balancers in front of the app, so rate limiting sees the real client IP |
 | `STORAGE_BACKEND` | `local` | `s3` on any host whose disk doesn't last or that runs more than one server. See [File storage](#file-storage) |

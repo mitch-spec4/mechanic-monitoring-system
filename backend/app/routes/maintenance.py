@@ -12,6 +12,10 @@ from app.services.audit import purge_old_events
 from app.services.billing import renew_due
 from app.services.booking import send_reminders
 from app.services.equipment import send_due_reminders
+from app.services.feedback import send_due_feedback
+from app.services.scheduling import send_expiry_reminders
+from app.services.automations import daily as automation_daily
+from app.services.integrations import deliver_due
 from app.services.company_data import delete_due_companies
 from app.services.demo import purge_expired
 from app.services.location import purge_old_live_points
@@ -35,6 +39,14 @@ def run_daily():
         ("reminders", send_reminders),
         # Planned maintenance coming due: its job and the reminders (app/services/equipment.py).
         ("maintenance", send_due_reminders),
+        # "How did we do?" emails whose delay has passed (app/services/feedback.py).
+        ("feedback", send_due_feedback),
+        # Certificates expiring within 30 days (app/services/scheduling.py).
+        ("certificates", send_expiry_reminders),
+        # Workflow automations for overdue jobs and tomorrow's work (app/services/automations.py).
+        ("automations", automation_daily),
+        # Webhook deliveries waiting for a retry (the /webhooks route does this every few minutes too).
+        ("webhooks", deliver_due),
         # Plans: renewals with the saved card, and reminders of trials and plans ending.
         ("billing", renew_due),
         # Companies whose 30 days after "Delete my company" are up.
@@ -63,3 +75,16 @@ def daily():
     removed = run_daily()
     # A failed part makes the scheduler's run fail too, so someone notices (the rest still ran).
     return jsonify(removed=removed), 500 if removed.get("failed") else 200
+
+
+@bp.route("/webhooks", methods=["GET", "POST"])
+def webhooks():
+    """Webhook retries that are due: call every few minutes, with the same CRON_SECRET."""
+    secret = current_app.config["CRON_SECRET"]
+    if not secret:
+        abort(404)
+    if not hmac.compare_digest(request.headers.get("Authorization", "").encode(), f"Bearer {secret}".encode()):
+        abort(401)
+    done = deliver_due()
+    db.session.commit()
+    return jsonify(done)

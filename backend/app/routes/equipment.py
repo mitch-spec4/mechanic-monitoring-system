@@ -6,7 +6,7 @@ from flask import Blueprint, current_app, jsonify, request
 from app import db
 from app.models.company import Company
 from app.models.customer import Customer
-from app.models.equipment import MaintenancePlan, Site
+from app.models.equipment import MaintenancePlan, Meter, MeterReading, Site
 from app.models.job import Job
 from app.models.machine import Machine
 from app.models.forms import FormSubmission, FormTemplate
@@ -15,11 +15,12 @@ from app.models.service_record import ServiceRecord
 from app.models.user import User
 from app.routes.machines import out as machine_out
 from app.routes.services import out as record_out
-from app.services import equipment
+from app.services import equipment, meters
+from app.services.custom_fields import values_out
 from app.models.crew import EquipmentNote
 from app.services.crew import on_job, read_mentions, technician_jobs
 from app.services.notifications import notify
-from app.services.billing import check_storage, require_feature
+from app.services.billing import check_storage, has_feature, require_feature
 from app.services.storage import storage
 from app.services.sync import happened_at
 from app.utils.auth import current_user, roles
@@ -83,9 +84,14 @@ def plan_out(plan, today):
         "machine_id": plan.machine_id,
         "title": plan.title,
         "job_type": plan.job_type,
+        "trigger": plan.trigger,
         "every": plan.every,
         "unit": plan.unit,
         "next_due": iso(plan.next_due),
+        # By reading: every N on the meter, next at next_reading.
+        "meter_id": plan.meter_id,
+        "every_reading": meters.show(plan.every_reading),
+        "next_reading": meters.show(plan.next_reading),
         "lead_days": plan.lead_days,
         "active": plan.active,
         "last_done": iso(plan.last_done),
@@ -145,6 +151,12 @@ def certificates_out(machine, job_by_id, user):
     return out
 
 
+def machine_downtime(machine):
+    from app.routes.reliability import machine_downtime as periods
+
+    return periods(machine)
+
+
 def detail_out(machine, user):
     company_today = equipment.company_today(machine_company(machine))
     customer = db.session.get(Customer, machine.customer_id)
@@ -158,8 +170,14 @@ def detail_out(machine, user):
     ids = {job.mechanic_id for job in jobs} | {f.uploaded_by for f in files}
     names = {person.id: person.name for person in User.query.filter(User.id.in_([i for i in ids if i])).all()} if ids else {}
     faults = equipment.fault_counts(machine.company_id, [machine.id]).get(machine.id, 0)
-    plans = MaintenancePlan.query.filter_by(machine_id=machine.id).order_by(MaintenancePlan.next_due).all()
+    plans = (
+        MaintenancePlan.query.filter_by(machine_id=machine.id)
+        .order_by(MaintenancePlan.next_due.is_(None), MaintenancePlan.next_due, MaintenancePlan.id)
+        .all()
+    )
     data = machine_out(machine)
+    if user.role == "customer":
+        data.pop("custom")
     data.update(
         customer={"id": customer.id, "name": customer.name} if customer else None,
         site=site_out(site) if site else None,
@@ -172,6 +190,17 @@ def detail_out(machine, user):
             if f.job_id and f.kind not in ("signature", "document", "form_photo", "form_signature") and can_open_job(user, job_by_id[f.job_id])
         ],
         certificates=certificates_out(machine, job_by_id, user),
+        # Meters (engine hours, km…) with their latest readings; staff record new ones.
+        meters=[meters.meter_out(meter) for meter in Meter.query.filter_by(machine_id=machine.id).order_by(Meter.name).all()],
+        meter_units=list(meters.UNITS),
+        can_record_readings=user.role in ("boss", "mechanic"),
+        custom_fields=values_out(machine, "equipment", user),
+        # When it went down and came back up (staff, plans with reliability reports).
+        **(
+            {"downtime": machine_downtime(machine)}
+            if user.role in ("boss", "mechanic") and has_feature(machine.company_id, "reliability")
+            else {}
+        ),
         jobs=[
             {
                 "id": job.id,
@@ -295,24 +324,53 @@ def delete_document(mid, fid):
 # ---------- Maintenance plans ----------
 
 
-def read_plan(data, plan=None):
+TRIGGERS = ("date", "reading", "either")
+
+
+def read_plan(data, machine, plan=None):
+    """A plan's fields. By date it needs every/unit/next_due; by reading a meter on this equipment
+    and every_reading (next_reading defaults to one interval on from the latest reading)."""
     fields = {}
+    trigger = choice(data, "trigger", TRIGGERS, "Comes due", default=plan.trigger if plan else "date")
+    fields["trigger"] = trigger
+    by_date, by_reading = trigger in ("date", "either"), trigger in ("reading", "either")
     if plan is None or "title" in data:
         fields["title"] = text(data, "title", "Title", required=True, max_length=150)
     if "job_type" in data:
         fields["job_type"] = text(data, "job_type", "Job type", max_length=80)
-    if plan is None or "every" in data:
-        fields["every"] = integer(data, "every", "Every", required=True, minimum=1, maximum=1000)
-    if plan is None or "unit" in data:
-        unit = choice(data, "unit", equipment.UNITS, "Repeats every")
-        if not unit:
-            raise ValidationError(_("{label} is required", label=_("Repeats every")))
-        fields["unit"] = unit
-    if plan is None or "next_due" in data:
-        next_due = iso_date(data, "next_due", "Next due")
-        if not next_due:
-            raise ValidationError(_("{label} is required", label=_("Next due")))
-        fields["next_due"] = next_due
+    if by_date:
+        if plan is None or "every" in data or not plan.every:
+            fields["every"] = integer(data, "every", "Every", required=True, minimum=1, maximum=1000)
+        if plan is None or "unit" in data or not plan.unit:
+            unit = choice(data, "unit", equipment.UNITS, "Repeats every")
+            if not unit:
+                raise ValidationError(_("{label} is required", label=_("Repeats every")))
+            fields["unit"] = unit
+        if plan is None or "next_due" in data or not plan.next_due:
+            next_due = iso_date(data, "next_due", "Next due")
+            if not next_due:
+                raise ValidationError(_("{label} is required", label=_("Next due")))
+            fields["next_due"] = next_due
+    else:
+        fields.update(every=None, unit=None, next_due=None, reminded_for=None)
+    if by_reading:
+        if plan is None or "meter_id" in data or not plan.meter_id:
+            meter_id = integer(data, "meter_id", "Meter", required=True)
+            if not Meter.query.filter_by(id=meter_id, machine_id=machine.id).first():
+                raise ValidationError(_("Meter not found"), 404)
+            fields["meter_id"] = meter_id
+        if plan is None or "every_reading" in data or plan.every_reading is None:
+            fields["every_reading"] = meters.parse_number(data, "every_reading", N_("Every (reading)"), positive=True)
+        meter_id = fields.get("meter_id", plan.meter_id if plan else None)
+        every_reading = fields.get("every_reading", plan.every_reading if plan else None)
+        if "next_reading" in data and data["next_reading"] not in (None, ""):
+            fields["next_reading"] = meters.parse_number(data, "next_reading", N_("Next reading"))
+        elif plan is None or plan.next_reading is None or "meter_id" in fields:
+            fields["next_reading"] = (meters.current_value(meter_id) or 0) + every_reading
+        if "next_reading" in fields:
+            fields["reminded_reading"] = None
+    else:
+        fields.update(meter_id=None, every_reading=None, next_reading=None, reminded_reading=None)
     if "lead_days" in data:
         fields["lead_days"] = integer(data, "lead_days", "Days ahead to create the job", required=True, minimum=0, maximum=90)
     if "active" in data:
@@ -332,8 +390,12 @@ def create_plan(mid):
     user = current_user()
     require_feature(user.company_id, "maintenance")
     machine = visible_machine(mid)
-    plan = MaintenancePlan(company_id=machine.company_id, machine_id=machine.id, **read_plan(json_body()))
+    plan = MaintenancePlan(company_id=machine.company_id, machine_id=machine.id, **read_plan(json_body(), machine))
     db.session.add(plan)
+    db.session.flush()
+    # A plan by reading may already be due.
+    if plan.meter_id:
+        meters.check_plans(db.session.get(Meter, plan.meter_id))
     db.session.commit()
     return jsonify(machine=detail_out(machine, user)), 201
 
@@ -346,7 +408,7 @@ def update_plan(pid):
     require_feature(user.company_id, "maintenance")
     plan = boss_plan(pid)
     data = json_body()
-    for key, value in read_plan(data, plan).items():
+    for key, value in read_plan(data, db.session.get(Machine, plan.machine_id), plan).items():
         setattr(plan, key, value)
     if "next_due" in data:
         plan.reminded_for = None
@@ -355,6 +417,9 @@ def update_plan(pid):
         if not done_on:
             raise ValidationError(_("{label} is required", label=_("Done on")))
         equipment.mark_done(plan, done_on)
+    db.session.flush()
+    if plan.meter_id:
+        meters.check_plans(db.session.get(Meter, plan.meter_id))
     db.session.commit()
     return jsonify(machine=detail_out(db.session.get(Machine, plan.machine_id), user))
 
@@ -496,3 +561,104 @@ def add_note(mid):
         notify(person.id, N_("You were mentioned"), N_("{name} mentioned you on {title}: {note}"), "mention", name=user.name, title=machine.name, note=short)
     db.session.commit()
     return jsonify(staff_notes=notes_out(machine)), 201
+
+
+# ---------- Meters and readings ----------
+
+
+def staff_meter(mid):
+    """A meter on equipment the current manager or technician can see."""
+    user = current_user()
+    meter = Meter.query.filter_by(id=mid, company_id=user.company_id).first_or_404()
+    visible_machine(meter.machine_id)
+    return meter
+
+
+def read_meter(data, meter=None):
+    fields = {}
+    if meter is None or "name" in data:
+        fields["name"] = text(data, "name", "Meter name", required=True, max_length=80)
+    if meter is None or "unit" in data:
+        unit = choice(data, "unit", meters.UNITS, "Unit")
+        if not unit:
+            raise ValidationError(_("{label} is required", label=_("Unit")))
+        fields["unit"] = unit
+    if "active" in data:
+        if not isinstance(data["active"], bool):
+            raise ValidationError(_("{label} must be one of: {options}", label=_("Active"), options="true, false"))
+        fields["active"] = data["active"]
+    return fields
+
+
+@bp.post("/machines/<int:mid>/meters")
+@roles("boss")
+def create_meter(mid):
+    user = current_user()
+    require_feature(user.company_id, "maintenance")
+    machine = visible_machine(mid)
+    fields = read_meter(json_body())
+    if Meter.query.filter(Meter.machine_id == machine.id, db.func.lower(Meter.name) == fields["name"].lower()).first():
+        raise ValidationError(_("This equipment already has a meter called {name}", name=fields["name"]), 409)
+    db.session.add(Meter(company_id=machine.company_id, machine_id=machine.id, **fields))
+    db.session.commit()
+    return jsonify(machine=detail_out(machine, user)), 201
+
+
+@bp.patch("/meters/<int:meter_id>")
+@roles("boss")
+def update_meter(meter_id):
+    user = current_user()
+    require_feature(user.company_id, "maintenance")
+    meter = staff_meter(meter_id)
+    fields = read_meter(json_body(), meter)
+    name = fields.get("name")
+    if name and Meter.query.filter(Meter.machine_id == meter.machine_id, Meter.id != meter.id, db.func.lower(Meter.name) == name.lower()).first():
+        raise ValidationError(_("This equipment already has a meter called {name}", name=name), 409)
+    for key, value in fields.items():
+        setattr(meter, key, value)
+    db.session.commit()
+    return jsonify(machine=detail_out(db.session.get(Machine, meter.machine_id), user))
+
+
+@bp.delete("/meters/<int:meter_id>")
+@roles("boss")
+def delete_meter(meter_id):
+    """Only a meter with no readings and no plans goes; otherwise switch it off."""
+    user = current_user()
+    meter = staff_meter(meter_id)
+    if MeterReading.query.filter_by(meter_id=meter.id).first() or MaintenancePlan.query.filter_by(meter_id=meter.id).first():
+        raise ValidationError(_("A meter with readings or plans can't be deleted. Switch it off instead."), 409)
+    machine = db.session.get(Machine, meter.machine_id)
+    db.session.delete(meter)
+    db.session.commit()
+    return jsonify(machine=detail_out(machine, user))
+
+
+@bp.post("/meters/<int:meter_id>/readings")
+@roles("boss", "mechanic")
+def add_reading(meter_id):
+    """{value, reading_at?, reset?, note?, job_id?}: a reading, never lower than the last unless
+    it's a reset. From a job's worksheet, job_id is a job on this equipment the technician is on."""
+    from app.routes.worksheet import parse_time
+    from app.services.crew import on_job
+
+    user = current_user()
+    require_feature(user.company_id, "maintenance")
+    meter = staff_meter(meter_id)
+    if not meter.active:
+        raise ValidationError(_("This meter is switched off."), 409)
+    data = json_body()
+    value = meters.parse_number(data, "value", N_("Reading"))
+    reset = data.get("reset", False)
+    if not isinstance(reset, bool):
+        raise ValidationError(_("{label} must be one of: {options}", label=_("Meter reset"), options="true, false"))
+    at = parse_time(data, "reading_at", "Reading time") or happened_at()
+    job = None
+    job_id = integer(data, "job_id", "Job")
+    if job_id:
+        job = Job.query.filter_by(id=job_id, company_id=user.company_id, machine_id=meter.machine_id).first()
+        if not job or (user.role == "mechanic" and not on_job(job, user.id)):
+            raise ValidationError(_("Job not found"), 404)
+    meters.record_reading(meter, user, value, at, reset=reset, note=text(data, "note", "Note", max_length=200), job=job)
+    db.session.commit()
+    return jsonify(meter=meters.meter_out(meter)), 201

@@ -10,6 +10,7 @@ from PIL import Image
 from sqlalchemy import or_
 
 from app import db
+from app.services.feedback import MAX_DELAY_DAYS
 from app.models.company import Company
 from app.models.customer import Customer
 from app.models.invitation import Invitation
@@ -100,6 +101,8 @@ def settings_out(company):
         "base": {"latitude": company.base_latitude, "longitude": company.base_longitude} if company.base_latitude is not None else None,
         # On certificates and service reports. The address changes with each new logo.
         "logo_url": logo_url(company),
+        # "How did we do?" emails after completed jobs.
+        "feedback": {"enabled": company.feedback_enabled, "delay_days": company.feedback_delay_days, "review_link": company.review_link},
     }
 
 
@@ -159,6 +162,21 @@ def update_booking(company, data):
         raise ValidationError(_("A visit has to fit in one working day ({count} minutes).", count=day))
 
 
+def update_feedback(company, data):
+    """Customer feedback emails: on or off, the days after completion, and the public review page."""
+    if "enabled" in data:
+        if not isinstance(data["enabled"], bool):
+            raise ValidationError(_("{label} must be true or false", label=_("Feedback emails")))
+        company.feedback_enabled = data["enabled"]
+    if "delay_days" in data:
+        company.feedback_delay_days = integer(data, "delay_days", N_("Days after completion"), required=True, minimum=0, maximum=MAX_DELAY_DAYS)
+    if "review_link" in data:
+        link = text(data, "review_link", N_("Public review page"), max_length=500)
+        if link and not re.match(r"^https://[^\s/$.?#][^\s]*$", link):
+            raise ValidationError(_("The review page must be a full https:// address"))
+        company.review_link = link
+
+
 @bp.get("/settings")
 @roles("boss")
 def settings():
@@ -193,6 +211,10 @@ def update_settings():
         update_booking(company, data["booking"])
     if "base" in data:
         company.base_latitude, company.base_longitude = coordinates(data, "base", N_("Where technicians start"))
+    if "feedback" in data:
+        if not isinstance(data["feedback"], dict):
+            raise ValidationError(_("Send the request as JSON."))
+        update_feedback(company, data["feedback"])
     db.session.commit()
     return jsonify(settings=settings_out(company))
 

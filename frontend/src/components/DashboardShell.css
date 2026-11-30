@@ -37,6 +37,15 @@
   padding: 12px 7px;
   display: grid;
   gap: 3px;
+  align-content: start;
+  /* On a short screen (a small laptop, a phone) the pages scroll inside the sidebar, which is fixed to
+     the screen's height: without this, the last ones, Settings among them, ran off the bottom. */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff33 transparent;
 }
 .sidebarLink {
   display: flex;

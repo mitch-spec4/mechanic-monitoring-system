@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, ClipboardList, FileText, Mail, MapPin, Pencil, Phone, Plus, Repeat, Trash2, Wrench } from "lucide-react";
-import { createSite, customerDetail, deleteSite, updateSite } from "../services/api";
+import { createSite, customerDetail, deleteSite, saveCustom, updateSite } from "../services/api";
+import { CustomFieldsCard } from "../components/CustomFields";
 import type { CustomerDetail, EquipmentSummary, Machine, Position, Site } from "../services/types";
 import { CreateJobModal } from "../components/JobForms";
 import { AddMachine, EditMachine } from "../components/MachineForms";
@@ -85,6 +86,9 @@ export default function CustomerPage({ customerId, onBack, onOpenJob, onOpenMach
       </section>
 
       <div className="jobGrid">
+        {(customer.custom_fields?.length ?? 0) > 0 && (
+          <CustomFieldsCard fields={customer.custom_fields ?? []} editable onSave={(custom) => saveCustom(`/customers/${customer.id}`, custom).then(load)} />
+        )}
         <section className="jobCard wide">
           <div className="jobCardHead">
             <h2>

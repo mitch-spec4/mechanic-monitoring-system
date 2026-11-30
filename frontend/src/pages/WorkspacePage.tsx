@@ -16,6 +16,10 @@ import {
   MessageSquare,
   Plus,
   Route as RouteIcon,
+  CalendarRange,
+  Plug,
+  Building,
+  Zap,
   Search,
   Star,
   type LucideIcon,
@@ -66,6 +70,11 @@ import { AddMachine, EditForm, EditMachine } from "../components/MachineForms";
 import ShiftsView from "../components/ShiftsView";
 import TeamMap from "../components/TeamMap";
 import RoutePlanner from "../components/RoutePlanner";
+import Schedule from "../components/Scheduling";
+import Automations from "../components/Automations";
+import Branches from "../components/Branches";
+import Integrations from "../components/Integrations";
+import { CustomFieldFilters } from "../components/CustomFields";
 import PlanLocked from "../components/PlanLocked";
 import { can } from "../lib/plan";
 import Insights from "../components/Insights";
@@ -105,7 +114,7 @@ type Resource = {
   /** The page's list, loaded whole when it opens (and shown a page at a time). */
   list?: () => Promise<ListItem[]>;
   /** Or, for lists that grow without end, one page at a time from the server, searched there. */
-  page?: (page: number, q: string) => Promise<Found>;
+  page?: (page: number, q: string, filters: Record<string, string>) => Promise<Found>;
   /** What "Add" says on pages where managers can add to the list. */
   addLabel?: string;
 };
@@ -122,7 +131,7 @@ const resources: Record<string, Resource> = {
     label: mark("Jobs / requests"),
     description: mark("Every job across your team."),
     icon: ClipboardList,
-    page: (page, q) => jobsPage(page, q).then((data) => ({ items: data.jobs, total: data.total, pages: data.pages })),
+    page: (page, q, filters) => jobsPage(page, q, filters).then((data) => ({ items: data.jobs, total: data.total, pages: data.pages })),
   },
   "My Jobs": {
     label: mark("Jobs"),
@@ -202,6 +211,10 @@ const resources: Record<string, Resource> = {
   Checklists: { label: mark("Checklists"), description: mark("Checklists your technicians complete for each type of job."), icon: ListChecks },
   Forms: { label: mark("Forms"), description: mark("Forms your technicians fill in on jobs, and the certificates they make."), icon: ClipboardCheck },
   "Team Map": { label: mark("Clocked-in technicians"), description: mark("Where your clocked-in technicians were last seen."), icon: MapIcon },
+  "API & Integrations": { label: mark("API & integrations"), description: mark("API keys, webhooks and how to connect other systems."), icon: Plug },
+  Branches: { label: mark("Branches"), description: mark("Your branches, who and what is in each, and how they compare."), icon: Building },
+  Automations: { label: mark("Automations"), description: mark("Rules that act for you when something happens."), icon: Zap },
+  Schedule: { label: mark("Schedule"), description: mark("The week's jobs by technician and day. Drag a job to move it."), icon: CalendarRange },
   Routes: { label: mark("Route planner"), description: mark("The shortest order to visit a technician's jobs on a day."), icon: RouteIcon },
   Shifts: { label: mark("Shifts"), description: mark("Clock-in and clock-out times and hours for your team."), icon: Clock },
   "My Shifts": { label: mark("My shifts"), description: mark("Your clock-in and clock-out times and hours."), icon: Clock },
@@ -229,6 +242,9 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
   const [found, setFound] = useState({ total: 0, pages: 1 });
   // The search, a moment after typing stops (server-paged lists search on the server).
   const [search, setSearch] = useState("");
+  // The Jobs list's custom field filters (?field_<id>=value).
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const filterKey = JSON.stringify(filters);
   const asked = useRef(0);
   // The Equipment page groups equipment under its customer.
   const [customerList, setCustomerList] = useState<CustomerSummary[]>([]);
@@ -242,6 +258,7 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
     setAdding(false);
     setQuery("");
     setSearch("");
+    setFilters({});
     setPageNumber(1);
     const failed = (problem: unknown) => setError(errorMessage(problem));
     resource.list?.().then(setItems).catch(failed);
@@ -262,20 +279,20 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
     const timer = window.setTimeout(() => setSearch(query), 300);
     return () => window.clearTimeout(timer);
   }, [query]);
-  useEffect(() => setPageNumber(1), [search]);
+  useEffect(() => setPageNumber(1), [search, filterKey]);
   useEffect(() => {
     if (!resource.page) return;
     // Only the newest answer counts: pages can come back out of order.
     const ask = ++asked.current;
     resource
-      .page(pageNumber, search)
+      .page(pageNumber, search, filters)
       .then((result) => {
         if (ask !== asked.current) return;
         setItems(result.items);
         setFound({ total: result.total, pages: result.pages });
       })
       .catch((problem) => ask === asked.current && setError(errorMessage(problem)));
-  }, [title, reloadKey, pageNumber, search]);
+  }, [title, reloadKey, pageNumber, search, filterKey]);
 
   const serverPaged = Boolean(resource.page);
   const filtered = serverPaged ? items : items.filter((item) => JSON.stringify(item).toLowerCase().includes(query.toLowerCase()));
@@ -405,6 +422,14 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
         return can(user, "forms") ? <FormsManager /> : <PlanLocked feature="forms" user={user} />;
       case "Team Map":
         return <TeamMap onOpenJob={onOpenJob} />;
+      case "API & Integrations":
+        return can(user, "api") ? <Integrations /> : <PlanLocked feature="api" user={user} />;
+      case "Branches":
+        return can(user, "branches") ? <Branches user={user} /> : <PlanLocked feature="branches" user={user} />;
+      case "Automations":
+        return can(user, "automations") ? <Automations /> : <PlanLocked feature="automations" user={user} />;
+      case "Schedule":
+        return can(user, "scheduling") ? <Schedule onOpenJob={onOpenJob} /> : <PlanLocked feature="scheduling" user={user} />;
       case "Routes":
         return can(user, "routes") ? <RoutePlanner onOpenJob={onOpenJob} /> : <PlanLocked feature="routes" user={user} />;
       case "Shifts":
@@ -475,7 +500,7 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
       {summary ? (
         <>
           <ReportSummary summary={summary} />
-          {isBoss && (can(user, "insights") ? <Insights onOpenMachine={onOpenMachine} /> : <PlanLocked feature="insights" user={user} compact />)}
+          {isBoss && (can(user, "insights") ? <Insights onOpenMachine={onOpenMachine} reliability={can(user, "reliability")} /> : <PlanLocked feature="insights" user={user} compact />)}
         </>
       ) : !(resource.list || resource.page) ? null : (
         <div className="subPageStats">
@@ -513,6 +538,7 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
             )}
           </div>
         </div>
+        {title === "Jobs / Requests" && isBoss && can(user, "custom_fields") && <CustomFieldFilters entity="job" value={filters} onChange={setFilters} />}
         {body()}
       </section>
       )}

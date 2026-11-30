@@ -1976,3 +1976,583 @@ small .crewTag {
   margin: 2px 0;
   white-space: pre-wrap;
 }
+
+/* Customer feedback */
+.teamRating {
+  display: block;
+  margin-top: 2px;
+  color: #b7791f;
+  font-size: 11px;
+  font-weight: 700;
+}
+.ratingPicker {
+  display: flex;
+  gap: 6px;
+  margin: 18px 0;
+  padding: 0;
+  border: 0;
+}
+.ratingPicker legend {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.ratingPicker label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  color: #94a3b8;
+  cursor: pointer;
+}
+.ratingPicker label.on {
+  color: #f59e0b;
+}
+.ratingPicker input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.ratingPicker label:focus-within {
+  outline: 2px solid #0969d7;
+  outline-offset: 2px;
+}
+.feedbackPage .buttonLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  text-decoration: none;
+}
+
+/* Meters and readings */
+.meterList {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.meterList > li.inactive {
+  opacity: 0.6;
+}
+.meterHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.meterHead small {
+  display: block;
+  color: #64748b;
+}
+.meterAdd {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.readingMore summary {
+  margin: 6px 0;
+  font-size: 12px;
+  color: #64748b;
+  cursor: pointer;
+}
+.readingReset {
+  color: #b7791f;
+  font-style: normal;
+}
+.readingChart {
+  --inline-direction: 1;
+  margin: 4px 0 8px;
+}
+.readingChartPlot {
+  display: grid;
+  grid-template-columns: var(--axis-width, 44px) 1fr;
+  gap: 8px;
+  height: 120px;
+}
+.readingChartPlot svg {
+  width: 100%;
+  height: 120px;
+  overflow: visible;
+}
+.readingAxis,
+.readingDates {
+  display: flex;
+  justify-content: space-between;
+  color: #64748b;
+  font-size: 11px;
+}
+.readingAxis {
+  flex-direction: column;
+  text-align: end;
+}
+.readingDates {
+  padding-inline-start: calc(var(--axis-width, 44px) + 8px);
+}
+.readingGrid {
+  stroke: rgba(100, 116, 139, 0.35);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.readingLine {
+  fill: none;
+  stroke: #0969d7;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.readingChartPlot {
+  position: relative;
+}
+.readingDots {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: calc(100% - var(--axis-width, 44px) - 8px);
+}
+.readingDot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin-block-start: -6px;
+  margin-inline-start: -6px;
+  border: 2px solid var(--surface, #fff);
+  border-radius: 50%;
+  background: #0969d7;
+}
+.readingDot.reset {
+  background: #b7791f;
+}
+.readingDot::before {
+  /* A bigger target than the dot. */
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.readingTip {
+  position: absolute;
+  bottom: 14px;
+  inset-inline-start: 50%;
+  z-index: 2;
+  display: none;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #172033;
+  color: #fff;
+  font-size: 11px;
+  white-space: nowrap;
+  transform: translateX(calc(-50% * var(--inline-direction)));
+}
+.readingDot:hover .readingTip,
+.readingDot:focus .readingTip {
+  display: block;
+}
+.readingDot:focus {
+  outline: 2px solid #172033;
+  outline-offset: 2px;
+}
+
+/* Failure codes, downtime and reliability */
+.downNow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(220, 38, 38, 0.1);
+  color: #b91c1c;
+  font-weight: 700;
+}
+.jobDowntime {
+  margin-bottom: 12px;
+}
+.failureForm {
+  display: grid;
+  gap: 10px;
+}
+.downtimeTable,
+.reliabilityReport table {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.downtimeTable th,
+.downtimeTable td,
+.reliabilityReport th,
+.reliabilityReport td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.2);
+  text-align: start;
+}
+.reliabilityTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 8px 0 16px;
+}
+.reliabilityTiles div {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(9, 105, 215, 0.06);
+}
+.reliabilityTiles dt {
+  font-size: 12px;
+  color: #64748b;
+}
+.reliabilityTiles dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+.reliabilityCauses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.reliabilityCauses ol {
+  padding-inline-start: 20px;
+}
+.reliabilityCauses b {
+  float: inline-end;
+}
+.codeGroup h4 {
+  margin: 14px 0 6px;
+}
+.codeList {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.codeList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.codeList li input {
+  flex: 1;
+}
+.codeList li.inactive input {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.reliabilityWrap {
+  margin-top: 18px;
+}
+.reliabilityReport h4 {
+  margin: 14px 0 4px;
+}
+
+/* Skills, suggestions and the schedule */
+.skillList,
+.suggestionList {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.skillList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.skillList li span {
+  flex: 1;
+}
+.skillList li.soon small {
+  color: #b7791f;
+}
+.skillList li.expired {
+  opacity: 0.7;
+}
+.skillList li.expired small {
+  color: #b91c1c;
+}
+.suggestionList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  border-radius: 10px;
+}
+.suggestionList li small {
+  display: block;
+  color: #64748b;
+}
+.suggestionList li.lacking {
+  opacity: 0.75;
+}
+.bestPick {
+  margin-inline-end: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+  font-size: 11px;
+}
+.scheduleHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.scheduleNav {
+  display: flex;
+  gap: 6px;
+}
+.scheduleScroll {
+  overflow-x: auto;
+}
+.scheduleGrid {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.scheduleGrid th,
+.scheduleGrid td {
+  padding: 6px;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  vertical-align: top;
+  text-align: start;
+  font-size: 12px;
+}
+.scheduleGrid thead th.today {
+  color: #0969d7;
+}
+.scheduleGrid td {
+  height: 64px;
+}
+.scheduleGrid td.dropTarget {
+  background: rgba(9, 105, 215, 0.05);
+}
+.scheduleJob {
+  position: relative;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(9, 105, 215, 0.1);
+  cursor: grab;
+}
+.scheduleJob.booked {
+  background: rgba(100, 116, 139, 0.14);
+  cursor: default;
+}
+.scheduleJob small {
+  display: block;
+  color: #64748b;
+}
+.scheduleArrows {
+  display: flex;
+  gap: 2px;
+  margin-top: 4px;
+}
+.scheduleArrows button {
+  min-height: 0;
+  padding: 2px 6px;
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.scheduleUndated ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.scheduleUndated li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Workflow automations */
+.ruleList {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.ruleList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  border-radius: 10px;
+}
+.ruleList li > div {
+  flex: 1;
+}
+.ruleList li small {
+  display: block;
+  color: #64748b;
+}
+.ruleList li:not(.on) strong {
+  color: #64748b;
+}
+.ruleSwitch input {
+  width: 20px;
+  height: 20px;
+  accent-color: #0969d7;
+}
+.ruleConditions {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+  border-radius: 10px;
+}
+.automationLog {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.automationLog th,
+.automationLog td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.2);
+  text-align: start;
+}
+.automationLog .outcome.failed {
+  color: #b91c1c;
+}
+.automationLog .outcome.skipped {
+  color: #b7791f;
+}
+
+/* Custom fields and statuses */
+.customFieldList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.customFieldList dt {
+  font-size: 12px;
+  color: #64748b;
+}
+.customFieldList dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.customStatusTag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(124, 58, 237, 0.12);
+  color: #6d28d9;
+  font-size: 12px;
+  font-weight: 700;
+}
+.customStatusPicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.customFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.customFilters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.customFieldAdd {
+  margin: 12px 0 18px;
+}
+
+/* Branches */
+.branchSwitcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 12px;
+  font-size: 12px;
+}
+.branchSwitcher select {
+  flex: 1;
+  min-width: 0;
+}
+.branchTable {
+  width: 100%;
+  margin: 8px 0 16px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.branchTable th,
+.branchTable td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.2);
+  text-align: start;
+}
+.branchAssign {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.branchAssign label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+/* API & integrations */
+.onceBox {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(22, 163, 74, 0.4);
+  border-radius: 10px;
+  background: rgba(22, 163, 74, 0.08);
+}
+.onceBox code {
+  overflow-wrap: anywhere;
+}
+.onceBox button {
+  justify-self: start;
+}
+.integrationForm {
+  margin: 8px 0 20px;
+}
+.webhookCard {
+  margin-bottom: 12px;
+}
+.webhookCard .ruleList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.apiDocs pre {
+  overflow-x: auto;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(100, 116, 139, 0.12);
+  font-size: 12px;
+}

@@ -25,7 +25,7 @@ RESET_CODE_HOURS = 24
 
 
 def out(user):
-    return {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "two_factor_enabled": user.totp_enabled_at is not None}
+    return {"id": user.id, "name": user.name, "email": user.email, "role": user.role, "two_factor_enabled": user.totp_enabled_at is not None, "branch_id": user.branch_id}
 
 
 @bp.get("")
@@ -41,7 +41,14 @@ def mechanics():
     users = User.query.filter_by(company_id=current_user().company_id, role="mechanic", removed_at=None).order_by(User.name).all()
     return jsonify(
         mechanics=[
-            {"id": user.id, "name": user.name, "email": user.email, "two_factor_enabled": user.totp_enabled_at is not None, "pay_rate_cents": user.pay_rate_cents}
+            {
+                "id": user.id,
+                "name": user.name,
+                "email": user.email,
+                "two_factor_enabled": user.totp_enabled_at is not None,
+                "pay_rate_cents": user.pay_rate_cents,
+                "branch_id": user.branch_id,
+            }
             for user in users
         ]
     )
@@ -154,6 +161,10 @@ def delete_user(uid):
     if open_jobs:
         return jsonify(error=_("Reassign {name}'s open jobs first ({count}).", name=user.name, count=open_jobs)), 409
     leave_open_crews(user)
+    # Their skills and certificates go with them.
+    from app.models.skills import TechnicianSkill
+
+    TechnicianSkill.query.filter_by(user_id=user.id).delete()
     email = user.email
     try:
         with db.session.begin_nested():

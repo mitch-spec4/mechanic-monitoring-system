@@ -22,8 +22,12 @@ import {
   Wrench,
 } from "lucide-react";
 import { addMachineNote, apiUrl, catalog, createJob, createPlan, createPlanJob, deleteDocument, deleteMachine, deletePlan, machineDetail, updatePlan, uploadDocument, type User } from "../services/api";
-import type { CatalogService, EquipmentDetail, MaintenancePlan, StaffNote } from "../services/types";
+import type { CatalogService, EquipmentDetail, MaintenancePlan, Meter, PlanTrigger, StaffNote } from "../services/types";
+import { METER_UNITS, MetersCard, readingText } from "../components/Meters";
 import { MentionNoteForm } from "../components/Crew";
+import { DowntimeCard } from "../components/Reliability";
+import { CustomFieldsCard } from "../components/CustomFields";
+import { saveCustom } from "../services/api";
 import { servicesFor } from "../components/JobForms";
 import { CertificateList } from "../components/JobFormsCard";
 import { can } from "../lib/plan";
@@ -59,11 +63,22 @@ const PLAN_STATES: Record<MaintenancePlan["state"], string> = {
 const DOCUMENT_ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,.txt,.doc,.docx,.xls,.xlsx";
 
 /** How often a plan repeats: "Every month", "Every 3 months". */
-function every(plan: Pick<MaintenancePlan, "every" | "unit">) {
-  const count = plan.every;
-  if (plan.unit === "days") return count === 1 ? t("Every day") : t("Every {count} days", { count });
-  if (plan.unit === "weeks") return count === 1 ? t("Every week") : t("Every {count} weeks", { count });
+function everyDate(count: number, unit: MaintenancePlan["unit"]) {
+  if (unit === "days") return count === 1 ? t("Every day") : t("Every {count} days", { count });
+  if (unit === "weeks") return count === 1 ? t("Every week") : t("Every {count} weeks", { count });
   return count === 1 ? t("Every month") : t("Every {count} months", { count });
+}
+
+/** "Every 3 months, or every 250 hours (Engine hours), whichever comes first." */
+function every(plan: MaintenancePlan, meters: Meter[]) {
+  const byDate = plan.trigger !== "reading" && plan.every ? everyDate(plan.every, plan.unit) : null;
+  const meter = meters.find((item) => item.id === plan.meter_id);
+  const byReading =
+    plan.trigger !== "date" && meter && plan.every_reading
+      ? t("Every {count} {unit} ({meter})", { count: plan.every_reading, unit: t(METER_UNITS[meter.unit]), meter: meter.name })
+      : null;
+  if (byDate && byReading) return t("{first}, or {second}, whichever comes first", { first: byDate, second: byReading.toLowerCase() });
+  return byDate || byReading || "";
 }
 
 const today = () => toZoneInput(new Date()).slice(0, 10);
@@ -188,9 +203,14 @@ export default function EquipmentPage({ machineId, user, onBack, onOpenJob, onOp
       )}
 
       <div className="jobGrid">
+        {(machine.meters.length > 0 || (machine.can_edit && can(user, "maintenance"))) && <MetersCard machine={machine} user={user} onChanged={setMachine} onReload={load} />}
         {(machine.can_edit || machine.plans.length > 0) && <PlansCard machine={machine} user={user} onChanged={setMachine} onOpenJob={onOpenJob} openable={openable} />}
         {machine.can_edit && <ServiceShortcuts machine={machine} onOpenJob={onOpenJob} />}
         <DocumentsCard machine={machine} user={user} onChanged={setMachine} />
+        {(machine.custom_fields?.length ?? 0) > 0 && (
+          <CustomFieldsCard fields={machine.custom_fields ?? []} editable={machine.can_edit} onSave={(custom) => saveCustom(`/machines/${machine.id}`, custom).then(load)} />
+        )}
+        {machine.downtime && <DowntimeCard machine={machine} onChanged={(downtime) => setMachine({ ...machine, downtime })} />}
         {machine.staff_notes && <StaffNotesCard machine={machine} onChanged={(notes) => setMachine({ ...machine, staff_notes: notes })} />}
         {machine.certificates.length > 0 && (
           <section className="jobCard" aria-labelledby="equipment-certificates">
@@ -392,17 +412,25 @@ function PlansCard({ machine, user, onChanged, onOpenJob, openable }: PlansProps
                 <div>
                   <strong>{plan.title}</strong>
                   <small>
-                    {every(plan)}
+                    {every(plan, machine.meters)}
                     {plan.job_type ? ` · ${plan.job_type}` : ""}
                   </small>
                 </div>
                 <span className={`planState ${plan.state}`}>{t(PLAN_STATES[plan.state])}</span>
               </div>
               <dl className="planDates">
-                <div>
-                  <dt>{t("Next due")}</dt>
-                  <dd>{formatDate(plan.next_due)}</dd>
-                </div>
+                {plan.next_due && (
+                  <div>
+                    <dt>{t("Next due")}</dt>
+                    <dd>{formatDate(plan.next_due)}</dd>
+                  </div>
+                )}
+                {plan.next_reading && (
+                  <div>
+                    <dt>{t("Next at")}</dt>
+                    <dd>{readingText(plan.next_reading, machine.meters.find((item) => item.id === plan.meter_id))}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>{t("Last done")}</dt>
                   <dd>{plan.last_done ? formatDate(plan.last_done) : t("Not yet")}</dd>
@@ -469,15 +497,21 @@ type PlanFormProps = { machine: EquipmentDetail; plan: MaintenancePlan | null; o
 function PlanForm({ machine, plan, onClose, onSaved }: PlanFormProps) {
   const [formError, setFormError] = useState("");
   const [busy, setBusy] = useState(false);
+  const meters = machine.meters.filter((meter) => meter.active || meter.id === plan?.meter_id);
+  const [trigger, setTrigger] = useState<PlanTrigger>(plan?.trigger ?? "date");
+  const byDate = trigger !== "reading";
+  const byReading = trigger !== "date";
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const data = {
       title: String(form.get("title") ?? ""),
       job_type: String(form.get("job_type") ?? ""),
-      every: Number(form.get("every")),
-      unit: String(form.get("unit")),
-      next_due: String(form.get("next_due") ?? ""),
+      trigger,
+      ...(byDate ? { every: Number(form.get("every")), unit: String(form.get("unit")), next_due: String(form.get("next_due") ?? "") } : {}),
+      ...(byReading
+        ? { meter_id: Number(form.get("meter_id")), every_reading: String(form.get("every_reading") ?? ""), next_reading: String(form.get("next_reading") ?? "") }
+        : {}),
       lead_days: Number(form.get("lead_days")),
       ...(plan ? { active: form.get("active") === "on" } : {}),
     };
@@ -520,23 +554,59 @@ function PlanForm({ machine, plan, onClose, onSaved }: PlanFormProps) {
         <Field label={t("Job type")} optional>
           <input id="field-plan-job_type" name="job_type" defaultValue={plan?.job_type ?? t("Maintenance")} maxLength={80} />
         </Field>
+        <Field label={t("Comes due")} hint={meters.length ? undefined : t("Add a meter to this equipment to plan by reading.")}>
+          <select id="field-plan-trigger" value={trigger} onChange={(event) => setTrigger(event.target.value as PlanTrigger)}>
+            <option value="date">{t("By date")}</option>
+            <option value="reading" disabled={!meters.length}>
+              {t("By meter reading")}
+            </option>
+            <option value="either" disabled={!meters.length}>
+              {t("By date or reading, whichever comes first")}
+            </option>
+          </select>
+        </Field>
+        {byDate && (
+          <div className="row">
+            <Field label={t("Repeats every")}>
+              <input id="field-plan-every" name="every" type="number" min={1} max={1000} defaultValue={plan?.every ?? 3} required />
+            </Field>
+            <Field label={t("Unit")}>
+              <select id="field-plan-unit" name="unit" defaultValue={plan?.unit ?? "months"}>
+                <option value="days">{t("days")}</option>
+                <option value="weeks">{t("weeks")}</option>
+                <option value="months">{t("months")}</option>
+              </select>
+            </Field>
+          </div>
+        )}
+        {byReading && meters.length > 0 && (
+          <>
+            <div className="row">
+              <Field label={t("Meter")}>
+                <select id="field-plan-meter" name="meter_id" defaultValue={plan?.meter_id ?? meters[0].id}>
+                  {meters.map((meter) => (
+                    <option key={meter.id} value={meter.id}>
+                      {meter.name} ({t(METER_UNITS[meter.unit])})
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={t("Every (reading)")} hint={t("e.g. {example}", { example: "250" })}>
+                <input id="field-plan-every-reading" name="every_reading" type="number" min={0.01} step="any" defaultValue={plan?.every_reading ?? ""} required />
+              </Field>
+            </div>
+            <Field label={t("Next service at")} optional hint={t("Leave empty for one interval on from the latest reading.")}>
+              <input id="field-plan-next-reading" name="next_reading" type="number" min={0} step="any" defaultValue={plan?.next_reading ?? ""} />
+            </Field>
+          </>
+        )}
         <div className="row">
-          <Field label={t("Repeats every")}>
-            <input id="field-plan-every" name="every" type="number" min={1} max={1000} defaultValue={plan?.every ?? 3} required />
-          </Field>
-          <Field label={t("Unit")}>
-            <select id="field-plan-unit" name="unit" defaultValue={plan?.unit ?? "months"}>
-              <option value="days">{t("days")}</option>
-              <option value="weeks">{t("weeks")}</option>
-              <option value="months">{t("months")}</option>
-            </select>
-          </Field>
-        </div>
-        <div className="row">
-          <Field label={t("Next due")}>
-            <input id="field-plan-next_due" name="next_due" type="date" defaultValue={plan?.next_due ?? today()} required />
-          </Field>
-          <Field label={t("Create the job")} hint={t("Days before the due date")}>
+          {byDate && (
+            <Field label={t("Next due")}>
+              <input id="field-plan-next_due" name="next_due" type="date" defaultValue={plan?.next_due ?? today()} required />
+            </Field>
+          )}
+          <Field label={t("Create the job")} hint={byDate ? t("Days before the due date") : t("By reading, the job is made when a reading comes within 10% of the next service.")}>
             <input id="field-plan-lead_days" name="lead_days" type="number" min={0} max={90} defaultValue={plan?.lead_days ?? 7} required />
           </Field>
         </div>
@@ -574,7 +644,7 @@ function MarkDone({ plan, onClose, onSaved }: { plan: MaintenancePlan; onClose: 
     <Modal title={t("Mark {title} done", { title: plan.title })} icon={<CalendarCheck size={20} />} onClose={onClose}>
       <form className="form form-upgraded" onSubmit={submit}>
         {formError && <div className="error">{formError}</div>}
-        <Field label={t("Done on")} hint={t("The next due date is counted from this day.")}>
+        <Field label={t("Done on")} hint={plan.trigger === "reading" ? t("The next service is counted from the latest reading.") : t("The next due date is counted from this day.")}>
           <input id="field-done_on" name="done_on" type="date" defaultValue={today()} max={today()} required />
         </Field>
         <button className="primary">{t("Mark done")}</button>

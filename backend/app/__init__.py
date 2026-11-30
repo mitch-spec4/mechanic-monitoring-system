@@ -76,6 +76,14 @@ def build_config():
     email_from = os.getenv("EMAIL_FROM", "").strip()
     smtp_host = os.getenv("SMTP_HOST", "").strip()
     test_outbox = os.getenv("TEST_OUTBOX") == "1"
+    # Text messages: "log" (the default) never sends or costs anything.
+    sms_backend = os.getenv("SMS_BACKEND", "log").strip().lower()
+    sms_needs = {"africastalking": ("SMS_USERNAME", "SMS_API_KEY"), "twilio": ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "SMS_SENDER")}
+    if sms_backend not in ("log", *sms_needs):
+        raise RuntimeError(f"SMS_BACKEND must be log, africastalking or twilio, not {sms_backend!r}")
+    missing_sms = [name for name in sms_needs.get(sms_backend, ()) if not os.getenv(name, "").strip()]
+    if missing_sms:
+        raise RuntimeError(f"SMS_BACKEND={sms_backend} needs {', '.join(missing_sms)} (see SETUP.md, Text messages)")
 
     if is_production:
         problems = []
@@ -126,6 +134,19 @@ def build_config():
         "SQLALCHEMY_TRACK_MODIFICATIONS": False,
         "CORS_ORIGINS": origins,
         "LOGIN_RATE_LIMIT": os.getenv("LOGIN_RATE_LIMIT", "10 per minute;50 per hour"),
+        # Wrong feedback links from one address (stops guessing the one-time links).
+        "FEEDBACK_RATE_LIMIT": os.getenv("FEEDBACK_RATE_LIMIT", "20 per hour"),
+        # The public API: requests per API key.
+        "API_RATE_LIMIT": os.getenv("API_RATE_LIMIT", "120 per minute;5000 per day"),
+        # Webhooks: new deliveries go once each response has been sent, and a run of them starts no new
+        # try after WEBHOOKS_TIME_BUDGET seconds (well inside GUNICORN_TIMEOUT). Tests deliver while the
+        # request runs (WEBHOOKS_INLINE) and allow private addresses (WEBHOOKS_ALLOW_PRIVATE).
+        "WEBHOOKS_AFTER_RESPONSE": True,
+        "WEBHOOKS_TIME_BUDGET": int(os.getenv("WEBHOOKS_TIME_BUDGET", "50")),
+        "WEBHOOKS_INLINE": False,
+        "WEBHOOKS_ALLOW_PRIVATE": False,
+        # Workflow automations: at most this many rule runs per company an hour.
+        "AUTOMATION_HOURLY_LIMIT": int(os.getenv("AUTOMATION_HOURLY_LIMIT", "200")),
         # Account emails (verification, password reset) one address can be sent.
         "EMAIL_RATE_LIMIT": os.getenv("EMAIL_RATE_LIMIT", "1 per minute;5 per hour"),
         # "Try the demo": private demo companies one visitor (IP address) can start.
@@ -142,6 +163,12 @@ def build_config():
         "SMTP_USERNAME": os.getenv("SMTP_USERNAME", ""),
         "SMTP_PASSWORD": os.getenv("SMTP_PASSWORD", ""),
         "SMTP_SECURITY": os.getenv("SMTP_SECURITY", "starttls").strip().lower(),
+        "SMS_BACKEND": sms_backend,
+        "SMS_USERNAME": os.getenv("SMS_USERNAME", "").strip(),
+        "SMS_API_KEY": os.getenv("SMS_API_KEY", "").strip(),
+        "SMS_SENDER": os.getenv("SMS_SENDER", "").strip(),
+        "TWILIO_ACCOUNT_SID": os.getenv("TWILIO_ACCOUNT_SID", "").strip(),
+        "TWILIO_AUTH_TOKEN": os.getenv("TWILIO_AUTH_TOKEN", "").strip(),
         # Lets the browser tests read the emails the app "sent" in log mode. Refused in production.
         "TEST_OUTBOX": test_outbox,
         # Protects /api/cron/daily, the daily clean-up a scheduler calls. Unset: the URL doesn't exist.
@@ -255,6 +282,9 @@ def create_app(overrides=None):
     init_storage(app)
     init_billing(app)
     init_email(app)
+    from app.services.sms import init_sms
+
+    init_sms(app)
     CORS(app, origins=app.config["CORS_ORIGINS"], supports_credentials=True)
 
     @app.url_value_preprocessor
@@ -282,7 +312,16 @@ def create_app(overrides=None):
     from app.routes.customers import bp as customers
     from app.routes.demo import bp as demo
     from app.routes.equipment import bp as equipment
+    from app.routes.feedback import bp as feedback
     from app.routes.forms import bp as forms
+    from app.routes.reliability import bp as reliability
+    from app.routes.skills import bp as skills
+    from app.routes.automations import bp as automations
+    from app.routes.custom import bp as custom
+    from app.routes.branches import bp as branches
+    from app.routes.sms import bp as sms
+    from app.routes.integrations import bp as integrations, feed_bp as calendar_feed
+    from app.routes.public_api import bp as public_api
     from app.routes.jobs import bp as jobs
     from app.routes.maintenance import bp as maintenance
     from app.routes.legal import bp as legal
@@ -321,12 +360,22 @@ def create_app(overrides=None):
     app.register_blueprint(media, url_prefix="/api")
     app.register_blueprint(equipment, url_prefix="/api")
     app.register_blueprint(forms, url_prefix="/api")
+    app.register_blueprint(reliability, url_prefix="/api")
+    app.register_blueprint(skills, url_prefix="/api")
+    app.register_blueprint(automations, url_prefix="/api/automations")
+    app.register_blueprint(custom, url_prefix="/api/custom")
+    app.register_blueprint(branches, url_prefix="/api/branches")
+    app.register_blueprint(sms, url_prefix="/api/sms")
+    app.register_blueprint(integrations, url_prefix="/api/integrations")
+    app.register_blueprint(calendar_feed, url_prefix="/api/calendar")
+    app.register_blueprint(public_api, url_prefix="/api/v1")
     app.register_blueprint(shifts, url_prefix="/api/shifts")
     app.register_blueprint(location, url_prefix="/api/location")
     app.register_blueprint(billing, url_prefix="/api")
     app.register_blueprint(demo, url_prefix="/api/demo")
     app.register_blueprint(maintenance, url_prefix="/api/cron")
     app.register_blueprint(legal, url_prefix="/api/legal")
+    app.register_blueprint(feedback, url_prefix="/api/feedback")
 
     @app.cli.command("purge-locations")
     def purge_locations():
@@ -449,6 +498,10 @@ def create_app(overrides=None):
             return {"emails": [{"to": m["To"], "subject": m["Subject"], "text": m.get_body(("plain",)).get_content()} for m in messages]}
 
     register_error_handlers(app)
+    # Branch managers' requests only ever see their branch (app/services/branches.py).
+    from app.services.branches import install as install_branches
+
+    install_branches()
     if not app.config.get("TESTING") and not app.config["IS_PRODUCTION"]:
         check_schema(app)
 

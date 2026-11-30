@@ -18,6 +18,8 @@ export type Job = {
   mechanic_id: number | null;
   /** Technicians working with the lead (mechanic_id) on a crew job. */
   crew?: Person[];
+  custom?: Record<string, string | number>;
+  custom_status?: CustomStatusRef | null;
   /** A visit a customer booked: when, and since when the technician is on the way. */
   request_id?: number | null;
   visit?: Visit | null;
@@ -97,9 +99,16 @@ export type MaintenancePlan = {
   machine_id: number;
   title: string;
   job_type: string | null;
-  every: number;
-  unit: "days" | "weeks" | "months";
-  next_due: string;
+  /** What brings it due: a date, a meter reading, or whichever comes first. */
+  trigger: PlanTrigger;
+  /** By date (empty on a plan by reading only). */
+  every: number | null;
+  unit: "days" | "weeks" | "months" | null;
+  next_due: string | null;
+  /** By reading: every N on the meter, next at next_reading (numbers as text, "250.5"). */
+  meter_id: number | null;
+  every_reading: string | null;
+  next_reading: string | null;
   lead_days: number;
   active: boolean;
   last_done: string | null;
@@ -131,6 +140,13 @@ export type EquipmentDetail = Machine & {
   records: ServiceRecord[];
   can_edit: boolean;
   can_add_documents: boolean;
+  /** Meters with their latest readings, newest first; staff record new ones. */
+  meters: Meter[];
+  meter_units: MeterUnit[];
+  can_record_readings: boolean;
+  /** When it went down and came back up (staff, plans with reliability reports). */
+  downtime?: DowntimePeriod[];
+  custom_fields?: CustomFieldValue[];
   /** Notes only staff see (missing for customers). */
   staff_notes?: StaffNote[];
   /** Forms completed on its jobs (customers: the certificates). */
@@ -148,6 +164,7 @@ export type Customer = {
   phone: string | null;
   user_id: number | null;
   two_factor_enabled: boolean;
+  branch_id?: number | null;
 };
 
 /** A customer in the customer list: how much equipment they have, and how much needs work. */
@@ -169,6 +186,8 @@ export type ServiceRecord = {
 };
 
 export type CustomerDetail = Customer & {
+  /** Custom fields (plans with custom fields). */
+  custom_fields?: CustomFieldValue[];
   sites: Site[];
   machines: EquipmentSummary[];
   needs_work_count: number;
@@ -243,7 +262,7 @@ export type Review = {
 
 export type Notification = { id: number; title: string; message: string; type: string; is_read: boolean; created_at: string };
 
-export type Mechanic = { id: number; name: string; email: string; two_factor_enabled: boolean; pay_rate_cents?: number | null };
+export type Mechanic = { id: number; name: string; email: string; two_factor_enabled: boolean; pay_rate_cents?: number | null; branch_id?: number | null };
 
 export type Company = { id: number; name: string; location: string | null; contacts: { name: string; email: string }[] };
 
@@ -253,9 +272,11 @@ export type Report = {
   review_count: number;
   service_records: number;
   totals: { customers?: number; machines?: number; storage_bytes?: number; open_requests?: number };
+  /** Managers: each technician's average rating and how many reviews it's from. */
+  technician_ratings?: { id: number; name: string; rating: number; reviews: number }[];
 };
 
-export type Checklist = { id: number; job_type: string; items: { id: number; label: string; required: boolean }[] };
+export type Checklist = { id: number; job_type: string; items: { id: number; label: string; required: boolean }[]; skills: string[] };
 
 // ---------- Clock in and location ----------
 
@@ -359,6 +380,9 @@ export type JobDetail = {
   mechanic: { id: number; name: string | null } | null;
   /** Technicians working with the lead (mechanic) on a crew job. */
   crew: Person[];
+  /** Custom fields (customers: the ones shown to them) and the company's own name for its stage. */
+  custom_fields?: CustomFieldValue[];
+  custom_status?: CustomStatusRef | null;
   parts: Part[];
   checklist: ChecklistItem[];
   work_done: string[];
@@ -374,6 +398,11 @@ export type JobDetail = {
   locations?: LocationPoint[];
   /** Where it is (its equipment's site), for directions. */
   position?: Position | null;
+  /** Its equipment's meters, to record readings on the worksheet. */
+  meters?: JobMeter[];
+  /** Plans with reliability reports: what went wrong, why and what was done; and whether its equipment is down. */
+  failure?: Record<FailureKind, { id: number; label: string } | null>;
+  machine_down?: DowntimePeriod | null;
   /** Managers only: what it cost and made. */
   costing?: Costing;
   can_edit?: boolean;
@@ -413,7 +442,7 @@ export type Subscription = {
 };
 
 /** What a plan can include beyond the basics (see backend/app/services/plans.py). */
-export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews";
+export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling" | "automations" | "custom_fields" | "branches" | "sms" | "api";
 
 export type Payment = {
   reference: string;
@@ -640,3 +669,163 @@ export type Colleague = { id: number; name: string; role: Role };
 
 /** A note on a piece of equipment that only staff see. */
 export type StaffNote = { id: number; body: string; user: string | null; created_at: string };
+
+export type PlanTrigger = "date" | "reading" | "either";
+export type MeterUnit = "hours" | "km" | "miles" | "cycles";
+
+/** Something on a piece of equipment that counts up: engine hours, kilometres, cycles. */
+export type Meter = {
+  id: number;
+  name: string;
+  unit: MeterUnit;
+  active: boolean;
+  current: string | null;
+  current_at: string | null;
+  readings: MeterReading[];
+};
+export type MeterReading = {
+  id: number;
+  value: string;
+  reading_at: string;
+  is_reset: boolean;
+  note: string | null;
+  job_id: number | null;
+  recorded_by: string | null;
+};
+/** A meter on a job's worksheet: its current value only. */
+export type JobMeter = Pick<Meter, "id" | "name" | "unit" | "current" | "current_at">;
+
+export type FailureKind = "problem" | "cause" | "action";
+export type FailureCode = { id: number; kind: FailureKind; label: string; active: boolean; position: number };
+export type FailureCodes = Record<FailureKind, FailureCode[]>;
+
+/** A time a piece of equipment was down; ended_at is empty while it still is. */
+export type DowntimePeriod = {
+  id: number;
+  machine_id: number;
+  job_id: number | null;
+  started_at: string;
+  ended_at: string | null;
+  hours: number;
+  note: string | null;
+  recorded_by: string | null;
+  ended_by: string | null;
+};
+
+/** Reliability numbers: hours are 1 decimal; MTBF and MTTR are empty without failures or repairs. */
+export type ReliabilityNumbers = { downtime_hours: number; failures: number; mtbf_hours: number | null; mttr_hours: number | null };
+export type ReliabilityEquipment = ReliabilityNumbers & { id: number; name: string; equipment_type: string | null; customer: string | null };
+export type Reliability = {
+  range: { start: string; end: string };
+  totals: ReliabilityNumbers & { machines: number };
+  equipment: ReliabilityEquipment[];
+  top_failing: ReliabilityEquipment[];
+  by_type: (ReliabilityNumbers & { equipment_type: string; machines: number })[];
+  causes: { label: string; count: number }[];
+  problems: { label: string; count: number }[];
+  coded_jobs: number;
+};
+
+/** A skill or certificate a technician has; expires_on empty when it doesn't expire. */
+export type TechnicianSkill = { id: number; name: string; reference: string | null; expires_on: string | null };
+
+/** Technicians ranked for a job, best first, with short reasons; the manager chooses. */
+export type Suggestions = {
+  required_skills: string[];
+  technicians: {
+    id: number;
+    name: string;
+    score: number;
+    missing_skills: string[];
+    open_jobs: number;
+    distance_km: number | null;
+    clocked_in: boolean;
+    reasons: string[];
+  }[];
+};
+
+/** "When this happens, do that." */
+export type AutomationRule = {
+  id: number;
+  name: string;
+  trigger: string;
+  conditions: { job_type?: string; equipment_type?: string; priority?: string; customer_id?: number };
+  action: string;
+  params: { message?: string; to?: string; mechanic_id?: number; status?: string };
+  enabled: boolean;
+  preset: string | null;
+};
+export type AutomationRun = {
+  id: number;
+  rule_id: number | null;
+  rule: string | null;
+  trigger: string;
+  job_id: number | null;
+  request_id: number | null;
+  outcome: "done" | "skipped" | "failed";
+  detail: string | null;
+  created_at: string;
+};
+export type AutomationOptions = {
+  triggers: { key: string; label: string }[];
+  actions: { key: string; label: string }[];
+  recipients: { key: string; label: string }[];
+  statuses: string[];
+  priorities: string[];
+};
+
+export type CustomEntity = "job" | "equipment" | "customer";
+export type CustomKind = "text" | "number" | "date" | "choice";
+/** A custom field with its value on one record. */
+export type CustomFieldValue = { id: number; label: string; kind: CustomKind; options: string[]; value: string | number | null };
+export type CustomFieldDef = { id: number; entity: CustomEntity; label: string; kind: CustomKind; options: string[]; customer_visible: boolean; active: boolean; position: number };
+export type CustomStatusDef = { id: number; name: string; core_status: string; active: boolean; position: number };
+export type CustomStatusRef = { id: number; name: string; core_status: string };
+export type CustomConfig = { fields: CustomFieldDef[]; statuses: CustomStatusDef[]; core_statuses: string[] };
+
+export type BranchSummary = {
+  id: number;
+  name: string;
+  address: string | null;
+  is_default: boolean;
+  technicians: number;
+  managers: number;
+  customers: number;
+  equipment: number;
+  open_jobs: number;
+};
+export type BranchComparison = {
+  id: number;
+  name: string;
+  technicians: number;
+  jobs_created: number;
+  jobs_completed: number;
+  open_jobs: number;
+  hours_clocked: number;
+  rating: number | null;
+  reviews: number;
+};
+
+/** Text messages this month and the latest ones (managers). */
+export type SmsUsage = {
+  enabled: boolean;
+  used: number;
+  limit: number;
+  backend: string;
+  recent: { id: number; customer: string | null; to: string | null; kind: string; body: string; status: "sent" | "skipped" | "failed"; detail: string | null; created_at: string }[];
+};
+
+/** API keys and webhooks (owners). */
+export type Integrations = {
+  keys: { id: number; name: string; prefix: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked: boolean }[];
+  webhooks: {
+    id: number;
+    url: string;
+    events: string[];
+    active: boolean;
+    recent: { id: number; event: string; status: "pending" | "delivered" | "failed"; attempts: number; last_status_code: number | null; last_error: string | null; created_at: string }[];
+  }[];
+  scopes: string[];
+  events: string[];
+  api_base: string;
+};

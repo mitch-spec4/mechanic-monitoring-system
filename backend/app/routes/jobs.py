@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 
 from app import db
 from app.models.constants import ACTIVE_JOB_STATUSES, DEFAULT_PRIORITY, PRIORITIES
@@ -16,6 +16,7 @@ from app.services.billing import require_active, require_feature
 from app.services.booking import tell_customer, visit_moved
 from app.services.crew import crew_by_job, crew_ids, crew_out, on_job, staff_members, technician_jobs
 from app.services.catalog import find_service, service_job_type, service_summary
+from app.services.feedback import queue_feedback
 from app.services.equipment import plan_job_moved, site_label
 from app.services.location import shift_at, stamp_job
 from app.services.notifications import notify, notify_bosses
@@ -38,7 +39,7 @@ from app.utils.auth import current_user, roles
 from app.utils.pages import listing, matches, only, wanted
 from app.utils.validation import ValidationError, choice, integer, iso_date, json_body, text
 from app.i18n import N_, _, local_time
-from app.services import audit
+from app.services import audit, automations, custom_fields, integrations
 
 bp = Blueprint("jobs", __name__)
 
@@ -96,6 +97,9 @@ def out(job, crews=None):
         # The service it was made from (with the skills the work needs), and how long it should take.
         "service": service_summary(job),
         "estimated_minutes": job.estimated_minutes,
+        # Custom fields' values ({field id: value}) and the company's own status name, if set.
+        "custom": job.custom or {},
+        "custom_status": custom_fields.status_out(job),
     }
 
 
@@ -134,6 +138,9 @@ def list_jobs():
         customers = db.select(Customer.id).where(Customer.company_id == user.company_id, matches([Customer.name]))
         machines = db.select(Machine.id).where(Machine.company_id == user.company_id, matches([Machine.name, Machine.serial_no]))
         query = query.filter(db.or_(match, Job.customer_id.in_(customers), Job.machine_id.in_(machines)))
+    if user.role == "boss":
+        # ?field_<id>=value: jobs whose custom field has that value.
+        query = custom_fields.filter_query(query, Job, "job", user.company_id, request.args)
     return listing(query.order_by(Job.id.desc()), "jobs", out, prepare=lambda rows: crew_by_job(job.id for job in rows))
 
 
@@ -182,6 +189,7 @@ def create_job():
         status="Assigned" if mechanic_id else "Pending",
         service_id=service.id if service else None,
         estimated_minutes=estimated_minutes,
+        custom=custom_fields.read_custom(data, user.company_id, "job", {}),
     )
     db.session.add(job)
     db.session.flush()
@@ -191,8 +199,14 @@ def create_job():
         record_event(job, user, "assigned", note=f"Assigned to {mechanic.name}")
         copy_checklist(job)
         notify(job.mechanic_id, N_("New job assigned"), N_("{title} was assigned to you."), "job", title=job.title)
+    # Assigned by the manager in the form (an assignment a rule makes fires nothing more).
+    assigned = bool(job.mechanic_id)
+    integrations.emit("job.created", job.company_id, integrations.job_payload(job))
+    automations.fire("job_created", job.company_id, job=job)
+    if assigned:
+        automations.fire("job_assigned", job.company_id, job=job)
     db.session.commit()
-    return jsonify(job=out(job)), 201
+    return jsonify(job=out(job), **assignment_warnings(job)), 201
 
 
 @bp.patch("/<int:jid>")
@@ -212,9 +226,9 @@ def update_job(jid):
             if left:
                 raise reassigned_problem(job, left)
             return jsonify(error=_("Forbidden")), 403
-        if set(data) - ({"status"} | LOCATION_FIELDS | SIGNATURE_FIELDS) or "status" not in data:
+        if set(data) - ({"status", "custom_status_id"} | LOCATION_FIELDS | SIGNATURE_FIELDS) or not ({"status", "custom_status_id"} & set(data)):
             return jsonify(error=_("Technicians can only update job status")), 403
-        if data["status"] != job.status:
+        if "status" in data and data["status"] != job.status:
             check_mechanic_order(job)
 
     if user.role == "boss":
@@ -225,6 +239,9 @@ def update_job(jid):
             refresh_checklist(job)
         if "mechanic_id" in data:
             assign_mechanic(job, integer(data, "mechanic_id", "Technician"), user)
+        if "custom" in data:
+            job.custom = custom_fields.read_custom(data, job.company_id, "job", job.custom)
+            record_event(job, user, "updated", note="Changed custom fields")
 
     if "status" in data:
         new_status = data["status"]
@@ -259,12 +276,33 @@ def update_job(jid):
             if new_status in STAMPED:
                 stamp_job(user, job, STAMPED[new_status], data)
 
+    if "custom_status_id" in data:
+        from app.services.billing import require_feature
+
+        require_feature(job.company_id, "custom_fields")
+        before = job.custom_status_id
+        custom_fields.set_custom_status(job, integer(data, "custom_status_id", "Status"))
+        if job.custom_status_id != before:
+            shown = custom_fields.status_out(job)
+            record_event(job, user, "custom_status", note=shown["name"] if shown else None)
+
     if old_status != job.status and user.role == "mechanic":
         notify_bosses(job.company_id, N_("Job status updated"), N_("{title} is now {status}."), "status", ("status",), title=job.title, status=job.status)
     if old_status != job.status and job.status == "Cancelled" and job.mechanic_id:
         notify(job.mechanic_id, N_("Job cancelled"), N_("{title} was cancelled by your manager."), "job", title=job.title)
     db.session.commit()
-    return jsonify(job=out(job))
+    return jsonify(job=out(job), **(assignment_warnings(job) if user.role == "boss" and "mechanic_id" in data else {}))
+
+
+def assignment_warnings(job):
+    """{warning: text} when the technician just assigned lacks a skill the job needs (plans with smart scheduling)."""
+    from app.services.billing import has_feature
+    from app.services.scheduling import assignment_warning
+
+    if not job.mechanic_id or not has_feature(job.company_id, "scheduling"):
+        return {}
+    warning = assignment_warning(job)
+    return {"warning": warning} if warning else {}
 
 
 EDITABLE_FIELDS = ("title", "description", "priority", "job_type", "location", "due_date", "machine_id", "estimated_minutes")
@@ -305,6 +343,8 @@ def change_status(job, user, new_status):
     """Move a job to a new status, keeping the worksheet timer and history in step."""
     old_status = job.status
     job.status = new_status
+    # A custom status names a stage of one core status: it goes when the core status changes.
+    job.custom_status_id = None
     record_event(job, user, "status", from_status=old_status, to_status=new_status)
     if new_status == "In Progress":
         copy_checklist(job)
@@ -313,10 +353,17 @@ def change_status(job, user, new_status):
         stop_timer(job)
     if new_status == "Completed":
         fill_service_record(job)
+        # "How did we do?": emailed now, or by the daily run after the company's delay.
+        queue_feedback(job)
+        automations.fire("job_completed", job.company_id, job=job)
     # A visit a customer booked: their request moves on, and they're told.
     visit_moved(job, old_status, new_status)
     # Planned maintenance: the plan's next due date moves on.
     plan_job_moved(job, new_status, happened_at())
+    # Webhooks: every status change, and completion on its own too.
+    integrations.emit("job.status_changed", job.company_id, integrations.job_payload(job) | {"from_status": old_status})
+    if new_status == "Completed":
+        integrations.emit("job.completed", job.company_id, integrations.job_payload(job))
 
 
 ON_THE_WAY_STATUSES = {"Assigned", "Accepted"}
@@ -340,6 +387,15 @@ def on_the_way(jid):
     service_request = db.session.get(ServiceRequest, job.request_id) if job.request_id else None
     job.on_the_way_at = happened_at()
     record_event(job, user, "on_the_way")
+    from app.services.sms import text_customer
+
+    text_customer(
+        job.customer_id,
+        "on_the_way",
+        N_("{company}: {name} is on the way for {subject}."),
+        name=user.name,
+        subject=service_request.subject if service_request else job.title,
+    )
     if service_request:
         tell_customer(
             service_request,
@@ -393,6 +449,8 @@ def assign_mechanic(job, mechanic_id, user):
         record_event(job, user, "assigned", from_status=old_status, to_status=job.status, note=f"Assigned to {mechanic.name}", previous_mechanic_id=previous)
         copy_checklist(job)
         notify(mechanic_id, N_("New job assigned"), N_("{title} was assigned to you."), "job", title=job.title)
+        integrations.emit("job.assigned", job.company_id, integrations.job_payload(job))
+        automations.fire("job_assigned", job.company_id, job=job)
     else:
         if crew_ids(job):
             raise ValidationError(_("Take everyone off the crew before unassigning the lead technician"), 409)

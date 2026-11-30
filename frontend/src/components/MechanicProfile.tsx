@@ -3,10 +3,11 @@ import { X, Star, CheckCircle2, Clock, Wrench } from "lucide-react";
 import { technicianJobs, technicianReviews } from "../services/api";
 import type { Job, Mechanic, Review } from "../services/types";
 import { t } from "../i18n";
+import { SkillsEditor } from "./Scheduling";
 
-type Props = { mechanic: Mechanic; onClose: () => void };
+type Props = { mechanic: Mechanic; onClose: () => void; /** The plan has smart scheduling: show and edit their skills. */ skills?: boolean };
 
-export default function MechanicProfile({ mechanic, onClose }: Props) {
+export default function MechanicProfile({ mechanic, onClose, skills = false }: Props) {
   const [jobsData, setJobsData] = useState<Job[]>([]);
   const [reviewsData, setReviewsData] = useState<Review[]>([]);
 
@@ -72,6 +73,13 @@ export default function MechanicProfile({ mechanic, onClose }: Props) {
               </div>
             )}
           </div>
+
+          {skills && (
+            <div className="profileSection">
+              <h4>{t("Skills and certificates")}</h4>
+              <SkillsEditor userId={mechanic.id} editable />
+            </div>
+          )}
 
           {reviewsData.length > 0 && (
             <div className="profileSection">

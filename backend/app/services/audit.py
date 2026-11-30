@@ -37,6 +37,12 @@ ACTIONS = {
     "plan_changed",
     "data_exported",
     "report_exported",
+    "api_key_created",
+    "api_key_revoked",
+    "api_job_created",
+    "api_job_updated",
+    "webhook_created",
+    "webhook_deleted",
     "deletion_requested",
     "deletion_cancelled",
 }

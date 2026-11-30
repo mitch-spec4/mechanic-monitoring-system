@@ -43,3 +43,13 @@ class Job(db.Model):
     signed_by_name = db.Column(db.String(120))
     signed_at = db.Column(db.DateTime)
     no_signature_reason = db.Column(db.Text)
+    # What went wrong, why, and what was done (the company's failure codes), from the worksheet.
+    failure_problem_id = db.Column(db.Integer, db.ForeignKey("failure_code.id"), nullable=True)
+    failure_cause_id = db.Column(db.Integer, db.ForeignKey("failure_code.id"), nullable=True)
+    failure_action_id = db.Column(db.Integer, db.ForeignKey("failure_code.id"), nullable=True)
+    # Custom fields' values ({field id: value}) and the company's own status name, if one is set
+    # (it always maps onto `status`, and is cleared when `status` changes).
+    custom = db.Column(db.JSON, nullable=False, default=dict, server_default="{}")
+    custom_status_id = db.Column(db.Integer, db.ForeignKey("custom_status.id"), nullable=True)
+    # Branches: the branch it belongs to (empty: the default branch).
+    branch_id = db.Column(db.Integer, db.ForeignKey("branch.id"), nullable=True, index=True)

@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Building2, CalendarClock, ImageIcon, Languages, Moon, Trash2, Upload, UserRound } from "lucide-react";
+import { Building2, CalendarClock, ImageIcon, Languages, MessageSquareHeart, Moon, Trash2, Upload, UserRound } from "lucide-react";
 import {
   apiUrl,
   changePassword,
@@ -9,6 +9,7 @@ import {
   saveCompanySettings,
   saveLanguage,
   type BookingSettings,
+  type FeedbackSettings,
   type CompanySettings,
   type CompanySettingsOptions,
   type User,
@@ -27,6 +28,12 @@ import Field from "./Field";
 import MapPicker from "./MapPicker";
 import "./Forms.css";
 import ServiceCatalog from "./ServiceCatalog";
+import { FailureCodeSettings } from "./Reliability";
+import { SkillsEditor } from "./Scheduling";
+import { CustomSettings } from "./CustomFields";
+import { SmsOptOut, SmsSettings } from "./Sms";
+import { CalendarLink } from "./Integrations";
+import { can } from "../lib/plan";
 
 type Props = { user: User; onUserChanged: (user: User) => void };
 
@@ -73,8 +80,21 @@ export default function SettingsPanel({ user, onUserChanged }: Props) {
       {user.role === "boss" && <CompanySettingsForm user={user} onUserChanged={onUserChanged} />}
       {user.role === "boss" && <LogoSettings />}
       {user.role === "boss" && <BookingSettingsForm />}
+      {user.role === "boss" && <FeedbackSettingsForm />}
+      {user.role === "boss" && can(user, "reliability") && <FailureCodeSettings />}
+      {user.role === "boss" && can(user, "custom_fields") && <CustomSettings />}
+      {user.role === "boss" && can(user, "sms") && <SmsSettings />}
+      {user.role === "customer" && can(user, "sms") && <SmsOptOut user={user} />}
       {user.role === "boss" && <ServiceCatalog />}
       {user.role === "mechanic" && <LocationSettings />}
+      {user.role === "mechanic" && can(user, "api") && <CalendarLink />}
+      {user.role === "mechanic" && can(user, "scheduling") && (
+        <section className="settingsSection" aria-labelledby="settings-skills">
+          <h3 id="settings-skills">{t("My skills and certificates")}</h3>
+          <p className="muted">{t("Your manager keeps these up to date. You'll be reminded before a certificate expires.")}</p>
+          <SkillsEditor userId={user.id} editable={false} />
+        </section>
+      )}
       <ChangePassword />
       <TwoFactorSettings user={user} onUserChanged={onUserChanged} />
       {user.role === "boss" && <CompanyDataSettings user={user} onUserChanged={onUserChanged} />}
@@ -140,7 +160,7 @@ function CompanySettingsForm({ user, onUserChanged }: Props) {
     setError("");
     setBusy(true);
     try {
-      const { booking: _booking, ...company } = settings;
+      const { booking: _booking, feedback: _feedback, ...company } = settings;
       const data = await saveCompanySettings(company);
       setSettings(data.settings);
       onUserChanged({ ...user, timezone: data.settings.timezone, units: data.settings.units });
@@ -152,7 +172,7 @@ function CompanySettingsForm({ user, onUserChanged }: Props) {
     }
   };
 
-  const field = (key: Exclude<keyof CompanySettings, "booking" | "base">) => ({
+  const field = (key: Exclude<keyof CompanySettings, "booking" | "base" | "feedback">) => ({
     id: `field-${key}`,
     value: settings?.[key] ?? "",
     // From the latest state, so two quick changes (a field, then the map) never undo each other.
@@ -398,6 +418,86 @@ function BookingSettingsForm() {
           ))}
           <button className="primary" disabled={busy}>
             {busy ? t("Saving…") : t("Save booking settings")}
+          </button>
+        </>
+      )}
+    </form>
+  );
+}
+
+/** "How did we do?" emails after completed jobs, and the public review page happy customers see. */
+function FeedbackSettingsForm() {
+  const [feedback, setFeedback] = useState<FeedbackSettings | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    companySettings()
+      .then((data) => current && setFeedback(data.settings.feedback))
+      .catch((problem) => current && setError(errorMessage(problem)));
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!feedback) return;
+    setError("");
+    setBusy(true);
+    try {
+      const data = await saveCompanySettings({ feedback });
+      setFeedback(data.settings.feedback);
+      toast(t("Feedback settings saved"));
+    } catch (problem) {
+      setError(errorMessage(problem));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="form form-upgraded settingsSection" onSubmit={submit} aria-labelledby="settings-feedback">
+      <h3 id="settings-feedback">
+        <MessageSquareHeart size={16} /> {t("Customer feedback")}
+      </h3>
+      <p className="muted">
+        {t("After a job with equipment is completed, the customer gets an email asking them to rate the work from 1 to 5. A rating of 1 or 2 alerts every manager; a 4 or 5 shows your public review page.")}
+      </p>
+      {error && <div className="error">{error}</div>}
+      {!feedback ? (
+        !error && <Loading />
+      ) : (
+        <>
+          <label className="checkRow">
+            <input type="checkbox" checked={feedback.enabled} onChange={(e) => setFeedback({ ...feedback, enabled: e.target.checked })} />
+            {t("Ask customers for feedback after each completed job")}
+          </label>
+          <Field label={t("Days after completion")} hint={t("0 sends it as soon as the job is completed.")}>
+            <input
+              id="field-feedback-delay"
+              type="number"
+              min={0}
+              max={14}
+              value={feedback.delay_days}
+              disabled={!feedback.enabled}
+              onChange={(e) => setFeedback({ ...feedback, delay_days: Number(e.target.value) })}
+              required
+            />
+          </Field>
+          <Field label={t("Public review page")} optional hint={t("Your Google, Facebook or other review page (https://…). Happy customers are offered it.")}>
+            <input
+              id="field-review-link"
+              type="url"
+              inputMode="url"
+              maxLength={500}
+              value={feedback.review_link ?? ""}
+              onChange={(e) => setFeedback({ ...feedback, review_link: e.target.value || null })}
+            />
+          </Field>
+          <button className="primary" disabled={busy}>
+            {busy ? t("Saving…") : t("Save feedback settings")}
           </button>
         </>
       )}

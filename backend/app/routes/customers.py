@@ -1,9 +1,10 @@
 import secrets
 from datetime import timedelta
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, g, jsonify
 
 from app import db
+from app.services.custom_fields import read_custom, values_out
 from app.models.customer import Customer
 from app.models.equipment import Site
 from app.models.invitation import Invitation
@@ -39,6 +40,8 @@ def customer_out(customer):
         "phone": customer.phone,
         "user_id": login_user.id if login_user else None,
         "two_factor_enabled": bool(login_user and login_user.totp_enabled_at),
+        "branch_id": customer.branch_id,
+        "sms_opt_out": customer.sms_opt_out,
     }
 
 
@@ -94,6 +97,7 @@ def customer_detail(cid):
         job_count=jobs.count(),
         completed_job_count=jobs.filter_by(status="Completed").count(),
         records=[record_out(record) for record in records],
+        custom_fields=values_out(customer, "customer", current_user()),
     )
     return jsonify(customer=data)
 
@@ -139,6 +143,8 @@ def invite():
         email=email,
         role=role,
         expires_at=utcnow() + timedelta(days=INVITATION_DAYS),
+        # A branch manager's (or an owner looking at one branch) invitations join that branch.
+        branch_id=branch_scope.branch_id if (branch_scope := g.get("branch_scope")) else None,
     )
     db.session.add(invitation)
     audit.record("invitation_sent", user=user, detail=email)
@@ -159,6 +165,12 @@ def update_customer(cid):
     if "email" in data:
         # The contact email; a customer's sign-in email is managed on their user account.
         customer.email = read_email(data)
+    if "custom" in data:
+        customer.custom = read_custom(data, customer.company_id, "customer", customer.custom)
+    if "sms_opt_out" in data:
+        if not isinstance(data["sms_opt_out"], bool):
+            raise ValidationError(_("{label} must be one of: {options}", label=_("No text messages"), options="true, false"))
+        customer.sms_opt_out = data["sms_opt_out"]
     db.session.commit()
     return jsonify(ok=True, customer=customer_out(customer))
 

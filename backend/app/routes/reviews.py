@@ -3,11 +3,11 @@ from flask import Blueprint, jsonify
 from app import db
 from app.models.review import Review
 from app.models.service_record import ServiceRecord
-from app.services.notifications import notify, notify_bosses
+from app.services.feedback import review_received
 from app.utils.auth import current_user, roles
 from app.utils.pages import listing, only, searched
 from app.utils.validation import ValidationError, integer, json_body, text
-from app.i18n import N_, _
+from app.i18n import _
 
 bp = Blueprint("reviews", __name__)
 
@@ -69,8 +69,9 @@ def create_review():
         advice=text(data, "advice"),
     )
     db.session.add(review)
-    notify(record.mechanic_id, N_("New customer review"), N_("You received a {rating}/5 review."), "review", rating=rating)
-    notify_bosses(user.company_id, N_("New customer review"), N_("A customer rated a completed service {rating}/5."), "review", rating=rating)
+    db.session.flush()
+    # The technician and managers are told; a low rating alerts the managers.
+    review_received(review)
     db.session.commit()
     return jsonify(id=review.id), 201
 

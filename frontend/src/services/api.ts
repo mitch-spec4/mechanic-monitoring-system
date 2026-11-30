@@ -1,6 +1,23 @@
 import { language, t } from "../i18n";
 import type {
   Colleague,
+  Integrations,
+  SmsUsage,
+  BranchComparison,
+  BranchSummary,
+  CustomConfig,
+  CustomFieldDef,
+  AutomationOptions,
+  AutomationRule,
+  AutomationRun,
+  Suggestions,
+  TechnicianSkill,
+  DowntimePeriod,
+  FailureCodes,
+  FailureKind,
+  Reliability,
+  Meter,
+  MeterUnit,
   StaffNote,
   AuditEvent,
   CustomForm,
@@ -72,6 +89,10 @@ export type User = {
   role: Role;
   company_id: number;
   customer_id: number | null;
+  /** A branch manager's branch; empty for an owner (and everyone else). */
+  branch_id?: number | null;
+  /** Customers: they asked not to get text messages. */
+  sms_opt_out?: boolean;
   email_verified: boolean;
   demo_until: string | null;
   language: string;
@@ -134,6 +155,25 @@ export function refreshSession() {
   return refreshing;
 }
 
+const BRANCH_KEY = "viewed-branch";
+/** The branch an owner chose to look at, on this device; null for every branch. */
+export function viewedBranch(): number | null {
+  try {
+    const value = Number(localStorage.getItem(BRANCH_KEY));
+    return Number.isInteger(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+export function viewBranch(id: number | null) {
+  try {
+    if (id) localStorage.setItem(BRANCH_KEY, String(id));
+    else localStorage.removeItem(BRANCH_KEY);
+  } catch {
+    // Private windows: the choice lasts until the page reloads.
+  }
+}
+
 function send(path: string, options: RequestInit) {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
@@ -143,6 +183,9 @@ function send(path: string, options: RequestInit) {
   // its own Accept-Language, so the app's choice also goes in X-Language, which the server reads first.
   headers.set("Accept-Language", language());
   headers.set("X-Language", language());
+  // An owner looking at one branch (the branch switcher): the server narrows everything to it.
+  const branch = viewedBranch();
+  if (branch) headers.set("X-Branch-Id", String(branch));
   const sentAt = Date.now();
   // Never an old answer from the browser's cache (an offline Firefox serves it): a technician's
   // offline copy is the app's own, and says how old it is.
@@ -246,10 +289,23 @@ export type BookingSettings = {
   notice_hours: number;
   window_days: number;
 };
-export type CompanySettings = { timezone: string; currency: string; units: string; language: string; booking: BookingSettings; base: Position | null; logo_url: string | null };
+export type CompanySettings = {
+  timezone: string;
+  currency: string;
+  units: string;
+  language: string;
+  booking: BookingSettings;
+  base: Position | null;
+  logo_url: string | null;
+  feedback: FeedbackSettings;
+};
+/** "How did we do?" emails after completed jobs, and the public review page happy customers see. */
+export type FeedbackSettings = { enabled: boolean; delay_days: number; review_link: string | null };
 export type CompanySettingsOptions = { timezones: string[]; currencies: string[]; units: string[]; languages: { code: string; name: string }[] };
 export const companySettings = () => api<{ settings: CompanySettings } & CompanySettingsOptions>("/company/settings");
-export const saveCompanySettings = (settings: Partial<Omit<CompanySettings, "booking" | "logo_url">> & { booking?: Partial<BookingSettings> }) =>
+export const saveCompanySettings = (
+  settings: Partial<Omit<CompanySettings, "booking" | "logo_url" | "feedback">> & { booking?: Partial<BookingSettings>; feedback?: Partial<FeedbackSettings> },
+) =>
   patch<{ settings: CompanySettings }>("/company/settings", settings);
 /** The company's logo, as a PNG or JPEG data URL, for certificates and reports. */
 export const uploadLogo = (image: string) => put<{ settings: CompanySettings }>("/company/logo", { image });
@@ -309,7 +365,8 @@ export const setPayRate = (userId: number, payRate: string | null) => patch<{ us
 export const PAGE_SIZE = 25;
 const paged = (path: string, page: number, q: string) =>
   `${path}?page=${page}&per_page=${PAGE_SIZE}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ""}`;
-export const jobsPage = (page: number, q = "") => api<{ jobs: Job[] } & Paging>(paged("/jobs", page, q));
+export const jobsPage = (page: number, q = "", filters: Record<string, string> = {}) =>
+  api<{ jobs: Job[] } & Paging>(paged("/jobs", page, q) + Object.entries(filters).map(([key, value]) => `&${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join(""));
 export const servicesPage = (page: number, q = "") => api<{ records: ServiceRecord[] } & Paging>(paged("/services", page, q));
 export const reviewsPage = (page: number, q = "") => api<{ reviews: Review[] } & Paging>(paged("/reviews", page, q));
 export const notificationsPage = (page: number, q = "") => api<{ notifications: Notification[] } & Paging>(paged("/notifications", page, q));
@@ -320,15 +377,15 @@ const range = (start: string, end: string) => `start=${encodeURIComponent(start)
 export const insights = (start: string, end: string) => api<{ insights: Insights }>(`/insights?${range(start, end)}`);
 
 /** Save the insights as an Excel workbook or a PDF: the browser's own download. */
-export async function downloadInsights(kind: "xlsx" | "pdf", start: string, end: string) {
-  const response = await fetch(apiUrl(`/api/insights/export.${kind}?${range(start, end)}`), { credentials: "include" }).catch(() => {
+export async function downloadInsights(kind: "xlsx" | "pdf", start: string, end: string, report: "insights" | "reliability" = "insights") {
+  const response = await fetch(apiUrl(`/api/${report}/export.${kind}?${range(start, end)}`), { credentials: "include" }).catch(() => {
     throw new ApiError(t("The download failed. Check your connection and try again."), 0, {});
   });
   if (!response.ok) {
     const data: ErrorBody = await response.json().catch(() => ({}));
     throw new ApiError(data.error || t("The download failed. Check your connection and try again."), response.status, data);
   }
-  const name = /filename="?([^";]+)"?/.exec(response.headers.get("Content-Disposition") || "")?.[1] || `insights.${kind}`;
+  const name = /filename="?([^";]+)"?/.exec(response.headers.get("Content-Disposition") || "")?.[1] || `${report}.${kind}`;
   const link = document.createElement("a");
   link.href = URL.createObjectURL(await response.blob());
   link.download = name;
@@ -340,8 +397,16 @@ export async function downloadInsights(kind: "xlsx" | "pdf", start: string, end:
 }
 export const company = () => api<{ company: Company }>("/company");
 
-export const createJob = (data: Payload) => post<{ job: Job }>("/jobs", data);
-export const updateJob = (id: number, data: Payload) => patch<{ job: Job }>(`/jobs/${id}`, data);
+export const createJob = (data: Payload) => post<{ job: Job; warning?: string }>("/jobs", data);
+/** `warning`: the technician just assigned lacks a skill the job needs (it's assigned anyway). */
+export const updateJob = (id: number, data: Payload) => patch<{ job: Job; warning?: string }>(`/jobs/${id}`, data);
+export const technicianSkills = (userId: number) => api<{ skills: TechnicianSkill[] }>(`/users/${userId}/skills`);
+export const addTechnicianSkill = (userId: number, data: { name: string; reference?: string; expires_on?: string }) =>
+  post<{ skills: TechnicianSkill[] }>(`/users/${userId}/skills`, data);
+export const updateTechnicianSkill = (id: number, data: { name?: string; reference?: string | null; expires_on?: string | null }) =>
+  patch<{ skills: TechnicianSkill[] }>(`/skills/${id}`, data);
+export const deleteTechnicianSkill = (id: number) => remove<{ skills: TechnicianSkill[] }>(`/skills/${id}`);
+export const jobSuggestions = (jobId: number) => api<{ suggestions: Suggestions }>(`/jobs/${jobId}/suggestions`);
 export const deleteJob = (id: number) => remove(`/jobs/${id}`);
 // Someone with work in the history isn't deleted: their access ends and the history keeps them (kept).
 export const removePerson = (id: number) => remove<{ ok: boolean; kept: boolean }>(`/users/${id}`);
@@ -381,12 +446,25 @@ export const saveRecord = (jobId: number, data: Payload) => put<WithJob>(`/jobs/
 export const addNote = (jobId: number, note: string, mentions: number[] = []) => post<WithJob>(`/jobs/${jobId}/notes`, { note, mentions });
 export const setJobCrew = (jobId: number, crew: number[]) => put<{ job: Job }>(`/jobs/${jobId}/crew`, { crew });
 export const crewTime = (jobId: number, action: "start" | "stop") => post<WithJob>(`/jobs/${jobId}/crew-time/${action}`, {});
+/** The customer's "How did we do?" page (no sign-in: the link is the key). */
+export type FeedbackPage = {
+  company: string;
+  job: string;
+  completed_at: string | null;
+  technician: string | null;
+  answered: boolean;
+  rating: number | null;
+  review_link: string | null;
+};
+export const feedbackPage = (token: string) => api<{ feedback: FeedbackPage }>(`/feedback/${encodeURIComponent(token)}`, {}, false);
+export const sendFeedback = (token: string, rating: number, comment: string) =>
+  api<{ feedback: FeedbackPage }>(`/feedback/${encodeURIComponent(token)}`, { method: "POST", body: JSON.stringify({ rating, comment }) }, false);
 export const colleagues = () => api<{ colleagues: Colleague[] }>("/users/colleagues");
 export const addMachineNote = (machineId: number, note: string, mentions: number[] = []) =>
   post<{ staff_notes: StaffNote[] }>(`/machines/${machineId}/notes`, { note, mentions });
 
 // Checklist templates (managers)
-export type ChecklistDraft = { job_type: string; items: { label: string; required: boolean }[] };
+export type ChecklistDraft = { job_type: string; items: { label: string; required: boolean }[]; skills?: string[] };
 export const checklists = () => api<{ checklists: Checklist[] }>("/checklists");
 export const createChecklist = (data: ChecklistDraft) => post<{ checklist: Checklist }>("/checklists", data);
 export const updateChecklist = (id: number, data: Partial<ChecklistDraft>) => patch<{ checklist: Checklist }>(`/checklists/${id}`, data);
@@ -435,6 +513,55 @@ export const deleteDocument = (machineId: number, fileId: number) => remove<{ ma
 export const createPlan = (machineId: number, data: Payload) => post<{ machine: EquipmentDetail }>(`/machines/${machineId}/plans`, data);
 export const updatePlan = (planId: number, data: Payload) => patch<{ machine: EquipmentDetail }>(`/plans/${planId}`, data);
 export const deletePlan = (planId: number) => remove<{ machine: EquipmentDetail }>(`/plans/${planId}`);
+export const createMeter = (machineId: number, data: { name: string; unit: MeterUnit }) =>
+  post<{ machine: EquipmentDetail }>(`/machines/${machineId}/meters`, data);
+export const updateMeter = (meterId: number, data: { name?: string; unit?: MeterUnit; active?: boolean }) =>
+  patch<{ machine: EquipmentDetail }>(`/meters/${meterId}`, data);
+export const deleteMeter = (meterId: number) => remove<{ machine: EquipmentDetail }>(`/meters/${meterId}`);
+export const addReading = (meterId: number, data: { value: string; reset?: boolean; note?: string; job_id?: number; reading_at?: string }) =>
+  post<{ meter: Meter }>(`/meters/${meterId}/readings`, data);
+export const failureCodes = () => api<{ codes: FailureCodes }>("/failure-codes");
+export const addFailureCode = (kind: FailureKind, label: string) => post<{ codes: FailureCodes }>("/failure-codes", { kind, label });
+export const updateFailureCode = (id: number, data: { label?: string; active?: boolean }) => patch<{ codes: FailureCodes }>(`/failure-codes/${id}`, data);
+export const setJobFailure = (jobId: number, data: Partial<Record<FailureKind, number | null>>) => put<WithJob>(`/jobs/${jobId}/failure`, data);
+export const machineDown = (machineId: number, data: { note?: string; job_id?: number; started_at?: string } = {}) =>
+  post<{ downtime: DowntimePeriod[] }>(`/machines/${machineId}/downtime`, data);
+export const updateDowntime = (id: number, data: { up?: boolean; started_at?: string; ended_at?: string; note?: string }) =>
+  patch<{ downtime: DowntimePeriod[] }>(`/downtime/${id}`, data);
+export const reliability = (start: string, end: string) => api<{ reliability: Reliability }>(`/reliability?${range(start, end)}`);
+type Automations = { rules: AutomationRule[]; log: AutomationRun[] };
+export const automations = () => api<Automations & { options: AutomationOptions }>("/automations");
+export type AutomationDraft = Partial<Omit<AutomationRule, "id" | "preset" | "conditions">> & { conditions?: Record<string, string | number | null> };
+export const createAutomation = (data: AutomationDraft) => post<Automations>("/automations", data);
+export const updateAutomation = (id: number, data: AutomationDraft) => patch<Automations>(`/automations/${id}`, data);
+export const deleteAutomation = (id: number) => remove<Automations>(`/automations/${id}`);
+export const customConfig = () => api<CustomConfig>("/custom");
+export const addCustomField = (data: Omit<CustomFieldDef, "id" | "active" | "position">) => post<CustomConfig>("/custom/fields", data);
+export const updateCustomField = (id: number, data: Partial<Pick<CustomFieldDef, "label" | "options" | "customer_visible" | "active">>) =>
+  patch<CustomConfig>(`/custom/fields/${id}`, data);
+export const addCustomStatus = (data: { name: string; core_status: string }) => post<CustomConfig>("/custom/statuses", data);
+export const updateCustomStatus = (id: number, data: { name?: string; active?: boolean }) => patch<CustomConfig>(`/custom/statuses/${id}`, data);
+/** Custom field values: {"<field id>": value or null to clear}. */
+export const saveCustom = (path: string, custom: Record<string, string | null>) => api<unknown>(path, { method: "PATCH", body: JSON.stringify({ custom }) });
+/** The company's managers and others (managers only), for the Branches page. */
+export const users = () => api<{ users: { id: number; name: string; email: string; role: string; branch_id: number | null }[] }>("/users");
+export const branches = () => api<{ branches: BranchSummary[]; owner: boolean; my_branch_id: number | null }>("/branches");
+export const addBranch = (data: { name: string; address?: string }) => post<{ branches: BranchSummary[] }>("/branches", data);
+export const updateBranch = (id: number, data: { name?: string; address?: string }) => patch<{ branches: BranchSummary[] }>(`/branches/${id}`, data);
+export const deleteBranch = (id: number) => remove<{ branches: BranchSummary[] }>(`/branches/${id}`);
+export const assignToBranch = (id: number, data: { kind: "technician" | "manager" | "customer" | "equipment" | "job"; id: number; owner?: boolean }) =>
+  post<{ branches: BranchSummary[] }>(`/branches/${id}/assign`, data);
+export const compareBranches = (start: string, end: string) => api<{ range: { start: string; end: string }; branches: BranchComparison[] }>(`/branches/compare?${range(start, end)}`);
+export const smsUsage = () => api<{ sms: SmsUsage }>("/sms");
+export const saveSms = (enabled: boolean) => patch<{ sms: SmsUsage }>("/sms", { enabled });
+export const smsOptOut = (optOut: boolean) => patch<{ opt_out: boolean }>("/sms/opt-out", { opt_out: optOut });
+export const integrations = () => api<Integrations>("/integrations");
+export const addApiKey = (name: string, scopes: string[]) => post<Integrations & { key: string }>("/integrations/keys", { name, scopes });
+export const revokeApiKey = (id: number) => post<Integrations>(`/integrations/keys/${id}/revoke`, {});
+export const addWebhook = (url: string, events: string[]) => post<Integrations & { secret: string }>("/integrations/webhooks", { url, events });
+export const updateWebhook = (id: number, data: { active?: boolean; events?: string[] }) => patch<Integrations>(`/integrations/webhooks/${id}`, data);
+export const deleteWebhook = (id: number) => remove<Integrations>(`/integrations/webhooks/${id}`);
+export const calendarLink = () => post<{ url: string }>("/integrations/calendar", {});
 export const createPlanJob = (planId: number) => post<{ job_id: number; machine: EquipmentDetail }>(`/plans/${planId}/job`, {});
 export const sites = (customerId?: number) => api<{ sites: Site[] }>(customerId ? `/sites?customer_id=${customerId}` : "/sites");
 export const createSite = (data: Payload) => post<{ site: Site }>("/sites", data);

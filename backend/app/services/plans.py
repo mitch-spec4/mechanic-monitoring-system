@@ -23,20 +23,28 @@ FEATURE_NAMES = {
     "maintenance": N_("Planned maintenance and reminders"),
     "forms": N_("Custom forms and certificates"),
     "crews": N_("Crew jobs"),
+    "scheduling": N_("Smart scheduling and skills"),
     "routes": N_("Route planning"),
     "costing": N_("Job costing and margins"),
+    "reliability": N_("Downtime and reliability reports"),
+    "automations": N_("Workflow automations"),
+    "custom_fields": N_("Custom fields and statuses"),
+    "branches": N_("Multiple branches"),
+    "sms": N_("Text message reminders"),
+    "api": N_("Calendar feeds, API and webhooks"),
 }
 # Everything else (jobs, worksheets, equipment, customers, photos, sign-off, reports, clock-in,
 # the team map, requests, booking and chat, offline mode) is in every plan.
 PLANS = {
     "starter": {"name": "Starter", "monthly_cents": 150_000, "mechanics": 3, "storage_gb": 2, "features": ()},
-    "professional": {"name": "Professional", "monthly_cents": 450_000, "mechanics": 10, "storage_gb": 20, "features": ("insights", "maintenance", "forms", "crews")},
+    "professional": {"name": "Professional", "monthly_cents": 450_000, "mechanics": 10, "storage_gb": 20, "features": ("insights", "maintenance", "forms", "crews", "scheduling", "sms"), "sms_month": 200},
     "business": {
         "name": "Business",
         "monthly_cents": 1_200_000,
         "mechanics": 30,
         "storage_gb": 100,
-        "features": ("insights", "maintenance", "forms", "crews", "routes", "costing"),
+        "features": ("insights", "maintenance", "forms", "crews", "scheduling", "routes", "costing", "reliability", "automations", "custom_fields", "branches", "sms", "api"),
+        "sms_month": 1000,
     },
 }
 ALL_FEATURES = tuple(FEATURE_NAMES)

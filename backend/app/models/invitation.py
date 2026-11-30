@@ -10,3 +10,5 @@ class Invitation(db.Model):
     role = db.Column(db.String(30), nullable=False, default="customer")
     used = db.Column(db.Boolean, nullable=False, default=False)
     expires_at = db.Column(db.DateTime, nullable=False)
+    # Branches: the branch the person joins (a branch manager's invitations).
+    branch_id = db.Column(db.Integer, db.ForeignKey("branch.id"), nullable=True, index=True)

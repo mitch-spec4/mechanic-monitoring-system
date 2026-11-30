@@ -160,5 +160,15 @@ def delete_job_children(job):
     """Remove everything attached to a job that never started (used when deleting it)."""
     from app.models.crew import JobCrewMember
 
+    from app.models.equipment import MeterReading
+
     for model in (JobEvent, JobChecklistItem, JobPart, WorkEntry, JobCrewMember):
         model.query.filter_by(job_id=job.id).delete()
+    # Readings belong to the equipment's history: they stay, without the job.
+    MeterReading.query.filter_by(job_id=job.id).update({"job_id": None})
+    from app.models.reliability import Downtime
+
+    Downtime.query.filter_by(job_id=job.id).update({"job_id": None})
+    from app.models.automation import AutomationRun
+
+    AutomationRun.query.filter_by(job_id=job.id).update({"job_id": None})

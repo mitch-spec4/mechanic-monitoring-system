@@ -127,9 +127,10 @@ jobs:
   e2e:
     name: e2e (${{ matrix.project }})
     runs-on: ubuntu-24.04
-    # The tests take about 5–7 minutes, and installing a browser's system packages has taken up to
-    # 9 on a slow day; a stuck install still shouldn't hold the checks for hours.
-    timeout-minutes: 25
+    # One run of the tests takes 9 to 12 minutes, and a failed run is run once more (below), after an
+    # install that has taken up to 9 on a slow day: the limit has to cover both runs, and a stuck
+    # install still shouldn't hold the checks for hours.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
