@@ -150,7 +150,7 @@
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--btn) 30%, transparent);
   background: #fff;
-  color: var(--btn);
+  color: color-mix(in srgb, var(--btn) 62%, var(--ink));
   font-weight: 700;
   transition:
     transform 0.18s var(--btn-ease),

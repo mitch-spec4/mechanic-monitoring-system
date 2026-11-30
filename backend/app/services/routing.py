@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 from flask import current_app
 
 from app import db
+from app.services import rate_limit
 from app.models.customer import Customer
 from app.models.equipment import Site
 from app.models.job import Job
@@ -87,14 +88,32 @@ def router():
     return StraightLine(average)
 
 
-def drive_matrix(points):
+# The matrix grows with the square of the stops, and a day's route is a handful: past this many points
+# the built-in estimate is used and the routing service isn't asked.
+MAX_ROUTED_POINTS = 25
+
+
+def provider_may_be_asked(points, company_id):
+    """The routing service has a quota (and may bill), and any manager's screen can ask for a plan: each
+    company, and the site as a whole, get a budget (ROUTING_COMPANY_LIMIT, ROUTING_SITE_LIMIT)."""
+    if len(points) > MAX_ROUTED_POINTS:
+        return False
+    if not rate_limit.allowed("routing:site", setting="ROUTING_SITE_LIMIT"):
+        return False
+    return company_id is None or rate_limit.allowed(f"routing:company:{company_id}", setting="ROUTING_COMPANY_LIMIT")
+
+
+def drive_matrix(points, company_id=None):
     """The service's matrix, or straight lines if it fails; with the name of what was used, and
-    whether it was a fallback. Pairs the service can't route (an island, say) get straight lines."""
+    whether it was a fallback. Pairs the service can't route (an island, say) get straight lines.
+    Straight lines are also used, by design, when the service's budget is spent."""
     chosen = router()
     fallback = StraightLine(current_app.config["ROUTE_AVERAGE_KMH"])
-    if isinstance(chosen, StraightLine):
-        seconds, metres = chosen.matrix(points)
-        return seconds, metres, chosen.name, False
+    if isinstance(chosen, StraightLine) or not provider_may_be_asked(points, company_id):
+        seconds, metres = fallback.matrix(points)
+        return seconds, metres, fallback.name, False
+    # Counted before the call, so a failing service doesn't get a free pass.
+    rate_limit.record("routing:site", *([f"routing:company:{company_id}"] if company_id else []))
     try:
         seconds, metres = chosen.matrix(points)
     except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError) as problem:
@@ -207,7 +226,7 @@ def plan_day(company, mechanic, day, now=None):
         # (which then stays first). Stop i is current[i - offset].
         offset = 0 if start["kind"] == "first_stop" else 1
         points = ([] if offset == 0 else [(start["latitude"], start["longitude"])]) + [positions[j.id] for j in current]
-        seconds, metres, estimate, fell_back = drive_matrix(points)
+        seconds, metres, estimate, fell_back = drive_matrix(points, company.id)
         order = ([0] if offset == 0 else []) + best_order(seconds, range(1, len(points)), start=0)
         current_order = list(range(1, len(points)))
         suggested_jobs = [current[i - offset] for i in order]

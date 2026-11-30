@@ -15,7 +15,7 @@
   --surface-2: #f5f7fb;
   --ink: #0c1626;
   --ink-2: #33445b;
-  --muted: #64748b;
+  --muted: #566579;
   --line: #e3e9f2;
   --line-strong: #cfd8e5;
   --shadow-1: 0 1px 2px rgba(12, 22, 38, 0.06), 0 6px 18px -10px rgba(12, 22, 38, 0.16);
@@ -31,7 +31,7 @@
   --st-progress: #2563eb;
   --st-paused: #ea580c;
   --st-done: #16a34a;
-  --st-cancel: #64748b;
+  --st-cancel: #566579;
   --st-urgent: #dc2626;
 
   --accent: #0969d7;
@@ -106,6 +106,8 @@ body {
   text-rendering: optimizeLegibility;
 }
 .appShell {
+  /* Accent-coloured text: the accent pulled toward the ink, so it reads on tints and on dark surfaces. */
+  --accent-ink: color-mix(in srgb, var(--accent) 62%, var(--ink));
   min-height: 100vh;
   color: var(--ink);
   font-size: 14px;
@@ -134,7 +136,7 @@ body {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 11%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -585,7 +587,7 @@ body {
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--st) 30%, transparent);
   background: color-mix(in srgb, var(--st) 13%, var(--surface));
-  color: color-mix(in srgb, var(--st) 82%, var(--ink));
+  color: color-mix(in srgb, var(--st) 60%, var(--ink));
   font-size: 11.5px;
   font-weight: 700;
   line-height: 1.3;

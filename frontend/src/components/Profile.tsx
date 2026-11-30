@@ -42,9 +42,10 @@ export default function Profile({ user, onLogout }: ProfileProps) {
           setOpen(true);
         }}
         aria-expanded={open}
-        aria-label={t("Open profile menu")}
       >
-        <span className="profileAvatar">{user.name[0].toUpperCase()}</span>
+        <span className="profileAvatar" aria-hidden="true">
+          {user.name[0].toUpperCase()}
+        </span>
         <span className="profileIdentity">
           <strong>{user.name}</strong>
           <small>{t(ROLE_NAMES[user.role])}</small>
@@ -52,6 +53,7 @@ export default function Profile({ user, onLogout }: ProfileProps) {
         <span className="profileChevron" aria-hidden="true">
           {open ? "⌃" : "⌄"}
         </span>
+        <span className="visuallyHidden">{t("Open profile menu")}</span>
       </button>
       {open && (
         <div className="profileMenu">

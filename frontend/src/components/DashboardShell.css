@@ -376,7 +376,7 @@
 }
 .operational {
   background: #d8f6df;
-  color: #168642;
+  color: #147a3c;
   border-radius: 10px;
   padding: 4px 8px;
   font-size: 8px;
@@ -410,7 +410,7 @@
 }
 .scheduleRow i {
   font-style: normal;
-  color: #168642;
+  color: #147a3c;
   background: #d8f6df;
   border-radius: 8px;
   padding: 2px 5px;
@@ -418,7 +418,7 @@
   width: max-content;
 }
 .scheduleRow small {
-  color: #8492a2;
+  color: #667587;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -449,7 +449,7 @@
 }
 .recentWork em {
   font-size: 8px;
-  color: #168642;
+  color: #147a3c;
   font-style: normal;
   grid-column: 1/-1;
 }
@@ -553,7 +553,7 @@
 .reviewContent small,
 .adviceContent small {
   font-size: 8px;
-  color: #7b8a9c;
+  color: #667688;
 }
 .reviewContent blockquote {
   font-size: 9px;
@@ -702,7 +702,7 @@
 }
 .dashSubhead {
   margin: 5px 0 0;
-  color: #758398;
+  color: #627084;
   font-size: 11px;
 }
 .pendingPanel {
@@ -746,7 +746,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  color: #8592a2;
+  color: #677587;
   font-size: 9px;
 }
 .jobStatus {
@@ -916,12 +916,12 @@
 }
 .subPageHeading p {
   margin: 0;
-  color: #758398;
+  color: #627084;
   font-size: 12px;
 }
 .subPageUser {
   font-size: 10px;
-  color: #758398;
+  color: #627084;
 }
 .subPageStats {
   display: flex;
@@ -947,7 +947,7 @@
   font-size: 17px;
 }
 .subPageStats span {
-  color: #758398;
+  color: #627084;
   font-size: 9px;
 }
 .subPagePanel {
@@ -1003,7 +1003,7 @@
 }
 .subPageList small {
   font-size: 9px;
-  color: #758398;
+  color: #627084;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1140,7 +1140,7 @@
 .todayEmpty {
   margin: 0;
   padding: 16px;
-  color: #68768a;
+  color: #647184;
   font-size: 13px;
 }
 .todayList {
@@ -1174,7 +1174,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  color: #68768a;
+  color: #647184;
   font-size: 12px;
 }
 .todayJob em {
@@ -1285,7 +1285,7 @@
     border: 0;
     border-radius: 12px;
     background: transparent;
-    color: #68768a;
+    color: #647184;
     font-size: 11px;
     font-weight: 700;
   }

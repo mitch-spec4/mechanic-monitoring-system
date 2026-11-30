@@ -28,7 +28,7 @@ export default function Notifications() {
     <div className="notif">
       <button
         className="iconBtn"
-        aria-label={t("Notifications")}
+        aria-label={unread > 0 ? `${t("Notifications")}: ${unread}` : t("Notifications")}
         aria-expanded={open}
         onClick={() => {
           setOpen(!open);

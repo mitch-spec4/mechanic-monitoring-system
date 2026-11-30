@@ -92,7 +92,7 @@
 .setupHead p {
   margin: 2px 0 0;
   font-size: 12px;
-  color: #64748b;
+  color: #5b697e;
 }
 .setupIcon {
   display: grid;
@@ -148,10 +148,10 @@
 }
 .setupSteps li > div > span {
   font-size: 12px;
-  color: #64748b;
+  color: #5b697e;
 }
 .setupSteps li.done b {
-  color: #64748b;
+  color: #5b697e;
   text-decoration: line-through;
 }
 .setupMark {

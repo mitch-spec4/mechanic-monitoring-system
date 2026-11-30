@@ -7,6 +7,10 @@ WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY frontend/ ./
+# The maps' tiles are a build setting (SETUP.md, Maps): empty means OpenStreetMap's own server, for development.
+ARG VITE_MAP_TILE_URL=
+ARG VITE_MAP_ATTRIBUTION=
+ENV VITE_MAP_TILE_URL=$VITE_MAP_TILE_URL VITE_MAP_ATTRIBUTION=$VITE_MAP_ATTRIBUTION
 RUN npm run build
 
 # 2. The API, with the web app's files next to it.

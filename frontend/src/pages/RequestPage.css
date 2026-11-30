@@ -14,7 +14,7 @@
   gap: 6px;
   padding: 10px 4px;
   border-radius: 12px;
-  color: #8592a6;
+  color: #66758c;
   font-size: 11px;
   font-weight: 700;
   text-align: center;
@@ -38,7 +38,7 @@
   color: #fff;
 }
 .requestSteps li.current {
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
   background: var(--accent-soft);
 }
 .requestSteps li.current .stepDot {
@@ -137,7 +137,7 @@
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #8592a6;
+  color: #66758c;
 }
 .visitFindings dd {
   margin: 2px 0 0;
@@ -164,7 +164,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #68768a;
+  color: #647184;
   font-size: 12px;
 }
 .visitCard > .link,
@@ -199,13 +199,13 @@
   scroll-snap-align: start;
 }
 .slotDays button small {
-  color: #68768a;
+  color: #647184;
   font-size: 11px;
 }
 .slotDays button.chosen {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
 }
 .slotTimes {
   display: grid;

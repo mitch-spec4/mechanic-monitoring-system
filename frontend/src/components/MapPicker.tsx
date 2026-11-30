@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
+import { TILE_ATTRIBUTION, TILE_URL } from "../lib/mapTiles";
 import "leaflet/dist/leaflet.css";
 import { Crosshair, MapPin, X } from "lucide-react";
 import type { Position } from "../services/types";
@@ -34,9 +35,9 @@ export default function MapPicker({ value, onChange, label }: Props) {
   useEffect(() => {
     if (!holder.current) return;
     map.current = L.map(holder.current, { scrollWheelZoom: false }).setView(value ? [value.latitude, value.longitude] : START, value ? 15 : 11);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    L.tileLayer(TILE_URL, {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution: TILE_ATTRIBUTION,
     }).addTo(map.current);
     map.current.on("click", (event: L.LeafletMouseEvent) => latest.current({ latitude: round(event.latlng.lat), longitude: round(event.latlng.lng) }));
     return () => {
