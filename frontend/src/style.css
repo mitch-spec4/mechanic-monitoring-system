@@ -2379,3 +2379,58 @@ small .crewTag {
   align-items: center;
   gap: 8px;
 }
+
+/* Workflow automations */
+.ruleList {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.ruleList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  border-radius: 10px;
+}
+.ruleList li > div {
+  flex: 1;
+}
+.ruleList li small {
+  display: block;
+  color: #64748b;
+}
+.ruleList li:not(.on) strong {
+  color: #64748b;
+}
+.ruleSwitch input {
+  width: 20px;
+  height: 20px;
+  accent-color: #0969d7;
+}
+.ruleConditions {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+  border-radius: 10px;
+}
+.automationLog {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.automationLog th,
+.automationLog td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.2);
+  text-align: start;
+}
+.automationLog .outcome.failed {
+  color: #b91c1c;
+}
+.automationLog .outcome.skipped {
+  color: #b7791f;
+}

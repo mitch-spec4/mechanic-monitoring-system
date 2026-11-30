@@ -13,6 +13,7 @@ from app import create_app, db
 from app.models import (
     MaintenancePlan,
     Meter,
+    AutomationRule,
     TechnicianSkill,
     Downtime,
     FailureCode,
@@ -93,7 +94,8 @@ def acme_records(data):
     code = FailureCode(company_id=acme, kind="problem", label="Leak")
     downtime = Downtime(company_id=acme, machine_id=data["machine"], started_at=utcnow())
     skill = TechnicianSkill(company_id=acme, user_id=mechanic, name="Electrical")
-    db.session.add_all([meter, code, downtime, skill])
+    rule = AutomationRule(company_id=acme, name="Rule", trigger="job_created", action="notify_role", params={"message": "hi"}, conditions={})
+    db.session.add_all([meter, code, downtime, skill, rule])
     db.session.commit()
     return {
         "tid": template.id,
@@ -118,6 +120,7 @@ def acme_records(data):
         "code": code.id,
         "downtime": downtime.id,
         "skill": skill.id,
+        "rule": rule.id,
         "form": form.id,
     }
 
@@ -183,6 +186,8 @@ def attempts(ids):
         ("PATCH", f"/api/skills/{ids['skill']}", {"name": "Stolen"}),
         ("DELETE", f"/api/skills/{ids['skill']}", None),
         ("GET", f"/api/jobs/{jid}/suggestions", None),
+        ("PATCH", f"/api/automations/{ids['rule']}", {"enabled": False}),
+        ("DELETE", f"/api/automations/{ids['rule']}", None),
         ("POST", f"/api/machines/{ids['mid']}/documents", {"content_type": "application/pdf", "size": 10, "name": "x.pdf"}),
         ("POST", f"/api/machines/{ids['mid']}/documents/{ids['document']}/confirm", {}),
         ("DELETE", f"/api/machines/{ids['mid']}/documents/{ids['document']}", None),

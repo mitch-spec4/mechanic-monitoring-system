@@ -19,6 +19,8 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from app import db
 from app.models import (
     AuditEvent,
+    AutomationRule,
+    AutomationRun,
     ChecklistTemplate,
     ChecklistTemplateItem,
     Company,
@@ -100,6 +102,8 @@ def _tables(company_id):
         "service_requests": (ServiceRequest, ServiceRequest.query.filter_by(company_id=company_id)),
         "customer_messages": (CustomerMessage, CustomerMessage.query.filter_by(company_id=company_id)),
         "reviews": (Review, Review.query.filter_by(company_id=company_id)),
+        "automation_rules": (AutomationRule, AutomationRule.query.filter_by(company_id=company_id)),
+        "automation_log": (AutomationRun, AutomationRun.query.filter_by(company_id=company_id)),
         "feedback_requests": (FeedbackRequest, FeedbackRequest.query.filter_by(company_id=company_id)),
         "shifts": (Shift, Shift.query.filter_by(company_id=company_id)),
         "locations": (LocationPoint, LocationPoint.query.filter_by(company_id=company_id)),

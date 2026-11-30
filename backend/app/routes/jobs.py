@@ -39,7 +39,7 @@ from app.utils.auth import current_user, roles
 from app.utils.pages import listing, matches, only, wanted
 from app.utils.validation import ValidationError, choice, integer, iso_date, json_body, text
 from app.i18n import N_, _, local_time
-from app.services import audit
+from app.services import audit, automations
 
 bp = Blueprint("jobs", __name__)
 
@@ -192,6 +192,11 @@ def create_job():
         record_event(job, user, "assigned", note=f"Assigned to {mechanic.name}")
         copy_checklist(job)
         notify(job.mechanic_id, N_("New job assigned"), N_("{title} was assigned to you."), "job", title=job.title)
+    # Assigned by the manager in the form (an assignment a rule makes fires nothing more).
+    assigned = bool(job.mechanic_id)
+    automations.fire("job_created", job.company_id, job=job)
+    if assigned:
+        automations.fire("job_assigned", job.company_id, job=job)
     db.session.commit()
     return jsonify(job=out(job), **assignment_warnings(job)), 201
 
@@ -327,6 +332,7 @@ def change_status(job, user, new_status):
         fill_service_record(job)
         # "How did we do?": emailed now, or by the daily run after the company's delay.
         queue_feedback(job)
+        automations.fire("job_completed", job.company_id, job=job)
     # A visit a customer booked: their request moves on, and they're told.
     visit_moved(job, old_status, new_status)
     # Planned maintenance: the plan's next due date moves on.
@@ -407,6 +413,7 @@ def assign_mechanic(job, mechanic_id, user):
         record_event(job, user, "assigned", from_status=old_status, to_status=job.status, note=f"Assigned to {mechanic.name}", previous_mechanic_id=previous)
         copy_checklist(job)
         notify(mechanic_id, N_("New job assigned"), N_("{title} was assigned to you."), "job", title=job.title)
+        automations.fire("job_assigned", job.company_id, job=job)
     else:
         if crew_ids(job):
             raise ValidationError(_("Take everyone off the crew before unassigning the lead technician"), 409)

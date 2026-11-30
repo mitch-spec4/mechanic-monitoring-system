@@ -169,3 +169,6 @@ def delete_job_children(job):
     from app.models.reliability import Downtime
 
     Downtime.query.filter_by(job_id=job.id).update({"job_id": None})
+    from app.models.automation import AutomationRun
+
+    AutomationRun.query.filter_by(job_id=job.id).update({"job_id": None})

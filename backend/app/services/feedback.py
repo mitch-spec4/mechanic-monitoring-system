@@ -130,6 +130,10 @@ def alert_low_rating(review):
     record = db.session.get(ServiceRecord, review.service_record_id)
     job = db.session.get(Job, record.job_id) if record and record.job_id else None
     what = job.title if job else (record.service_type if record else "")
+    if job:
+        from app.services.automations import fire
+
+        fire("low_rating", review.company_id, job=job)
     link = app_link("/")
     for boss in User.query.filter_by(company_id=review.company_id, role="boss", removed_at=None).all():
         with speaking(boss.language):
