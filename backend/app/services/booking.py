@@ -340,6 +340,16 @@ def send_reminders(now=None):
             subject=service_request.subject,
             time=job.scheduled_start,
         )
+        from app.services.sms import text_customer
+
+        text_customer(
+            service_request.customer_id,
+            "reminder",
+            N_("{company}: reminder, your {visit} for {subject} is on {time}."),
+            visit=VISIT_WORDS.get(job.visit, job.visit),
+            subject=service_request.subject,
+            time=job.scheduled_start,
+        )
         sent["visit_reminders"] += 1
     for service_request in ServiceRequest.query.filter(
         ServiceRequest.status == "Inspected",

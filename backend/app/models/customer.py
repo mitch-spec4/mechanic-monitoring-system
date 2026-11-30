@@ -11,3 +11,5 @@ class Customer(db.Model):
     custom = db.Column(db.JSON, nullable=False, default=dict, server_default="{}")
     # Branches: the branch it belongs to (empty: the default branch).
     branch_id = db.Column(db.Integer, db.ForeignKey("branch.id"), nullable=True, index=True)
+    # The customer asked not to get text messages.
+    sms_opt_out = db.Column(db.Boolean, nullable=False, default=False, server_default="0")

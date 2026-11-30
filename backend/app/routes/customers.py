@@ -41,6 +41,7 @@ def customer_out(customer):
         "user_id": login_user.id if login_user else None,
         "two_factor_enabled": bool(login_user and login_user.totp_enabled_at),
         "branch_id": customer.branch_id,
+        "sms_opt_out": customer.sms_opt_out,
     }
 
 
@@ -166,6 +167,10 @@ def update_customer(cid):
         customer.email = read_email(data)
     if "custom" in data:
         customer.custom = read_custom(data, customer.company_id, "customer", customer.custom)
+    if "sms_opt_out" in data:
+        if not isinstance(data["sms_opt_out"], bool):
+            raise ValidationError(_("{label} must be one of: {options}", label=_("No text messages"), options="true, false"))
+        customer.sms_opt_out = data["sms_opt_out"]
     db.session.commit()
     return jsonify(ok=True, customer=customer_out(customer))
 

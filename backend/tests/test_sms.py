@@ -1,0 +1,175 @@
+"""Text messages to customers: the switch, opt-out, numbers, the monthly cap, and the providers.
+The log backend is used throughout: nothing is ever sent or paid for in tests."""
+import json
+from datetime import timedelta
+
+import pytest
+
+from app import db
+from app.models import Company, Customer, Job, Subscription
+from app.models.sms import SmsMessage
+from app.services import sms
+from app.utils.time import utcnow
+
+
+def boss(auth):
+    return auth("boss@acme.test")
+
+
+def mech(auth):
+    return auth("mech@acme.test")
+
+
+@pytest.fixture
+def texting(app, data):
+    """SMS switched on, a customer with a Kenyan mobile number, and an empty outbox."""
+    db.session.get(Company, data["acme"]).sms_enabled = True
+    db.session.get(Customer, data["acme_customer"]).phone = "0712 345 678"
+    db.session.commit()
+    box = app.extensions["sms"].outbox
+    box.clear()
+    return box
+
+
+def test_numbers_are_read_the_local_way_or_with_a_country_code():
+    assert sms.phone_number("0712 345 678", "KES") == "+254712345678"
+    assert sms.phone_number("+255 754 000 111", "KES") == "+255754000111"
+    assert sms.phone_number("00256772000111", "KES") == "+256772000111"
+    assert sms.phone_number("0712 345 678", "TZS") == "+255712345678"
+    for unreadable in ("", None, "call me", "12345", "0712"):
+        assert sms.phone_number(unreadable, "KES") is None
+
+
+def test_on_my_way_texts_the_customer(client, auth, data, texting):
+    assert client.post(f"/api/jobs/{data['job']}/on-the-way", headers=mech(auth)).status_code == 200
+    assert texting[-1] == {"to": "+254712345678", "body": "Acme Service: Mech One is on the way for Fix generator."}
+    assert SmsMessage.query.one().status == "sent"
+
+
+def test_the_customers_language(client, auth, data, texting):
+    from app.models import User
+
+    User.query.filter_by(email="cust@acme.test").one().language = "sw"
+    db.session.commit()
+    client.post(f"/api/jobs/{data['job']}/on-the-way", headers=mech(auth))
+    assert texting[-1]["body"] == "Acme Service: Mech One yuko njiani kwa ajili ya Fix generator."
+
+
+def test_nothing_goes_while_switched_off(client, auth, data, texting):
+    db.session.get(Company, data["acme"]).sms_enabled = False
+    db.session.commit()
+    client.post(f"/api/jobs/{data['job']}/on-the-way", headers=mech(auth))
+    assert len(texting) == 0 and SmsMessage.query.count() == 0
+
+
+def test_opted_out_and_unreadable_numbers_are_held_back(client, auth, data, texting):
+    db.session.get(Customer, data["acme_customer"]).sms_opt_out = True
+    db.session.commit()
+    sms.text_customer(data["acme_customer"], "on_the_way", "{company}: hi")
+    db.session.get(Customer, data["acme_customer"]).sms_opt_out = False
+    db.session.get(Customer, data["acme_customer"]).phone = "ring the office"
+    sms.text_customer(data["acme_customer"], "on_the_way", "{company}: hi")
+    db.session.commit()
+    assert [(m.status, m.detail) for m in SmsMessage.query.order_by(SmsMessage.id).all()] == [
+        ("skipped", "Opted out"),
+        ("skipped", "No phone number that can be texted"),
+    ]
+    assert len(texting) == 0
+
+
+def test_the_monthly_cap(client, auth, data, texting):
+    db.session.add(Subscription(company_id=data["acme"], plan="professional", interval="month", status="active"))
+    db.session.add_all(SmsMessage(company_id=data["acme"], kind="reminder", body="x", status="sent", created_at=utcnow()) for _ in range(200))
+    # Last month's don't count.
+    db.session.add(SmsMessage(company_id=data["acme"], kind="reminder", body="x", status="sent", created_at=utcnow() - timedelta(days=40)))
+    db.session.commit()
+    message = sms.text_customer(data["acme_customer"], "on_the_way", "{company}: hi")
+    assert (message.status, message.detail) == ("skipped", "Monthly limit reached")
+    usage = client.get("/api/sms", headers=boss(auth)).get_json()["sms"]
+    assert usage["used"] == 200 and usage["limit"] == 200 and usage["backend"] == "log"
+
+
+def test_starter_has_no_text_messages(client, auth, data, texting):
+    db.session.add(Subscription(company_id=data["acme"], plan="starter", interval="month", status="active"))
+    db.session.commit()
+    assert sms.text_customer(data["acme_customer"], "on_the_way", "{company}: hi") is None
+    assert client.get("/api/sms", headers=boss(auth)).status_code == 403
+
+
+def test_managers_switch_it_on_and_customers_opt_out(client, auth, data):
+    response = client.patch("/api/sms", headers=boss(auth), json={"enabled": True})
+    assert response.status_code == 200 and response.get_json()["sms"]["enabled"] is True
+    assert client.patch("/api/sms", headers=boss(auth), json={"enabled": "yes"}).status_code == 400
+    assert client.patch("/api/sms", headers=mech(auth), json={"enabled": False}).status_code == 403
+    assert client.patch("/api/sms/opt-out", headers=auth("cust@acme.test"), json={"opt_out": True}).get_json() == {"opt_out": True}
+    assert db.session.get(Customer, data["acme_customer"]).sms_opt_out is True
+    assert client.patch(f"/api/customers/{data['acme_customer']}", headers=boss(auth), json={"sms_opt_out": False}).status_code == 200
+    assert db.session.get(Customer, data["acme_customer"]).sms_opt_out is False
+
+
+def test_service_due_texts_the_customer(client, auth, data, texting):
+    from datetime import date
+
+    from app.services import equipment
+
+    client.post(
+        f"/api/machines/{data['machine']}/plans",
+        headers=boss(auth),
+        json={"title": "Oil change", "every": 3, "unit": "months", "next_due": (date.today() + timedelta(days=2)).isoformat()},
+    )
+    equipment.send_due_reminders()
+    db.session.commit()
+    assert texting[-1]["body"].startswith("Acme Service: Oil change for your Generator is due on")
+
+
+def test_a_provider_failure_is_logged_not_raised(app, data, texting, monkeypatch):
+    def broken(to, body):
+        raise RuntimeError("Africa's Talking refused it: InsufficientBalance")
+
+    monkeypatch.setattr(app.extensions["sms"], "send", broken)
+    message = sms.text_customer(data["acme_customer"], "on_the_way", "{company}: hi")
+    assert message.status == "failed" and "InsufficientBalance" in message.detail
+
+
+def test_africas_talking_request(app, monkeypatch):
+    sent = {}
+
+    class Answer:
+        def __init__(self, body):
+            self.body = body
+
+        def read(self):
+            return self.body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(request, timeout):
+        sent.update(url=request.full_url, headers=dict(request.header_items()), data=request.data.decode())
+        return Answer(json.dumps({"SMSMessageData": {"Recipients": [{"status": "Success", "messageId": "ATX-1"}]}}).encode())
+
+    monkeypatch.setattr(sms.urllib.request, "urlopen", fake_urlopen)
+    sender = sms.AfricasTalkingSender({"SMS_USERNAME": "acme", "SMS_API_KEY": "key-123", "SMS_SENDER": "ACME"})
+    assert sender.send("+254712345678", "Hello") == "ATX-1"
+    assert sent["url"] == "https://api.africastalking.com/version1/messaging"
+    assert sent["headers"]["Apikey"] == "key-123"
+    assert "to=%2B254712345678" in sent["data"] and "from=ACME" in sent["data"]
+
+
+def test_paid_backends_need_their_keys(monkeypatch):
+    from app import create_app
+
+    monkeypatch.setenv("SMS_BACKEND", "twilio")
+    monkeypatch.delenv("TWILIO_AUTH_TOKEN", raising=False)
+    with pytest.raises(RuntimeError, match="TWILIO_ACCOUNT_SID"):
+        create_app({"SQLALCHEMY_DATABASE_URI": "sqlite://", "TESTING": True})
+
+
+def test_demo_companies_never_text(client, auth, data, texting):
+    db.session.get(Company, data["acme"]).demo_expires_at = utcnow() + timedelta(hours=1)
+    db.session.commit()
+    message = sms.text_customer(data["acme_customer"], "on_the_way", "{company}: hi")
+    assert (message.status, message.detail) == ("skipped", "Demo company") and len(texting) == 0

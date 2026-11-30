@@ -442,7 +442,7 @@ export type Subscription = {
 };
 
 /** What a plan can include beyond the basics (see backend/app/services/plans.py). */
-export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling" | "automations" | "custom_fields" | "branches";
+export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling" | "automations" | "custom_fields" | "branches" | "sms";
 
 export type Payment = {
   reference: string;
@@ -804,4 +804,13 @@ export type BranchComparison = {
   hours_clocked: number;
   rating: number | null;
   reviews: number;
+};
+
+/** Text messages this month and the latest ones (managers). */
+export type SmsUsage = {
+  enabled: boolean;
+  used: number;
+  limit: number;
+  backend: string;
+  recent: { id: number; customer: string | null; to: string | null; kind: string; body: string; status: "sent" | "skipped" | "failed"; detail: string | null; created_at: string }[];
 };
