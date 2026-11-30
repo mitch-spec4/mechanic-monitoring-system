@@ -16,6 +16,7 @@ from app.services.billing import require_active, require_feature
 from app.services.booking import tell_customer, visit_moved
 from app.services.crew import crew_by_job, crew_ids, crew_out, on_job, staff_members, technician_jobs
 from app.services.catalog import find_service, service_job_type, service_summary
+from app.services.feedback import queue_feedback
 from app.services.equipment import plan_job_moved, site_label
 from app.services.location import shift_at, stamp_job
 from app.services.notifications import notify, notify_bosses
@@ -313,6 +314,8 @@ def change_status(job, user, new_status):
         stop_timer(job)
     if new_status == "Completed":
         fill_service_record(job)
+        # "How did we do?": emailed now, or by the daily run after the company's delay.
+        queue_feedback(job)
     # A visit a customer booked: their request moves on, and they're told.
     visit_moved(job, old_status, new_status)
     # Planned maintenance: the plan's next due date moves on.

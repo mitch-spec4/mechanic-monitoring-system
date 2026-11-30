@@ -210,7 +210,10 @@ export default function BossDashboard({ u, onOpenJob, onOpenCustomer, onOpenRequ
                     <b>{mechanic.name}</b>
                     <span>{mechanic.email}</span>
                   </div>
-                  <strong>{t("{count} active", { count: upcoming.filter((job) => job.mechanic_id === mechanic.id).length })}</strong>
+                  <strong>
+                    {t("{count} active", { count: upcoming.filter((job) => job.mechanic_id === mechanic.id).length })}
+                    <TechnicianRating rating={counts?.technician_ratings?.find((row) => row.id === mechanic.id)} />
+                  </strong>
                 </button>
               ))
             )}
@@ -440,5 +443,15 @@ function JobRow({ j, mechanics, onAssign, onDelete, onCancel, onEdit, onOpen }: 
         </button>
       )}
     </div>
+  );
+}
+
+/** "★ 4.6 (12)": a technician's average rating from customers, on the team list. */
+function TechnicianRating({ rating }: { rating?: { rating: number; reviews: number } }) {
+  if (!rating) return null;
+  return (
+    <small className="teamRating" title={t("Average rating ({count})", { count: rating.reviews })}>
+      ★ {rating.rating.toFixed(1)} ({rating.reviews})
+    </small>
   );
 }

@@ -5,7 +5,7 @@ from app.models.machine import Machine
 from app.models.equipment import MaintenancePlan, Site
 from app.models.job import Job
 from app.models.service_record import ServiceRecord
-from app.models.review import Review
+from app.models.review import FeedbackRequest, Review
 from app.models.notification import Notification
 from app.models.invitation import Invitation
 from app.models.request import CustomerMessage, ServiceRequest

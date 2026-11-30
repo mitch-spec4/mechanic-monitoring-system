@@ -254,6 +254,18 @@ DK Engineering has a logo. The generator certificate shows the rule: its load an
 
 **Also:** crew time shows on the job's worksheet and counts in job costing like anyone else's. Crew time start and stop need a signal (the lead's Start and Pause still work offline). The data export has `job_crews.csv` and `equipment_notes.csv`; deleting a company deletes both. On Starter, the Crew card is hidden and the API refuses crew changes; crews already set stay as they are.
 
+## Customer feedback
+
+**The email.** When a job with equipment is completed and its customer has an email address, the customer gets "How did we do?" with a link to rate the work from 1 to 5 and add a comment. No sign-in is needed: the link is the key. It works once and for 30 days, only its hash is stored, and wrong links are limited per address (`FEEDBACK_RATE_LIMIT`, 20 an hour by default). The email is in the customer's language (their account's, else the company's).
+
+**When it's sent.** Under **Settings → Customer feedback**, a manager chooses how many days after completion (0 to 14; 1 by default). With 0 it goes as the job is completed; otherwise the daily run sends it once the days have passed. The emails can be switched off there too. Demo companies never send email.
+
+**What a rating does.** The technician and managers are notified, as with a rating left in the app. A **1 or 2** alerts every manager in the app and by email ("Low rating"), with the comment, so someone can call the customer. A **4 or 5** shows the customer the company's **public review page** (Google, Facebook…) if one is set in Settings, to leave a public review too. A customer who rates the job in the app instead isn't asked again, and the same alerts apply.
+
+**Ratings on the dashboard.** The team list shows each technician's average rating and how many reviews it's from; the side bar shows the company's average. Both are real averages of the ratings given.
+
+**Also:** the data export has `feedback_requests.csv`; deleting a company deletes them.
+
 ## Checks
 
 ```bash
@@ -309,6 +321,7 @@ All backend settings live in `backend/.env` (see `backend/.env.example`).
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Your frontend origin(s); `*` is rejected. Defaults to `APP_URL`, which is right when the web app and the API are on the same site (as in the Docker image) |
 | `JWT_ACCESS_MINUTES` | `30` | Access token lifetime |
 | `JWT_REFRESH_MINUTES` | `10080` (7 days) | Refresh token lifetime |
+| `FEEDBACK_RATE_LIMIT` | `20 per hour` | Wrong customer feedback links per IP. Stored in the database |
 | `LOGIN_RATE_LIMIT` | `10 per minute;50 per hour` | Failed sign-ins per IP and per email; invitation and reset attempts per IP. Stored in the database |
 | `TRUSTED_PROXY_COUNT` | `0` | Number of proxies/load balancers in front of the app, so rate limiting sees the real client IP |
 | `STORAGE_BACKEND` | `local` | `s3` on any host whose disk doesn't last or that runs more than one server. See [File storage](#file-storage) |

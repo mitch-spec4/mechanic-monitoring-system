@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import Login from "./pages/Login";
 import VerifyEmail from "./pages/VerifyEmail";
+import Feedback from "./pages/Feedback";
 import BossDashboard from "./pages/BossDashboard";
 import MechanicDashboard from "./pages/MechanicDashboard";
 import CustomerDashboard from "./pages/CustomerDashboard";
@@ -248,6 +249,11 @@ function Screens() {
   // The privacy policy and terms are open to everyone, signed in or not.
   if (route.path === "/privacy" || route.path === "/terms") {
     return <LegalPage key={route.path} name={route.path === "/privacy" ? "privacy" : "terms"} />;
+  }
+
+  // A customer's "How did we do?" link: no sign-in, whoever is signed in on this browser.
+  if (route.path.startsWith("/feedback/")) {
+    return <Feedback token={route.path.slice("/feedback/".length)} />;
   }
 
   // Two-step sign-in comes before anything else in the app, paying for a plan included.

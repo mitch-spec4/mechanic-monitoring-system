@@ -40,6 +40,7 @@ NOT_ID_SCOPED = {
     "/api/files/upload/<token>",  # test_media: upload tokens
     "/api/insights/export.<kind>",  # test_insights: a file format, no record
     "/api/legal/<name>",  # public pages
+    "/api/feedback/<token>",  # test_feedback: one-time rating links, no signed-in user
     "/api/billing/webhooks/<name>",  # test_billing: a provider's signed webhooks, no record
     "/static/<path:filename>",
 }

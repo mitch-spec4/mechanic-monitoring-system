@@ -126,6 +126,8 @@ def build_config():
         "SQLALCHEMY_TRACK_MODIFICATIONS": False,
         "CORS_ORIGINS": origins,
         "LOGIN_RATE_LIMIT": os.getenv("LOGIN_RATE_LIMIT", "10 per minute;50 per hour"),
+        # Wrong feedback links from one address (stops guessing the one-time links).
+        "FEEDBACK_RATE_LIMIT": os.getenv("FEEDBACK_RATE_LIMIT", "20 per hour"),
         # Account emails (verification, password reset) one address can be sent.
         "EMAIL_RATE_LIMIT": os.getenv("EMAIL_RATE_LIMIT", "1 per minute;5 per hour"),
         # "Try the demo": private demo companies one visitor (IP address) can start.
@@ -282,6 +284,7 @@ def create_app(overrides=None):
     from app.routes.customers import bp as customers
     from app.routes.demo import bp as demo
     from app.routes.equipment import bp as equipment
+    from app.routes.feedback import bp as feedback
     from app.routes.forms import bp as forms
     from app.routes.jobs import bp as jobs
     from app.routes.maintenance import bp as maintenance
@@ -327,6 +330,7 @@ def create_app(overrides=None):
     app.register_blueprint(demo, url_prefix="/api/demo")
     app.register_blueprint(maintenance, url_prefix="/api/cron")
     app.register_blueprint(legal, url_prefix="/api/legal")
+    app.register_blueprint(feedback, url_prefix="/api/feedback")
 
     @app.cli.command("purge-locations")
     def purge_locations():

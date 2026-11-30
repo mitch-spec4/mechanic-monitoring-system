@@ -246,10 +246,23 @@ export type BookingSettings = {
   notice_hours: number;
   window_days: number;
 };
-export type CompanySettings = { timezone: string; currency: string; units: string; language: string; booking: BookingSettings; base: Position | null; logo_url: string | null };
+export type CompanySettings = {
+  timezone: string;
+  currency: string;
+  units: string;
+  language: string;
+  booking: BookingSettings;
+  base: Position | null;
+  logo_url: string | null;
+  feedback: FeedbackSettings;
+};
+/** "How did we do?" emails after completed jobs, and the public review page happy customers see. */
+export type FeedbackSettings = { enabled: boolean; delay_days: number; review_link: string | null };
 export type CompanySettingsOptions = { timezones: string[]; currencies: string[]; units: string[]; languages: { code: string; name: string }[] };
 export const companySettings = () => api<{ settings: CompanySettings } & CompanySettingsOptions>("/company/settings");
-export const saveCompanySettings = (settings: Partial<Omit<CompanySettings, "booking" | "logo_url">> & { booking?: Partial<BookingSettings> }) =>
+export const saveCompanySettings = (
+  settings: Partial<Omit<CompanySettings, "booking" | "logo_url" | "feedback">> & { booking?: Partial<BookingSettings>; feedback?: Partial<FeedbackSettings> },
+) =>
   patch<{ settings: CompanySettings }>("/company/settings", settings);
 /** The company's logo, as a PNG or JPEG data URL, for certificates and reports. */
 export const uploadLogo = (image: string) => put<{ settings: CompanySettings }>("/company/logo", { image });
@@ -381,6 +394,19 @@ export const saveRecord = (jobId: number, data: Payload) => put<WithJob>(`/jobs/
 export const addNote = (jobId: number, note: string, mentions: number[] = []) => post<WithJob>(`/jobs/${jobId}/notes`, { note, mentions });
 export const setJobCrew = (jobId: number, crew: number[]) => put<{ job: Job }>(`/jobs/${jobId}/crew`, { crew });
 export const crewTime = (jobId: number, action: "start" | "stop") => post<WithJob>(`/jobs/${jobId}/crew-time/${action}`, {});
+/** The customer's "How did we do?" page (no sign-in: the link is the key). */
+export type FeedbackPage = {
+  company: string;
+  job: string;
+  completed_at: string | null;
+  technician: string | null;
+  answered: boolean;
+  rating: number | null;
+  review_link: string | null;
+};
+export const feedbackPage = (token: string) => api<{ feedback: FeedbackPage }>(`/feedback/${encodeURIComponent(token)}`, {}, false);
+export const sendFeedback = (token: string, rating: number, comment: string) =>
+  api<{ feedback: FeedbackPage }>(`/feedback/${encodeURIComponent(token)}`, { method: "POST", body: JSON.stringify({ rating, comment }) }, false);
 export const colleagues = () => api<{ colleagues: Colleague[] }>("/users/colleagues");
 export const addMachineNote = (machineId: number, note: string, mentions: number[] = []) =>
   post<{ staff_notes: StaffNote[] }>(`/machines/${machineId}/notes`, { note, mentions });
