@@ -9,6 +9,13 @@ import { Loading } from "./States";
 
 const KINDS: Record<string, string> = { reminder: mark("Visit reminder"), on_the_way: mark("On the way"), service_due: mark("Service due") };
 const STATUSES: Record<string, string> = { sent: mark("Sent"), skipped: mark("Held back"), failed: mark("Failed") };
+// Why a text was held back, as the server records it (a provider's own error is shown as it is).
+const REASONS: Record<string, string> = {
+  "Opted out": mark("Opted out"),
+  "No phone number that can be texted": mark("No phone number that can be texted"),
+  "Demo company": mark("Demo company"),
+  "Monthly limit reached": mark("Monthly limit reached"),
+};
 
 /** Managers: text messages on or off, the month's use against the plan's cap, and the last ones. */
 export function SmsSettings() {
@@ -72,7 +79,7 @@ export function SmsSettings() {
                     </td>
                     <td className={`outcome ${message.status === "sent" ? "done" : message.status}`}>
                       {t(STATUSES[message.status] ?? message.status)}
-                      {message.detail && <small> · {message.detail}</small>}
+                      {message.detail && <small> · {REASONS[message.detail] ? t(REASONS[message.detail]) : message.detail}</small>}
                     </td>
                   </tr>
                 ))}

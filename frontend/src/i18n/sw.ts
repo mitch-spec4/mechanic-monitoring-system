@@ -1856,4 +1856,7 @@ export const SW: Record<string, string> = {
   "Visit reminder": "Ukumbusho wa ziara",
   "{used} of {limit} this month": "{used} kati ya {limit} mwezi huu",
   "Not set up to send yet: messages are only written to the server log.": "Bado haijawekwa kutuma: ujumbe huandikwa kwenye kumbukumbu za seva pekee.",
+  "Opted out": "Amejiondoa",
+  "No phone number that can be texted": "Hakuna nambari ya simu inayoweza kutumiwa ujumbe",
+  "Monthly limit reached": "Kikomo cha mwezi kimefikiwa",
 };
