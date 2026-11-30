@@ -382,6 +382,15 @@ def on_the_way(jid):
     service_request = db.session.get(ServiceRequest, job.request_id) if job.request_id else None
     job.on_the_way_at = happened_at()
     record_event(job, user, "on_the_way")
+    from app.services.sms import text_customer
+
+    text_customer(
+        job.customer_id,
+        "on_the_way",
+        N_("{company}: {name} is on the way for {subject}."),
+        name=user.name,
+        subject=service_request.subject if service_request else job.title,
+    )
     if service_request:
         tell_customer(
             service_request,

@@ -31,6 +31,7 @@ import ServiceCatalog from "./ServiceCatalog";
 import { FailureCodeSettings } from "./Reliability";
 import { SkillsEditor } from "./Scheduling";
 import { CustomSettings } from "./CustomFields";
+import { SmsOptOut, SmsSettings } from "./Sms";
 import { can } from "../lib/plan";
 
 type Props = { user: User; onUserChanged: (user: User) => void };
@@ -81,6 +82,8 @@ export default function SettingsPanel({ user, onUserChanged }: Props) {
       {user.role === "boss" && <FeedbackSettingsForm />}
       {user.role === "boss" && can(user, "reliability") && <FailureCodeSettings />}
       {user.role === "boss" && can(user, "custom_fields") && <CustomSettings />}
+      {user.role === "boss" && can(user, "sms") && <SmsSettings />}
+      {user.role === "customer" && can(user, "sms") && <SmsOptOut user={user} />}
       {user.role === "boss" && <ServiceCatalog />}
       {user.role === "mechanic" && <LocationSettings />}
       {user.role === "mechanic" && can(user, "scheduling") && (

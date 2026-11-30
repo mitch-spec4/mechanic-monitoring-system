@@ -387,6 +387,31 @@ There's always at least one owner. New records take a branch by themselves: a jo
 
 **Also:** the data export has `branches.csv` and a `branch_id` column on people, customers, equipment and jobs. Deleting a company deletes its branches.
 
+## Text messages
+
+**On the Professional and Business plans.** Under **Settings → Text messages** a manager switches them on. Customers then get a text, in their language:
+- the day before a booked visit;
+- when the technician taps **On my way**;
+- when planned maintenance comes due (by date or by meter reading).
+
+Customers can opt out under their **Settings**; managers can also do it for them (`sms_opt_out` on the customer).
+
+**Numbers.** A customer's phone number is read with its country code (`+254 712…`) or the local way (`0712 345 678`), which takes the country from the company's currency (KES → +254, TZS → +255, UGX → +256…). A number that can't be read is skipped and logged.
+
+**The monthly cap.** Professional sends up to 200 texts a calendar month and Business up to 1,000, counted on the company's clock. Over the cap, texts are held back and logged. The settings page shows "N of the cap this month" and the last 50 texts with what happened to each. Demo companies never send.
+
+**Providers.** Behind one interface, chosen by `SMS_BACKEND`:
+
+| `SMS_BACKEND` | Needs | Notes |
+| --- | --- | --- |
+| `log` (default) | nothing | Written to the server log; nothing is sent or paid for. Development, tests and staging. |
+| `africastalking` | `SMS_USERNAME`, `SMS_API_KEY`, optional `SMS_SENDER` (your sender ID) | Africa's Talking, for East and West Africa. |
+| `twilio` | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `SMS_SENDER` (the from number) | Twilio. |
+
+The app refuses to start if a provider is chosen without its keys. Texts cost money with either provider: pick one that covers your countries, decide how to price SMS for your customers, and keep the plan caps in `app/services/plans.py` in line with that. Replies such as STOP aren't read by the app; opt-outs are made in the app.
+
+**Also:** the data export has `text_messages.csv`; deleting a company deletes them.
+
 ## Checks
 
 ```bash
@@ -442,6 +467,9 @@ All backend settings live in `backend/.env` (see `backend/.env.example`).
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Your frontend origin(s); `*` is rejected. Defaults to `APP_URL`, which is right when the web app and the API are on the same site (as in the Docker image) |
 | `JWT_ACCESS_MINUTES` | `30` | Access token lifetime |
 | `JWT_REFRESH_MINUTES` | `10080` (7 days) | Refresh token lifetime |
+| `SMS_BACKEND` | `log` | Text messages: `log` (nothing sent), `africastalking` or `twilio` (see Text messages) |
+| `SMS_USERNAME`, `SMS_API_KEY`, `SMS_SENDER` | | Africa's Talking account, API key and sender ID; `SMS_SENDER` is also Twilio's from number |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | | Twilio's account and token |
 | `AUTOMATION_HOURLY_LIMIT` | `200` | Workflow automation runs per company an hour; more are logged as held back |
 | `FEEDBACK_RATE_LIMIT` | `20 per hour` | Wrong customer feedback links per IP. Stored in the database |
 | `LOGIN_RATE_LIMIT` | `10 per minute;50 per hour` | Failed sign-ins per IP and per email; invitation and reset attempts per IP. Stored in the database |

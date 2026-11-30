@@ -1,6 +1,7 @@
 import { language, t } from "../i18n";
 import type {
   Colleague,
+  SmsUsage,
   BranchComparison,
   BranchSummary,
   CustomConfig,
@@ -89,6 +90,8 @@ export type User = {
   customer_id: number | null;
   /** A branch manager's branch; empty for an owner (and everyone else). */
   branch_id?: number | null;
+  /** Customers: they asked not to get text messages. */
+  sms_opt_out?: boolean;
   email_verified: boolean;
   demo_until: string | null;
   language: string;
@@ -548,6 +551,9 @@ export const deleteBranch = (id: number) => remove<{ branches: BranchSummary[] }
 export const assignToBranch = (id: number, data: { kind: "technician" | "manager" | "customer" | "equipment" | "job"; id: number; owner?: boolean }) =>
   post<{ branches: BranchSummary[] }>(`/branches/${id}/assign`, data);
 export const compareBranches = (start: string, end: string) => api<{ range: { start: string; end: string }; branches: BranchComparison[] }>(`/branches/compare?${range(start, end)}`);
+export const smsUsage = () => api<{ sms: SmsUsage }>("/sms");
+export const saveSms = (enabled: boolean) => patch<{ sms: SmsUsage }>("/sms", { enabled });
+export const smsOptOut = (optOut: boolean) => patch<{ opt_out: boolean }>("/sms/opt-out", { opt_out: optOut });
 export const createPlanJob = (planId: number) => post<{ job_id: number; machine: EquipmentDetail }>(`/plans/${planId}/job`, {});
 export const sites = (customerId?: number) => api<{ sites: Site[] }>(customerId ? `/sites?customer_id=${customerId}` : "/sites");
 export const createSite = (data: Payload) => post<{ site: Site }>("/sites", data);

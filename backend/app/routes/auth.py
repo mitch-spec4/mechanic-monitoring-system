@@ -34,6 +34,7 @@ MIN_PASSWORD_LENGTH = 8
 
 def user_payload(user):
     company = db.session.get(Company, user.company_id)
+    customer = db.session.get(Customer, user.customer_id) if user.customer_id else None
     return {
         "id": user.id,
         "name": user.name,
@@ -57,6 +58,8 @@ def user_payload(user):
         # Two-step sign-in: whether it's on, and whether this person must set it up before going on.
         # Branches: a manager's branch (empty for an owner, who sees every branch).
         "branch_id": user.branch_id,
+        # Customers: whether they've opted out of text messages.
+        "sms_opt_out": bool(customer and customer.sms_opt_out),
         "two_factor_enabled": user.totp_enabled_at is not None,
         "two_factor_setup_needed": two_factor.needs_setup(user),
         # Set while the company is waiting to be deleted: when it happens.

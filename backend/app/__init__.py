@@ -76,6 +76,14 @@ def build_config():
     email_from = os.getenv("EMAIL_FROM", "").strip()
     smtp_host = os.getenv("SMTP_HOST", "").strip()
     test_outbox = os.getenv("TEST_OUTBOX") == "1"
+    # Text messages: "log" (the default) never sends or costs anything.
+    sms_backend = os.getenv("SMS_BACKEND", "log").strip().lower()
+    sms_needs = {"africastalking": ("SMS_USERNAME", "SMS_API_KEY"), "twilio": ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "SMS_SENDER")}
+    if sms_backend not in ("log", *sms_needs):
+        raise RuntimeError(f"SMS_BACKEND must be log, africastalking or twilio, not {sms_backend!r}")
+    missing_sms = [name for name in sms_needs.get(sms_backend, ()) if not os.getenv(name, "").strip()]
+    if missing_sms:
+        raise RuntimeError(f"SMS_BACKEND={sms_backend} needs {', '.join(missing_sms)} (see SETUP.md, Text messages)")
 
     if is_production:
         problems = []
@@ -146,6 +154,12 @@ def build_config():
         "SMTP_USERNAME": os.getenv("SMTP_USERNAME", ""),
         "SMTP_PASSWORD": os.getenv("SMTP_PASSWORD", ""),
         "SMTP_SECURITY": os.getenv("SMTP_SECURITY", "starttls").strip().lower(),
+        "SMS_BACKEND": sms_backend,
+        "SMS_USERNAME": os.getenv("SMS_USERNAME", "").strip(),
+        "SMS_API_KEY": os.getenv("SMS_API_KEY", "").strip(),
+        "SMS_SENDER": os.getenv("SMS_SENDER", "").strip(),
+        "TWILIO_ACCOUNT_SID": os.getenv("TWILIO_ACCOUNT_SID", "").strip(),
+        "TWILIO_AUTH_TOKEN": os.getenv("TWILIO_AUTH_TOKEN", "").strip(),
         # Lets the browser tests read the emails the app "sent" in log mode. Refused in production.
         "TEST_OUTBOX": test_outbox,
         # Protects /api/cron/daily, the daily clean-up a scheduler calls. Unset: the URL doesn't exist.
@@ -259,6 +273,9 @@ def create_app(overrides=None):
     init_storage(app)
     init_billing(app)
     init_email(app)
+    from app.services.sms import init_sms
+
+    init_sms(app)
     CORS(app, origins=app.config["CORS_ORIGINS"], supports_credentials=True)
 
     @app.url_value_preprocessor
@@ -293,6 +310,7 @@ def create_app(overrides=None):
     from app.routes.automations import bp as automations
     from app.routes.custom import bp as custom
     from app.routes.branches import bp as branches
+    from app.routes.sms import bp as sms
     from app.routes.jobs import bp as jobs
     from app.routes.maintenance import bp as maintenance
     from app.routes.legal import bp as legal
@@ -336,6 +354,7 @@ def create_app(overrides=None):
     app.register_blueprint(automations, url_prefix="/api/automations")
     app.register_blueprint(custom, url_prefix="/api/custom")
     app.register_blueprint(branches, url_prefix="/api/branches")
+    app.register_blueprint(sms, url_prefix="/api/sms")
     app.register_blueprint(shifts, url_prefix="/api/shifts")
     app.register_blueprint(location, url_prefix="/api/location")
     app.register_blueprint(billing, url_prefix="/api")

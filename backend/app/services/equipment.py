@@ -231,5 +231,8 @@ def send_due_reminders(now=None):
             tell(boss, company, N_("Service due"), N_("{title} for {machine} is due on {date}. Its job is waiting to be assigned."), f"/equipment/{machine.id}", **values)
         for person in User.query.filter_by(company_id=plan.company_id, customer_id=machine.customer_id, role="customer", removed_at=None).all():
             tell(person, company, N_("Service due"), N_("{title} for your {machine} is due on {date}. We'll be in touch to arrange the visit."), f"/equipment/{machine.id}", **values)
+        from app.services.sms import text_customer
+
+        text_customer(machine.customer_id, "service_due", N_("{company}: {title} for your {machine} is due on {date}."), title=plan.title, machine=machine.name, date=written_date(plan.next_due))
         sent["service_due_reminders"] += 1
     return sent

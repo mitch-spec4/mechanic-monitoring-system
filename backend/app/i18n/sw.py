@@ -769,4 +769,10 @@ SW = {
     "Main branch": "Tawi kuu",
     "Your branch no longer exists. Ask an owner.": "Tawi lako halipo tena. Muulize mmiliki.",
     "Multiple branches": "Matawi mengi",
+    "No text messages": "Hakuna ujumbe mfupi",
+    "{company}: {name} is on the way for {subject}.": "{company}: {name} yuko njiani kwa ajili ya {subject}.",
+    "{company}: reminder, your {visit} for {subject} is on {time}.": "{company}: ukumbusho, {visit} yako kwa {subject} ni {time}.",
+    "{company}: {title} for your {machine} is due on {date}.": "{company}: {title} ya {machine} yako inatakiwa tarehe {date}.",
+    "{company}: {title} for your {machine} is due at {reading}.": "{company}: {title} ya {machine} yako inatakiwa kwenye {reading}.",
+    "Text message reminders": "Ukumbusho kwa ujumbe mfupi",
 }

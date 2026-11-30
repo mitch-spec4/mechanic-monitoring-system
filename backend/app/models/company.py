@@ -39,6 +39,8 @@ class Company(db.Model):
     feedback_enabled = db.Column(db.Boolean, nullable=False, default=True, server_default="1")
     feedback_delay_days = db.Column(db.Integer, nullable=False, default=1, server_default="1")
     review_link = db.Column(db.String(500))
+    # Text messages to customers (booking reminders, "on the way", service due), when switched on.
+    sms_enabled = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
     # The company's logo (PNG or JPEG), shown on certificates and service reports.
     logo_key = db.Column(db.String(255))
     logo_content_type = db.Column(db.String(40))
