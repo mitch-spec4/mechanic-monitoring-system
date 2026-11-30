@@ -161,6 +161,19 @@ To change or add wording, wrap the English in `t("...")` (or `mark("...")` for l
 
 In the demo data, routes start from DK Engineering's workshop in Industrial Area, every site has a pin, Mitch has the generator job under way and the compressor job due today, and the technicians' pay rates are KSh 600, 650 and 550 an hour. The conveyor inspection was charged KSh 12,000 and the mixer inspection KSh 6,500; the generator's thermostat has no cost yet.
 
+## Maps
+
+The maps (the team map, the pin pickers, the route plan) draw their pictures from a **tile server** that the visitor's browser asks directly. The default is OpenStreetMap's own server. That is fine for development and demos, but its usage policy rules out a busy production site, so **before the live site, choose a tile provider whose terms cover your use** (some are free up to a quota, some are paid) and set, as build settings:
+
+| Setting | What |
+| --- | --- |
+| `VITE_MAP_TILE_URL` | The provider's tile address, like `https://<provider>/{z}/{x}/{y}.png?key=<key>` |
+| `VITE_MAP_ATTRIBUTION` | The credit the provider asks for (HTML allowed), shown on the map |
+
+Empty means OpenStreetMap's own server. These are **build** settings (the Docker image and `npm run build` read them), so after changing them, redeploy. On Render they are the app's environment variables of the same names. They end up in the page for anyone to read, so use a key the provider lets you restrict to your own address. The page's content policy lets maps load from any `https` address.
+
+Drive times are a separate service (OpenRouteService, above) with its own budgets: `ROUTING_COMPANY_LIMIT` and `ROUTING_SITE_LIMIT` (see Environment variables). At most 25 stops are sent in one call; a longer day, or a spent budget, gets straight-line estimates.
+
 ## Services you offer
 
 **The catalog (managers).** Under **Settings → Services you offer**, a company lists the work it does most, for example "Generator 500-hour service". Each service has:
@@ -533,6 +546,8 @@ All backend settings live in `backend/.env` (see `backend/.env.example`).
 | `ROUTING_API_KEY` | | Optional. An OpenRouteService key for real drive times in route plans; without it, straight-line estimates. See [Routes and job costing](#routes-and-job-costing) |
 | `ROUTING_PROVIDER` | `openrouteservice` | The routing service (the only one for now) |
 | `ROUTE_AVERAGE_KMH` | `25` | The speed straight-line estimates assume |
+| `ROUTING_COMPANY_LIMIT` | `20 per minute;300 per day` | Calls to the routing service one company may cause; past it, its plans use straight-line estimates |
+| `ROUTING_SITE_LIMIT` | `35 per minute;450 per day` | Calls to the routing service the whole site may make (below the free key's 500 route matrices a day); set it to your plan |
 | `SENTRY_DSN` | | Optional. Sends unexpected errors to Sentry. See [Errors, logs and the health check](#errors-logs-and-the-health-check) |
 | `FRONTEND_DIST` | | Set in the Docker image (`/app/web`): the built web app, served by the backend on the same site |
 | `MIGRATE_ON_START` | `1` in the Docker image | `1` runs the migrations as the container starts; `0` when the host runs them before each deploy (Render) |

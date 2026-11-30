@@ -29,6 +29,8 @@ db = SQLAlchemy(metadata=MetaData(naming_convention=NAMING_CONVENTION))
 jwt = JWTManager()
 migrate = Migrate()
 
+from app.utils.security_headers import PERMISSIONS_POLICY, content_security_policy  # noqa: E402  (needs nothing from this module)
+
 DEV_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 PLACEHOLDER_SECRETS = {"change-me", "change-this-too", "replace-with-a-long-random-value"}
 
@@ -189,6 +191,10 @@ def build_config():
         "MAX_VIDEO_SECONDS": int(os.getenv("MAX_VIDEO_SECONDS", "60")),
         # Planning technicians' routes (app/services/routing.py): drive times from OpenRouteService
         # with a key, else straight lines driven at this average speed.
+        # Calls to the routing service (it has a quota, and may bill): each company, and the site as a whole,
+        # get a budget; past it, plans use straight-line estimates instead. Size the site's to your plan.
+        "ROUTING_COMPANY_LIMIT": os.getenv("ROUTING_COMPANY_LIMIT", "20 per minute;300 per day"),
+        "ROUTING_SITE_LIMIT": os.getenv("ROUTING_SITE_LIMIT", "35 per minute;450 per day"),
         "ROUTING_PROVIDER": os.getenv("ROUTING_PROVIDER", "openrouteservice").strip().lower(),
         "ROUTING_API_KEY": os.getenv("ROUTING_API_KEY", "").strip(),
         "ROUTE_AVERAGE_KMH": float(os.getenv("ROUTE_AVERAGE_KMH", "25")),
@@ -532,6 +538,10 @@ def create_app(overrides=None):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", PERMISSIONS_POLICY)
+        # The content policy is for pages. (A PDF carrying one can't be shown by some browsers' viewers.)
+        if response.mimetype == "text/html":
+            response.headers.setdefault("Content-Security-Policy", content_security_policy(app.config))
         if app.config["IS_PRODUCTION"]:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
         return response

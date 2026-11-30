@@ -44,7 +44,7 @@
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
 }
 .jobHero h1 {
   margin: 0;
@@ -94,7 +94,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #8592a6;
+  color: #66758c;
 }
 .jobMeta dd,
 .recordView dd {
@@ -211,7 +211,7 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
   background: var(--accent-soft);
 }
 .jobEmpty {
@@ -250,7 +250,7 @@
   margin-inline-start: auto;
   font-style: normal;
   font-weight: 800;
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
 }
 .entrySite {
   display: flex;
@@ -412,7 +412,7 @@
 .partQty {
   min-width: 42px;
   font-weight: 800;
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
 }
 .partName {
   flex: 1;
@@ -469,7 +469,7 @@
 .costingTable thead th {
   font-size: 11px;
   font-weight: 700;
-  color: #68768a;
+  color: #647184;
 }
 .costingTable tbody th {
   font-weight: 600;
@@ -617,7 +617,7 @@
   font-size: 13px;
 }
 .timeline small {
-  color: #8592a6;
+  color: #66758c;
   font-size: 11px;
 }
 .timeline blockquote {
@@ -681,7 +681,7 @@
   font-size: 13px;
 }
 .stampList span {
-  color: #68768a;
+  color: #647184;
 }
 .stampList a {
   display: inline-flex;

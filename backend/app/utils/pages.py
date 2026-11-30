@@ -13,6 +13,9 @@ from app.utils.validation import integer
 PER_PAGE = 25
 MAX_PER_PAGE = 100
 MAX_SEARCH = 100
+# What a list returns when no ?page= is asked for: a company with more than this gets the first ones, and
+# asks for the rest by page. (Without a cap, one request could ask for every row a company has.)
+MAX_UNPAGED = 1000
 
 
 def matches(columns):
@@ -55,7 +58,7 @@ def listing(query, key, serialize, prepare=None):
         return [serialize(row, prepared) for row in rows]
 
     if "page" not in request.args:
-        return jsonify(**{key: rows_out(query.all())})
+        return jsonify(**{key: rows_out(query.limit(MAX_UNPAGED).all())})
     page = integer(request.args, "page", "Page", minimum=1) or 1
     per_page = integer(request.args, "per_page", "Per page", minimum=1, maximum=MAX_PER_PAGE) or PER_PAGE
     total = query.order_by(None).count()

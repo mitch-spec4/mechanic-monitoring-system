@@ -17,7 +17,8 @@ export function go(target: string) {
 /** A checkout: the test provider's page in this app ("#/checkout/..."), or a real provider's site. */
 export function openCheckout(url: string) {
   if (url.startsWith("#")) go(url);
-  else window.location.assign(url);
+  // Only a secure address is followed (never javascript: or data:, whatever the answer said).
+  else if (/^https:\/\//i.test(url)) window.location.assign(url);
 }
 
 export function useRoute() {

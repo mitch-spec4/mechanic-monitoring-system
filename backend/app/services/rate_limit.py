@@ -46,6 +46,15 @@ def check(*keys, setting="LOGIN_RATE_LIMIT"):
                 raise ValidationError(_("Too many attempts. Please wait a few minutes and try again."), 429)
 
 
+def allowed(*keys, setting):
+    """Whether no key has used up a limit in the setting (check(), as a yes or no instead of a 429)."""
+    try:
+        check(*keys, setting=setting)
+    except ValidationError:
+        return False
+    return True
+
+
 def record(*keys):
     """Store an attempt for each key and prune old rows. Commits immediately so the attempt
     counts even if the request later fails."""

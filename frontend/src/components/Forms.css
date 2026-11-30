@@ -47,14 +47,14 @@
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
   font-size: 11px;
   font-weight: 700;
 }
 .formTag.required {
   border-color: color-mix(in srgb, var(--st-pending) 35%, transparent);
   background: color-mix(in srgb, var(--st-pending) 10%, var(--surface));
-  color: var(--st-pending);
+  color: color-mix(in srgb, var(--st-pending) 60%, var(--ink));
 }
 .formRowActions {
   display: flex;
@@ -113,7 +113,7 @@
 .formChoices label.chosen {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
 }
 .formChoices input {
   flex: none;

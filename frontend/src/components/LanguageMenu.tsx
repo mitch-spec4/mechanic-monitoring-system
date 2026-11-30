@@ -54,7 +54,7 @@ export default function LanguageMenu({ user, onUserChanged }: Props) {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label={t("Language: {name}", { name: LANGUAGES[current].name })}
+        aria-label={`${current.toUpperCase()}, ${t("Language: {name}", { name: LANGUAGES[current].name })}`}
         disabled={busy}
       >
         <Languages size={17} aria-hidden="true" />

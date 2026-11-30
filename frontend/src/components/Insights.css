@@ -127,7 +127,7 @@
 }
 .insightsTile small {
   font-size: 12px;
-  color: #68768a;
+  color: #647184;
 }
 
 .insightsGrid {
@@ -160,7 +160,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #68768a;
+  color: #647184;
 }
 
 /* Completed jobs: a column a day (or week), capped at 24px wide, 2px apart, round at the top. */
@@ -176,7 +176,7 @@
   justify-content: space-between;
   padding-top: 18px;
   font-size: 11px;
-  color: #68768a;
+  color: #647184;
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -261,13 +261,13 @@
   justify-content: space-between;
   padding-inline-start: 24px;
   font-size: 11px;
-  color: #68768a;
+  color: #647184;
 }
 .chartTable summary {
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
 }
 .chartTable table {
   margin-top: 8px;
@@ -358,7 +358,7 @@
 .chartTable th {
   padding: 6px 8px;
   border-bottom: 1px solid #e1e8f0;
-  color: #68768a;
+  color: #647184;
   font-weight: 700;
   text-align: start;
   white-space: nowrap;
@@ -370,7 +370,7 @@
   font-variant-numeric: tabular-nums;
 }
 .insightsTable small {
-  color: #68768a;
+  color: #647184;
 }
 
 @media (min-width: 900px) {

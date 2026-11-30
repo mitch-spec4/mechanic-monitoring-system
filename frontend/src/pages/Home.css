@@ -59,10 +59,10 @@ body:has(.site) {
   transform: translateY(-2px);
 }
 .site .btn.primary {
-  background: var(--blue);
+  background: #2563eb;
 }
 .site .btn.primary:hover:not(:disabled) {
-  background: #4b8ef8;
+  background: #1d4ed8;
   box-shadow: 0 12px 26px -14px var(--blue);
 }
 .site .btn.outline {
@@ -222,7 +222,7 @@ body:has(.site) {
   height: 40px;
   padding: 13px 16px;
   border-bottom: 1px solid #192f46;
-  color: #627b94;
+  color: #6c859e;
   font-size: 12px;
   line-height: 1.2;
 }
@@ -568,7 +568,7 @@ body:has(.site) {
   inset-inline-start: 18px;
   padding: 4px 10px;
   border-radius: 99px;
-  background: var(--blue);
+  background: #2563eb;
   font-size: 10px;
   font-weight: 850;
   line-height: 1.4;

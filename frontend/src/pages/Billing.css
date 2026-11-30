@@ -145,7 +145,7 @@
 .intervalSwitch em {
   font-style: normal;
   font-size: 11px;
-  color: #168b4b;
+  color: #137841;
   margin-inline-start: 4px;
 }
 .planGrid {
@@ -229,7 +229,7 @@
 }
 .planCard li svg {
   margin-top: 2px;
-  color: #168b4b;
+  color: #137841;
 }
 .appShell .planCard .primary,
 .appShell .planCard .secondary {
@@ -297,7 +297,7 @@
   text-align: start;
   font-size: 12px;
   font-weight: 700;
-  color: #64748b;
+  color: #5b697e;
   padding-block: 0 8px;
   padding-inline: 0 10px;
   border-bottom: 1px solid #e3e9f1;

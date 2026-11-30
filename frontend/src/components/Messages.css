@@ -57,7 +57,7 @@
 }
 .inboxText small {
   overflow: hidden;
-  color: #68768a;
+  color: #647184;
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -73,7 +73,7 @@
   gap: 4px;
 }
 .inboxMeta small {
-  color: #8592a6;
+  color: #66758c;
   font-size: 11px;
 }
 .inboxMeta b {

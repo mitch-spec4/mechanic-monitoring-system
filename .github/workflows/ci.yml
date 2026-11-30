@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# The token these jobs run with can only read the repository (nothing here writes to it).
+permissions:
+  contents: read
+
 # A newer push to a pull request replaces its older checks that are still running. Re-running an
 # older run gets a group of its own, so it never cancels the checks of a newer push.
 concurrency:
@@ -120,6 +124,9 @@ jobs:
           curl -fsS localhost:8000/ | grep -q '<div id="root">'
           curl -fsS localhost:8000/api/plans | grep -q '"currency":"KES"'
           curl -fsSI localhost:8000/sw.js | grep -qi 'cache-control: no-cache'
+          curl -fsSI localhost:8000/ | grep -qi '^content-security-policy:.*frame-ancestors .none.'
+          curl -fsSI localhost:8000/ | grep -qi '^permissions-policy:.*microphone=()'
+          curl -fsSI localhost:8000/api/health | grep -qi '^x-content-type-options: nosniff'
       - name: The app's log
         if: always()
         run: docker logs app || true

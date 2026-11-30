@@ -8,6 +8,10 @@ on:
     - cron: "0 3 * * 0" # Sundays, 06:00 in Nairobi
   workflow_dispatch:
 
+# The token these jobs run with can only read the repository (nothing here writes to it).
+permissions:
+  contents: read
+
 jobs:
   restore:
     runs-on: ubuntu-24.04

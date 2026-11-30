@@ -47,7 +47,7 @@
   font-size: 15px;
 }
 .machineCardHead small {
-  color: #68768a;
+  color: #647184;
   font-size: 12px;
 }
 .machineStatus {
@@ -147,7 +147,7 @@
   gap: 2px;
 }
 .historyList span {
-  color: #68768a;
+  color: #647184;
 }
 .historyDate {
   font-weight: 700;
@@ -200,7 +200,7 @@
 }
 .machineGroupHead span {
   font-size: 12px;
-  color: #68768a;
+  color: #647184;
 }
 
 @media (max-width: 560px) {
@@ -234,7 +234,7 @@
   min-width: 0;
 }
 .siteList .siteAddress {
-  color: #68768a;
+  color: #647184;
 }
 .appShell .siteList .listAction {
   width: auto;
