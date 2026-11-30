@@ -60,6 +60,8 @@ import { CrewEditor, MentionNoteForm, crewNames } from "../components/Crew";
 import { JobMeters } from "../components/Meters";
 import { JobFailureCard } from "../components/Reliability";
 import { SuggestionsCard } from "../components/Scheduling";
+import { CustomFieldsCard, CustomStatusPicker } from "../components/CustomFields";
+import { saveCustom, updateJob } from "../services/api";
 import { crewTime } from "../services/api";
 import { can } from "../lib/plan";
 
@@ -300,6 +302,7 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
             {[job.job_type || t("General job"), t("{priority} priority", { priority: t(job.priority) })].join(" · ")}
           </span>
           <span className={`jobStatusPill ${job.status.replace(/ /g, "").toLowerCase()}`}>{t(job.status)}</span>
+          {job.custom_status && <span className="customStatusTag">{job.custom_status.name}</span>}
           {job.pending_status && <Waiting />}
         </div>
         <h1>{job.title}</h1>
@@ -428,6 +431,9 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
               </>
             )}
           </div>
+        )}
+        {(user.role === "boss" || job.is_lead) && can(user, "custom_fields") && (
+          <CustomStatusPicker job={job} onPick={(id) => run(() => updateJob(job.id, { custom_status_id: id }))} />
         )}
         {job.report_url && <ReportActions job={job} url={job.report_url} onError={setError} />}
       </section>
@@ -635,6 +641,10 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
             />
             <p className="muted small">{t("Notes are for your team only; customers never see them.")}</p>
           </Card>
+        )}
+
+        {(job.custom_fields?.length ?? 0) > 0 && (
+          <CustomFieldsCard fields={job.custom_fields ?? []} editable={user.role === "boss"} onSave={(custom) => saveCustom(`/jobs/${job.id}`, custom).then(load)} />
         )}
 
         {!isCustomer && job.failure && (canEdit || user.role === "boss") && (

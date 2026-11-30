@@ -25,6 +25,8 @@ from app.models import (
     ChecklistTemplateItem,
     Company,
     Customer,
+    CustomField,
+    CustomStatus,
     CustomerMessage,
     FormSubmission,
     FormTemplate,
@@ -86,6 +88,8 @@ def _tables(company_id):
         "downtime": (Downtime, Downtime.query.filter_by(company_id=company_id)),
         "failure_codes": (FailureCode, FailureCode.query.filter_by(company_id=company_id)),
         "jobs": (Job, Job.query.filter_by(company_id=company_id)),
+        "custom_fields": (CustomField, CustomField.query.filter_by(company_id=company_id)),
+        "custom_statuses": (CustomStatus, CustomStatus.query.filter_by(company_id=company_id)),
         "job_history": (JobEvent, JobEvent.query.filter(JobEvent.job_id.in_(jobs))),
         "job_crews": (JobCrewMember, JobCrewMember.query.filter(JobCrewMember.job_id.in_(jobs))),
         "equipment_notes": (EquipmentNote, EquipmentNote.query.filter_by(company_id=company_id)),
@@ -121,6 +125,9 @@ def _plain(value):
     # Quantities like 1.50: written exactly as stored, not rounded through a float.
     if isinstance(value, Decimal):
         return str(value)
+    # Custom fields' values ({field id: value}): written as JSON.
+    if isinstance(value, dict):
+        return json.dumps(value, ensure_ascii=False)
     return value
 
 

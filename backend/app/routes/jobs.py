@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 
 from app import db
 from app.models.constants import ACTIVE_JOB_STATUSES, DEFAULT_PRIORITY, PRIORITIES
@@ -39,7 +39,7 @@ from app.utils.auth import current_user, roles
 from app.utils.pages import listing, matches, only, wanted
 from app.utils.validation import ValidationError, choice, integer, iso_date, json_body, text
 from app.i18n import N_, _, local_time
-from app.services import audit, automations
+from app.services import audit, automations, custom_fields
 
 bp = Blueprint("jobs", __name__)
 
@@ -97,6 +97,9 @@ def out(job, crews=None):
         # The service it was made from (with the skills the work needs), and how long it should take.
         "service": service_summary(job),
         "estimated_minutes": job.estimated_minutes,
+        # Custom fields' values ({field id: value}) and the company's own status name, if set.
+        "custom": job.custom or {},
+        "custom_status": custom_fields.status_out(job),
     }
 
 
@@ -135,6 +138,9 @@ def list_jobs():
         customers = db.select(Customer.id).where(Customer.company_id == user.company_id, matches([Customer.name]))
         machines = db.select(Machine.id).where(Machine.company_id == user.company_id, matches([Machine.name, Machine.serial_no]))
         query = query.filter(db.or_(match, Job.customer_id.in_(customers), Job.machine_id.in_(machines)))
+    if user.role == "boss":
+        # ?field_<id>=value: jobs whose custom field has that value.
+        query = custom_fields.filter_query(query, Job, "job", user.company_id, request.args)
     return listing(query.order_by(Job.id.desc()), "jobs", out, prepare=lambda rows: crew_by_job(job.id for job in rows))
 
 
@@ -183,6 +189,7 @@ def create_job():
         status="Assigned" if mechanic_id else "Pending",
         service_id=service.id if service else None,
         estimated_minutes=estimated_minutes,
+        custom=custom_fields.read_custom(data, user.company_id, "job", {}),
     )
     db.session.add(job)
     db.session.flush()
@@ -218,9 +225,9 @@ def update_job(jid):
             if left:
                 raise reassigned_problem(job, left)
             return jsonify(error=_("Forbidden")), 403
-        if set(data) - ({"status"} | LOCATION_FIELDS | SIGNATURE_FIELDS) or "status" not in data:
+        if set(data) - ({"status", "custom_status_id"} | LOCATION_FIELDS | SIGNATURE_FIELDS) or not ({"status", "custom_status_id"} & set(data)):
             return jsonify(error=_("Technicians can only update job status")), 403
-        if data["status"] != job.status:
+        if "status" in data and data["status"] != job.status:
             check_mechanic_order(job)
 
     if user.role == "boss":
@@ -231,6 +238,9 @@ def update_job(jid):
             refresh_checklist(job)
         if "mechanic_id" in data:
             assign_mechanic(job, integer(data, "mechanic_id", "Technician"), user)
+        if "custom" in data:
+            job.custom = custom_fields.read_custom(data, job.company_id, "job", job.custom)
+            record_event(job, user, "updated", note="Changed custom fields")
 
     if "status" in data:
         new_status = data["status"]
@@ -264,6 +274,16 @@ def update_job(jid):
                 apply_signature(job, user, sign_off)
             if new_status in STAMPED:
                 stamp_job(user, job, STAMPED[new_status], data)
+
+    if "custom_status_id" in data:
+        from app.services.billing import require_feature
+
+        require_feature(job.company_id, "custom_fields")
+        before = job.custom_status_id
+        custom_fields.set_custom_status(job, integer(data, "custom_status_id", "Status"))
+        if job.custom_status_id != before:
+            shown = custom_fields.status_out(job)
+            record_event(job, user, "custom_status", note=shown["name"] if shown else None)
 
     if old_status != job.status and user.role == "mechanic":
         notify_bosses(job.company_id, N_("Job status updated"), N_("{title} is now {status}."), "status", ("status",), title=job.title, status=job.status)
@@ -322,6 +342,8 @@ def change_status(job, user, new_status):
     """Move a job to a new status, keeping the worksheet timer and history in step."""
     old_status = job.status
     job.status = new_status
+    # A custom status names a stage of one core status: it goes when the core status changes.
+    job.custom_status_id = None
     record_event(job, user, "status", from_status=old_status, to_status=new_status)
     if new_status == "In Progress":
         copy_checklist(job)

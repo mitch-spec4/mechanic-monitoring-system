@@ -70,6 +70,7 @@ import TeamMap from "../components/TeamMap";
 import RoutePlanner from "../components/RoutePlanner";
 import Schedule from "../components/Scheduling";
 import Automations from "../components/Automations";
+import { CustomFieldFilters } from "../components/CustomFields";
 import PlanLocked from "../components/PlanLocked";
 import { can } from "../lib/plan";
 import Insights from "../components/Insights";
@@ -109,7 +110,7 @@ type Resource = {
   /** The page's list, loaded whole when it opens (and shown a page at a time). */
   list?: () => Promise<ListItem[]>;
   /** Or, for lists that grow without end, one page at a time from the server, searched there. */
-  page?: (page: number, q: string) => Promise<Found>;
+  page?: (page: number, q: string, filters: Record<string, string>) => Promise<Found>;
   /** What "Add" says on pages where managers can add to the list. */
   addLabel?: string;
 };
@@ -126,7 +127,7 @@ const resources: Record<string, Resource> = {
     label: mark("Jobs / requests"),
     description: mark("Every job across your team."),
     icon: ClipboardList,
-    page: (page, q) => jobsPage(page, q).then((data) => ({ items: data.jobs, total: data.total, pages: data.pages })),
+    page: (page, q, filters) => jobsPage(page, q, filters).then((data) => ({ items: data.jobs, total: data.total, pages: data.pages })),
   },
   "My Jobs": {
     label: mark("Jobs"),
@@ -235,6 +236,9 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
   const [found, setFound] = useState({ total: 0, pages: 1 });
   // The search, a moment after typing stops (server-paged lists search on the server).
   const [search, setSearch] = useState("");
+  // The Jobs list's custom field filters (?field_<id>=value).
+  const [filters, setFilters] = useState<Record<string, string>>({});
+  const filterKey = JSON.stringify(filters);
   const asked = useRef(0);
   // The Equipment page groups equipment under its customer.
   const [customerList, setCustomerList] = useState<CustomerSummary[]>([]);
@@ -248,6 +252,7 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
     setAdding(false);
     setQuery("");
     setSearch("");
+    setFilters({});
     setPageNumber(1);
     const failed = (problem: unknown) => setError(errorMessage(problem));
     resource.list?.().then(setItems).catch(failed);
@@ -268,20 +273,20 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
     const timer = window.setTimeout(() => setSearch(query), 300);
     return () => window.clearTimeout(timer);
   }, [query]);
-  useEffect(() => setPageNumber(1), [search]);
+  useEffect(() => setPageNumber(1), [search, filterKey]);
   useEffect(() => {
     if (!resource.page) return;
     // Only the newest answer counts: pages can come back out of order.
     const ask = ++asked.current;
     resource
-      .page(pageNumber, search)
+      .page(pageNumber, search, filters)
       .then((result) => {
         if (ask !== asked.current) return;
         setItems(result.items);
         setFound({ total: result.total, pages: result.pages });
       })
       .catch((problem) => ask === asked.current && setError(errorMessage(problem)));
-  }, [title, reloadKey, pageNumber, search]);
+  }, [title, reloadKey, pageNumber, search, filterKey]);
 
   const serverPaged = Boolean(resource.page);
   const filtered = serverPaged ? items : items.filter((item) => JSON.stringify(item).toLowerCase().includes(query.toLowerCase()));
@@ -523,6 +528,7 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
             )}
           </div>
         </div>
+        {title === "Jobs / Requests" && isBoss && can(user, "custom_fields") && <CustomFieldFilters entity="job" value={filters} onChange={setFilters} />}
         {body()}
       </section>
       )}

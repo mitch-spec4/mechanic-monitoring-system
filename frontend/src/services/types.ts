@@ -18,6 +18,8 @@ export type Job = {
   mechanic_id: number | null;
   /** Technicians working with the lead (mechanic_id) on a crew job. */
   crew?: Person[];
+  custom?: Record<string, string | number>;
+  custom_status?: CustomStatusRef | null;
   /** A visit a customer booked: when, and since when the technician is on the way. */
   request_id?: number | null;
   visit?: Visit | null;
@@ -144,6 +146,7 @@ export type EquipmentDetail = Machine & {
   can_record_readings: boolean;
   /** When it went down and came back up (staff, plans with reliability reports). */
   downtime?: DowntimePeriod[];
+  custom_fields?: CustomFieldValue[];
   /** Notes only staff see (missing for customers). */
   staff_notes?: StaffNote[];
   /** Forms completed on its jobs (customers: the certificates). */
@@ -182,6 +185,8 @@ export type ServiceRecord = {
 };
 
 export type CustomerDetail = Customer & {
+  /** Custom fields (plans with custom fields). */
+  custom_fields?: CustomFieldValue[];
   sites: Site[];
   machines: EquipmentSummary[];
   needs_work_count: number;
@@ -374,6 +379,9 @@ export type JobDetail = {
   mechanic: { id: number; name: string | null } | null;
   /** Technicians working with the lead (mechanic) on a crew job. */
   crew: Person[];
+  /** Custom fields (customers: the ones shown to them) and the company's own name for its stage. */
+  custom_fields?: CustomFieldValue[];
+  custom_status?: CustomStatusRef | null;
   parts: Part[];
   checklist: ChecklistItem[];
   work_done: string[];
@@ -433,7 +441,7 @@ export type Subscription = {
 };
 
 /** What a plan can include beyond the basics (see backend/app/services/plans.py). */
-export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling" | "automations";
+export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling" | "automations" | "custom_fields";
 
 export type Payment = {
   reference: string;
@@ -764,3 +772,12 @@ export type AutomationOptions = {
   statuses: string[];
   priorities: string[];
 };
+
+export type CustomEntity = "job" | "equipment" | "customer";
+export type CustomKind = "text" | "number" | "date" | "choice";
+/** A custom field with its value on one record. */
+export type CustomFieldValue = { id: number; label: string; kind: CustomKind; options: string[]; value: string | number | null };
+export type CustomFieldDef = { id: number; entity: CustomEntity; label: string; kind: CustomKind; options: string[]; customer_visible: boolean; active: boolean; position: number };
+export type CustomStatusDef = { id: number; name: string; core_status: string; active: boolean; position: number };
+export type CustomStatusRef = { id: number; name: string; core_status: string };
+export type CustomConfig = { fields: CustomFieldDef[]; statuses: CustomStatusDef[]; core_statuses: string[] };
