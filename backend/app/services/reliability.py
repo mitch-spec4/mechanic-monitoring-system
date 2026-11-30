@@ -19,6 +19,8 @@ from collections import Counter
 from datetime import datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from sqlalchemy.exc import IntegrityError
+
 from app import db
 from app.models.company import Company
 from app.models.customer import Customer
@@ -68,11 +70,16 @@ def ensure_codes(company_id):
     if FailureCode.query.filter_by(company_id=company_id).first():
         return
     company = db.session.get(Company, company_id)
-    with speaking(company.language if company else None):
-        for kind, labels in STARTER_CODES.items():
-            for position, label in enumerate(labels):
-                db.session.add(FailureCode(company_id=company_id, kind=kind, label=_(label), position=position))
-    db.session.flush()
+    # Two requests at the same moment can both try: the unique (company, kind, label) keeps one
+    # list, and the other request carries on with it.
+    try:
+        with db.session.begin_nested(), speaking(company.language if company else None):
+            for kind, labels in STARTER_CODES.items():
+                for position, label in enumerate(labels):
+                    db.session.add(FailureCode(company_id=company_id, kind=kind, label=_(label), position=position))
+            db.session.flush()
+    except IntegrityError:
+        pass
 
 
 def code_out(code):
