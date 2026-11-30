@@ -1,6 +1,7 @@
 from flask import Blueprint, jsonify
 
 from app import db
+from app.models.crew import EquipmentNote
 from app.models.constants import MACHINE_STATUSES
 from app.models.customer import Customer
 from app.models.equipment import MaintenancePlan, Site
@@ -132,12 +133,14 @@ def delete(mid):
     if has_history:
         return jsonify(error=_("This equipment has service history and cannot be deleted. Mark it as Retired instead.")), 409
     audit.record("machine_deleted", user=current_user(), detail=machine.name)
-    # Its documents and maintenance plans go with it (they aren't service history).
+    # Its documents, maintenance plans and team notes go with it (they aren't service history).
     documents = JobFile.query.filter_by(machine_id=machine.id).all()
     keys = [document.storage_key for document in documents]
     for document in documents:
         db.session.delete(document)
     MaintenancePlan.query.filter_by(machine_id=machine.id).delete()
+    # Team notes are about the equipment, not service history: they go with it.
+    EquipmentNote.query.filter_by(machine_id=machine.id).delete()
     db.session.delete(machine)
     db.session.commit()
     for key in keys:
