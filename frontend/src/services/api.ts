@@ -1,6 +1,8 @@
 import { language, t } from "../i18n";
 import type {
   Colleague,
+  Suggestions,
+  TechnicianSkill,
   DowntimePeriod,
   FailureCodes,
   FailureKind,
@@ -359,8 +361,16 @@ export async function downloadInsights(kind: "xlsx" | "pdf", start: string, end:
 }
 export const company = () => api<{ company: Company }>("/company");
 
-export const createJob = (data: Payload) => post<{ job: Job }>("/jobs", data);
-export const updateJob = (id: number, data: Payload) => patch<{ job: Job }>(`/jobs/${id}`, data);
+export const createJob = (data: Payload) => post<{ job: Job; warning?: string }>("/jobs", data);
+/** `warning`: the technician just assigned lacks a skill the job needs (it's assigned anyway). */
+export const updateJob = (id: number, data: Payload) => patch<{ job: Job; warning?: string }>(`/jobs/${id}`, data);
+export const technicianSkills = (userId: number) => api<{ skills: TechnicianSkill[] }>(`/users/${userId}/skills`);
+export const addTechnicianSkill = (userId: number, data: { name: string; reference?: string; expires_on?: string }) =>
+  post<{ skills: TechnicianSkill[] }>(`/users/${userId}/skills`, data);
+export const updateTechnicianSkill = (id: number, data: { name?: string; reference?: string | null; expires_on?: string | null }) =>
+  patch<{ skills: TechnicianSkill[] }>(`/skills/${id}`, data);
+export const deleteTechnicianSkill = (id: number) => remove<{ skills: TechnicianSkill[] }>(`/skills/${id}`);
+export const jobSuggestions = (jobId: number) => api<{ suggestions: Suggestions }>(`/jobs/${jobId}/suggestions`);
 export const deleteJob = (id: number) => remove(`/jobs/${id}`);
 // Someone with work in the history isn't deleted: their access ends and the history keeps them (kept).
 export const removePerson = (id: number) => remove<{ ok: boolean; kept: boolean }>(`/users/${id}`);
@@ -418,7 +428,7 @@ export const addMachineNote = (machineId: number, note: string, mentions: number
   post<{ staff_notes: StaffNote[] }>(`/machines/${machineId}/notes`, { note, mentions });
 
 // Checklist templates (managers)
-export type ChecklistDraft = { job_type: string; items: { label: string; required: boolean }[] };
+export type ChecklistDraft = { job_type: string; items: { label: string; required: boolean }[]; skills?: string[] };
 export const checklists = () => api<{ checklists: Checklist[] }>("/checklists");
 export const createChecklist = (data: ChecklistDraft) => post<{ checklist: Checklist }>("/checklists", data);
 export const updateChecklist = (id: number, data: Partial<ChecklistDraft>) => patch<{ checklist: Checklist }>(`/checklists/${id}`, data);

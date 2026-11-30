@@ -193,7 +193,7 @@ def create_job():
         copy_checklist(job)
         notify(job.mechanic_id, N_("New job assigned"), N_("{title} was assigned to you."), "job", title=job.title)
     db.session.commit()
-    return jsonify(job=out(job)), 201
+    return jsonify(job=out(job), **assignment_warnings(job)), 201
 
 
 @bp.patch("/<int:jid>")
@@ -265,7 +265,18 @@ def update_job(jid):
     if old_status != job.status and job.status == "Cancelled" and job.mechanic_id:
         notify(job.mechanic_id, N_("Job cancelled"), N_("{title} was cancelled by your manager."), "job", title=job.title)
     db.session.commit()
-    return jsonify(job=out(job))
+    return jsonify(job=out(job), **(assignment_warnings(job) if user.role == "boss" and "mechanic_id" in data else {}))
+
+
+def assignment_warnings(job):
+    """{warning: text} when the technician just assigned lacks a skill the job needs (plans with smart scheduling)."""
+    from app.services.billing import has_feature
+    from app.services.scheduling import assignment_warning
+
+    if not job.mechanic_id or not has_feature(job.company_id, "scheduling"):
+        return {}
+    warning = assignment_warning(job)
+    return {"warning": warning} if warning else {}
 
 
 EDITABLE_FIELDS = ("title", "description", "priority", "job_type", "location", "due_date", "machine_id", "estimated_minutes")

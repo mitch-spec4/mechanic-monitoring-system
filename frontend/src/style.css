@@ -2250,3 +2250,132 @@ small .crewTag {
 .reliabilityReport h4 {
   margin: 14px 0 4px;
 }
+
+/* Skills, suggestions and the schedule */
+.skillList,
+.suggestionList {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.skillList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.skillList li span {
+  flex: 1;
+}
+.skillList li.soon small {
+  color: #b7791f;
+}
+.skillList li.expired {
+  opacity: 0.7;
+}
+.skillList li.expired small {
+  color: #b91c1c;
+}
+.suggestionList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  border-radius: 10px;
+}
+.suggestionList li small {
+  display: block;
+  color: #64748b;
+}
+.suggestionList li.lacking {
+  opacity: 0.75;
+}
+.bestPick {
+  margin-inline-end: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+  font-size: 11px;
+}
+.scheduleHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.scheduleNav {
+  display: flex;
+  gap: 6px;
+}
+.scheduleScroll {
+  overflow-x: auto;
+}
+.scheduleGrid {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.scheduleGrid th,
+.scheduleGrid td {
+  padding: 6px;
+  border: 1px solid rgba(100, 116, 139, 0.2);
+  vertical-align: top;
+  text-align: start;
+  font-size: 12px;
+}
+.scheduleGrid thead th.today {
+  color: #0969d7;
+}
+.scheduleGrid td {
+  height: 64px;
+}
+.scheduleGrid td.dropTarget {
+  background: rgba(9, 105, 215, 0.05);
+}
+.scheduleJob {
+  position: relative;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(9, 105, 215, 0.1);
+  cursor: grab;
+}
+.scheduleJob.booked {
+  background: rgba(100, 116, 139, 0.14);
+  cursor: default;
+}
+.scheduleJob small {
+  display: block;
+  color: #64748b;
+}
+.scheduleArrows {
+  display: flex;
+  gap: 2px;
+  margin-top: 4px;
+}
+.scheduleArrows button {
+  min-height: 0;
+  padding: 2px 6px;
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+.scheduleUndated ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.scheduleUndated li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

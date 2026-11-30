@@ -29,6 +29,7 @@ import MapPicker from "./MapPicker";
 import "./Forms.css";
 import ServiceCatalog from "./ServiceCatalog";
 import { FailureCodeSettings } from "./Reliability";
+import { SkillsEditor } from "./Scheduling";
 import { can } from "../lib/plan";
 
 type Props = { user: User; onUserChanged: (user: User) => void };
@@ -80,6 +81,13 @@ export default function SettingsPanel({ user, onUserChanged }: Props) {
       {user.role === "boss" && can(user, "reliability") && <FailureCodeSettings />}
       {user.role === "boss" && <ServiceCatalog />}
       {user.role === "mechanic" && <LocationSettings />}
+      {user.role === "mechanic" && can(user, "scheduling") && (
+        <section className="settingsSection" aria-labelledby="settings-skills">
+          <h3 id="settings-skills">{t("My skills and certificates")}</h3>
+          <p className="muted">{t("Your manager keeps these up to date. You'll be reminded before a certificate expires.")}</p>
+          <SkillsEditor userId={user.id} editable={false} />
+        </section>
+      )}
       <ChangePassword />
       <TwoFactorSettings user={user} onUserChanged={onUserChanged} />
       {user.role === "boss" && <CompanyDataSettings user={user} onUserChanged={onUserChanged} />}

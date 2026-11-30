@@ -9,6 +9,12 @@ from app.utils.validation import ValidationError, json_body, text
 from app.i18n import _
 
 bp = Blueprint("checklists", __name__)
+
+
+def read_skills(data):
+    from app.routes.catalog import read_skills as read
+
+    return read(data)
 MAX_ITEMS = 50
 
 
@@ -17,6 +23,8 @@ def out(template):
     return {
         "id": template.id,
         "job_type": template.job_type,
+        # The skills this type of job needs.
+        "skills": template.skills or [],
         "items": [{"id": i.id, "label": i.label, "required": i.required} for i in items],
     }
 
@@ -67,7 +75,7 @@ def create_checklist():
     job_type = text(data, "job_type", "Job type", required=True, max_length=80)
     rows = read_items(data)
     unique_type(company_id, job_type)
-    template = ChecklistTemplate(company_id=company_id, job_type=job_type)
+    template = ChecklistTemplate(company_id=company_id, job_type=job_type, skills=read_skills(data))
     db.session.add(template)
     db.session.flush()
     replace_items(template, rows)
@@ -89,6 +97,8 @@ def update_checklist(tid):
         template.job_type = job_type
     if "items" in data:
         replace_items(template, read_items(data))
+    if "skills" in data:
+        template.skills = read_skills(data)
     db.session.commit()
     return jsonify(checklist=out(template))
 

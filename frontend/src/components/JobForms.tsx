@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { toast } from "./Feedback";
 import Modal from "./Modal";
 import { catalog, checklists, createJob, customers, machines, mechanics } from "../services/api";
 import type { CatalogService, Customer, Machine, Mechanic } from "../services/types";
@@ -76,7 +77,9 @@ export function CreateJobModal({ preset = {}, onClose, onCreated }: { preset?: P
     e.preventDefault();
     setError("");
     try {
-      await createJob(Object.fromEntries(new FormData(e.currentTarget)));
+      const { warning } = await createJob(Object.fromEntries(new FormData(e.currentTarget)));
+      // Assigned anyway: the manager decides.
+      if (warning) toast(warning, "info");
       onCreated();
     } catch (problem) {
       setError(errorMessage(problem));

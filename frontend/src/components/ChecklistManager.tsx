@@ -10,7 +10,7 @@ import { EmptyState } from "./States";
 import Field from "./Field";
 
 type Item = { label: string; required: boolean };
-type Template = { id: number; job_type: string; items: Item[] };
+type Template = { id: number; job_type: string; items: Item[]; skills?: string[] };
 
 /** Managers define a checklist per job type; it is copied onto each job when work starts. */
 export default function ChecklistManager() {
@@ -111,13 +111,21 @@ export default function ChecklistManager() {
 function ChecklistEditor({ template, onClose, onSaved }: { template: Template | null; onClose: () => void; onSaved: () => void }) {
   const [jobType, setJobType] = useState(template?.job_type || "");
   const [items, setItems] = useState<Item[]>(template?.items.map(({ label, required }) => ({ label, required })) || [{ label: "", required: true }]);
+  const [skills, setSkills] = useState((template?.skills ?? []).join(", "));
   const [error, setError] = useState("");
   const update = (index: number, change: Partial<Item>) => setItems((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
-    const payload = { job_type: jobType, items: items.filter((item) => item.label.trim()) };
+    const payload = {
+      job_type: jobType,
+      items: items.filter((item) => item.label.trim()),
+      skills: skills
+        .split(",")
+        .map((skill) => skill.trim())
+        .filter(Boolean),
+    };
     try {
       if (template) await updateChecklist(template.id, payload);
       else await createChecklist(payload);
@@ -133,6 +141,9 @@ function ChecklistEditor({ template, onClose, onSaved }: { template: Template | 
         {error && <div className="error">{error}</div>}
         <Field label={t("Job type")}>
           <input id="field-job_type" value={jobType} onChange={(e) => setJobType(e.target.value)} placeholder={t("e.g. {example}", { example: t("Repair") })} required />
+        </Field>
+        <Field label={t("Skills needed")} optional hint={t("Separated by commas, e.g. Electrical, Welding. Used to suggest technicians for jobs of this type.")}>
+          <input id="field-checklist-skills" value={skills} onChange={(e) => setSkills(e.target.value)} />
         </Field>
         <div className="formGroup">
           <span className="editorLabel">{t("Items")}</span>

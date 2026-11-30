@@ -299,6 +299,29 @@ It downloads as Excel or PDF, like Insights.
 
 **In the demo data:** the Hydraulic Pump H-21 has been down for a day, and the Conveyor Line CL-4 stopped twice in the last two months.
 
+## Smart scheduling and skills
+
+**On the Professional and Business plans.**
+
+**Skills and certificates.** A manager opens a technician from the dashboard's team list and adds their skills under **Skills and certificates**: a name ("Electrical", "Gas Safe"), and optionally a certificate number or issuer and an expiry date. Technicians see their own under **Settings**. An expired one no longer counts. The daily run reminds the technician (in the app and by email) and the managers (in the app) once per expiry date, from 30 days before it.
+
+**Skills a job needs.** From its service (**Settings → Services you offer**, as before) and now also from its job type (**Checklists → Skills needed**).
+
+**Suggested technicians.** On a job's page, managers see the technicians ranked, best first, with short reasons ("Has every skill needed · Clocked in · 3.2 km away · 2 open jobs"). The ranking goes:
+- skills (anyone missing one comes after everyone who has them all);
+- free at a booked visit's time;
+- clocked in now;
+- distance from their last position today to the site;
+- fewest open jobs.
+
+**Assign** is one tap. The manager always chooses: assigning someone without a needed skill is allowed, with a warning ("Mech One doesn't have every skill this job needs: Electrical.").
+
+**The schedule.** **Schedule** in the side bar shows the week's open jobs by technician (rows, plus Not assigned) and day (columns). Dragging a job to another cell moves its due date and, for another row, who has it (with the same warning). Each job also has arrows to move it a day without a mouse. Jobs with no date are listed under the grid. Visits a customer booked keep their time and can't be dragged: move them from the request.
+
+**Also:** the data export has `skills.csv`; removing a technician removes their skills; deleting a company deletes them all.
+
+**In the demo data:** Mitch has Generators and Electrical (his certificate runs out in three weeks), Amina Compressors and Electrical, and Brian Conveyors and Welding, so Brian is first for conveyor work.
+
 ## Checks
 
 ```bash

@@ -23,6 +23,7 @@ FEATURE_NAMES = {
     "maintenance": N_("Planned maintenance and reminders"),
     "forms": N_("Custom forms and certificates"),
     "crews": N_("Crew jobs"),
+    "scheduling": N_("Smart scheduling and skills"),
     "routes": N_("Route planning"),
     "costing": N_("Job costing and margins"),
     "reliability": N_("Downtime and reliability reports"),
@@ -31,13 +32,13 @@ FEATURE_NAMES = {
 # the team map, requests, booking and chat, offline mode) is in every plan.
 PLANS = {
     "starter": {"name": "Starter", "monthly_cents": 150_000, "mechanics": 3, "storage_gb": 2, "features": ()},
-    "professional": {"name": "Professional", "monthly_cents": 450_000, "mechanics": 10, "storage_gb": 20, "features": ("insights", "maintenance", "forms", "crews")},
+    "professional": {"name": "Professional", "monthly_cents": 450_000, "mechanics": 10, "storage_gb": 20, "features": ("insights", "maintenance", "forms", "crews", "scheduling")},
     "business": {
         "name": "Business",
         "monthly_cents": 1_200_000,
         "mechanics": 30,
         "storage_gb": 100,
-        "features": ("insights", "maintenance", "forms", "crews", "routes", "costing", "reliability"),
+        "features": ("insights", "maintenance", "forms", "crews", "scheduling", "routes", "costing", "reliability"),
     },
 }
 ALL_FEATURES = tuple(FEATURE_NAMES)

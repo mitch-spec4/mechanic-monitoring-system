@@ -48,6 +48,7 @@ from app.models import (
     ServiceRecord,
     ServiceRequest,
     ServiceTemplate,
+    TechnicianSkill,
     Shift,
     Site,
     Subscription,
@@ -73,6 +74,7 @@ def _tables(company_id):
     return {
         "company": (Company, Company.query.filter_by(id=company_id)),
         "people": (User, User.query.filter_by(company_id=company_id)),
+        "skills": (TechnicianSkill, TechnicianSkill.query.filter_by(company_id=company_id)),
         "customers": (Customer, Customer.query.filter_by(company_id=company_id)),
         "equipment": (Machine, Machine.query.filter_by(company_id=company_id)),
         "sites": (Site, Site.query.filter_by(company_id=company_id)),

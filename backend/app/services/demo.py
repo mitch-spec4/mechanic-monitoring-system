@@ -35,6 +35,7 @@ from app.models import (
     Meter,
     MeterReading,
     Downtime,
+    TechnicianSkill,
     Notification,
     Payment,
     Review,
@@ -228,6 +229,18 @@ def populate(company, tag=None, password=None):
             trigger="reading", meter_id=hours.id, every_reading=500, next_reading=3500,
         )
     )
+
+    # Skills and certificates for smart scheduling: Mitch's electrical certificate runs out in three
+    # weeks (a reminder is due), and only Brian welds.
+    for person, name, reference, expires in (
+        (mitch, "Generators", None, None),
+        (mitch, "Electrical", "EPRA class C1", today + timedelta(days=21)),
+        (amina, "Compressors", None, None),
+        (amina, "Electrical", "EPRA class C1", today + timedelta(days=400)),
+        (brian, "Conveyors", None, None),
+        (brian, "Welding", "NITA grade II", None),
+    ):
+        db.session.add(TechnicianSkill(company_id=company.id, user_id=person.id, name=name, reference=reference, expires_on=expires))
 
     # Downtime for the reliability report: the pump is down now (it's under repair); the conveyor
     # stopped twice in the last two months.

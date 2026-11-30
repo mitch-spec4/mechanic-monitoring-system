@@ -1,3 +1,4 @@
+import { can } from "../lib/plan";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Ban, Pencil, Plus, ClipboardList, Wrench, Trash2, CheckCircle2 } from "lucide-react";
 import {
@@ -123,7 +124,12 @@ export default function BossDashboard({ u, onOpenJob, onOpenCustomer, onOpenRequ
                 key={j.id}
                 j={j}
                 mechanics={ms}
-                onAssign={(id, mechanic_id) => act(() => updateJob(id, { mechanic_id }), t("Technician assigned"))}
+                onAssign={(id, mechanic_id) =>
+                  act(async () => {
+                    const { warning } = await updateJob(id, { mechanic_id });
+                    if (warning) toast(warning, "info");
+                  }, t("Technician assigned"))
+                }
                 onDelete={(id) => act(() => deleteJob(id), t("Job deleted"))}
                 onCancel={(id) => act(() => updateJob(id, { status: "Cancelled" }), t("Job cancelled"))}
                 onEdit={(job) => {
@@ -308,7 +314,7 @@ export default function BossDashboard({ u, onOpenJob, onOpenCustomer, onOpenRequ
       )}
       {modal === "addmech" && <InviteForm role="mechanic" onClose={() => setModal("")} />}
       {selectedMechanic && (
-        <MechanicProfile mechanic={selectedMechanic} onClose={() => setSelectedMechanic(null)} />
+        <MechanicProfile mechanic={selectedMechanic} skills={can(u, "scheduling")} onClose={() => setSelectedMechanic(null)} />
       )}
     </>
   );
