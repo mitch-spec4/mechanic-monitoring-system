@@ -51,3 +51,5 @@ class Job(db.Model):
     # (it always maps onto `status`, and is cleared when `status` changes).
     custom = db.Column(db.JSON, nullable=False, default=dict, server_default="{}")
     custom_status_id = db.Column(db.Integer, db.ForeignKey("custom_status.id"), nullable=True)
+    # Branches: the branch it belongs to (empty: the default branch).
+    branch_id = db.Column(db.Integer, db.ForeignKey("branch.id"), nullable=True, index=True)

@@ -1,6 +1,8 @@
 import { language, t } from "../i18n";
 import type {
   Colleague,
+  BranchComparison,
+  BranchSummary,
   CustomConfig,
   CustomFieldDef,
   AutomationOptions,
@@ -85,6 +87,8 @@ export type User = {
   role: Role;
   company_id: number;
   customer_id: number | null;
+  /** A branch manager's branch; empty for an owner (and everyone else). */
+  branch_id?: number | null;
   email_verified: boolean;
   demo_until: string | null;
   language: string;
@@ -147,6 +151,25 @@ export function refreshSession() {
   return refreshing;
 }
 
+const BRANCH_KEY = "viewed-branch";
+/** The branch an owner chose to look at, on this device; null for every branch. */
+export function viewedBranch(): number | null {
+  try {
+    const value = Number(localStorage.getItem(BRANCH_KEY));
+    return Number.isInteger(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+export function viewBranch(id: number | null) {
+  try {
+    if (id) localStorage.setItem(BRANCH_KEY, String(id));
+    else localStorage.removeItem(BRANCH_KEY);
+  } catch {
+    // Private windows: the choice lasts until the page reloads.
+  }
+}
+
 function send(path: string, options: RequestInit) {
   const headers = new Headers(options.headers);
   if (options.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
@@ -156,6 +179,9 @@ function send(path: string, options: RequestInit) {
   // its own Accept-Language, so the app's choice also goes in X-Language, which the server reads first.
   headers.set("Accept-Language", language());
   headers.set("X-Language", language());
+  // An owner looking at one branch (the branch switcher): the server narrows everything to it.
+  const branch = viewedBranch();
+  if (branch) headers.set("X-Branch-Id", String(branch));
   const sentAt = Date.now();
   // Never an old answer from the browser's cache (an offline Firefox serves it): a technician's
   // offline copy is the app's own, and says how old it is.
@@ -513,6 +539,15 @@ export const addCustomStatus = (data: { name: string; core_status: string }) => 
 export const updateCustomStatus = (id: number, data: { name?: string; active?: boolean }) => patch<CustomConfig>(`/custom/statuses/${id}`, data);
 /** Custom field values: {"<field id>": value or null to clear}. */
 export const saveCustom = (path: string, custom: Record<string, string | null>) => api<unknown>(path, { method: "PATCH", body: JSON.stringify({ custom }) });
+/** The company's managers and others (managers only), for the Branches page. */
+export const users = () => api<{ users: { id: number; name: string; email: string; role: string; branch_id: number | null }[] }>("/users");
+export const branches = () => api<{ branches: BranchSummary[]; owner: boolean; my_branch_id: number | null }>("/branches");
+export const addBranch = (data: { name: string; address?: string }) => post<{ branches: BranchSummary[] }>("/branches", data);
+export const updateBranch = (id: number, data: { name?: string; address?: string }) => patch<{ branches: BranchSummary[] }>(`/branches/${id}`, data);
+export const deleteBranch = (id: number) => remove<{ branches: BranchSummary[] }>(`/branches/${id}`);
+export const assignToBranch = (id: number, data: { kind: "technician" | "manager" | "customer" | "equipment" | "job"; id: number; owner?: boolean }) =>
+  post<{ branches: BranchSummary[] }>(`/branches/${id}/assign`, data);
+export const compareBranches = (start: string, end: string) => api<{ range: { start: string; end: string }; branches: BranchComparison[] }>(`/branches/compare?${range(start, end)}`);
 export const createPlanJob = (planId: number) => post<{ job_id: number; machine: EquipmentDetail }>(`/plans/${planId}/job`, {});
 export const sites = (customerId?: number) => api<{ sites: Site[] }>(customerId ? `/sites?customer_id=${customerId}` : "/sites");
 export const createSite = (data: Payload) => post<{ site: Site }>("/sites", data);

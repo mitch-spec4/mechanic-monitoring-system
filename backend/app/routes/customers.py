@@ -1,7 +1,7 @@
 import secrets
 from datetime import timedelta
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, g, jsonify
 
 from app import db
 from app.services.custom_fields import read_custom, values_out
@@ -40,6 +40,7 @@ def customer_out(customer):
         "phone": customer.phone,
         "user_id": login_user.id if login_user else None,
         "two_factor_enabled": bool(login_user and login_user.totp_enabled_at),
+        "branch_id": customer.branch_id,
     }
 
 
@@ -141,6 +142,8 @@ def invite():
         email=email,
         role=role,
         expires_at=utcnow() + timedelta(days=INVITATION_DAYS),
+        # A branch manager's (or an owner looking at one branch) invitations join that branch.
+        branch_id=branch_scope.branch_id if (branch_scope := g.get("branch_scope")) else None,
     )
     db.session.add(invitation)
     audit.record("invitation_sent", user=user, detail=email)

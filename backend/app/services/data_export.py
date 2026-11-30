@@ -19,6 +19,7 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from app import db
 from app.models import (
     AuditEvent,
+    Branch,
     AutomationRule,
     AutomationRun,
     ChecklistTemplate,
@@ -77,6 +78,7 @@ def _tables(company_id):
     templates = db.session.query(ChecklistTemplate.id).filter(ChecklistTemplate.company_id == company_id)
     return {
         "company": (Company, Company.query.filter_by(id=company_id)),
+        "branches": (Branch, Branch.query.filter_by(company_id=company_id)),
         "people": (User, User.query.filter_by(company_id=company_id)),
         "skills": (TechnicianSkill, TechnicianSkill.query.filter_by(company_id=company_id)),
         "customers": (Customer, Customer.query.filter_by(company_id=company_id)),

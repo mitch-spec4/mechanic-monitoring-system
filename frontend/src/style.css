@@ -2482,3 +2482,41 @@ small .crewTag {
 .customFieldAdd {
   margin: 12px 0 18px;
 }
+
+/* Branches */
+.branchSwitcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 12px;
+  font-size: 12px;
+}
+.branchSwitcher select {
+  flex: 1;
+  min-width: 0;
+}
+.branchTable {
+  width: 100%;
+  margin: 8px 0 16px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.branchTable th,
+.branchTable td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(100, 116, 139, 0.2);
+  text-align: start;
+}
+.branchAssign {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.branchAssign label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 13px;
+}

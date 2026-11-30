@@ -13,6 +13,7 @@ from app import create_app, db
 from app.models import (
     MaintenancePlan,
     Meter,
+    Branch,
     CustomField,
     CustomStatus,
     AutomationRule,
@@ -99,7 +100,8 @@ def acme_records(data):
     rule = AutomationRule(company_id=acme, name="Rule", trigger="job_created", action="notify_role", params={"message": "hi"}, conditions={})
     field = CustomField(company_id=acme, entity="job", label="PO", kind="text")
     status = CustomStatus(company_id=acme, name="Briefed", core_status="Assigned")
-    db.session.add_all([meter, code, downtime, skill, rule, field, status])
+    branch = Branch(company_id=acme, name="East")
+    db.session.add_all([meter, code, downtime, skill, rule, field, status, branch])
     db.session.commit()
     return {
         "tid": template.id,
@@ -127,6 +129,7 @@ def acme_records(data):
         "rule": rule.id,
         "field": field.id,
         "status": status.id,
+        "branch": branch.id,
         "form": form.id,
     }
 
@@ -196,6 +199,9 @@ def attempts(ids):
         ("DELETE", f"/api/automations/{ids['rule']}", None),
         ("PATCH", f"/api/custom/fields/{ids['field']}", {"label": "Stolen"}),
         ("PATCH", f"/api/custom/statuses/{ids['status']}", {"name": "Stolen"}),
+        ("PATCH", f"/api/branches/{ids['branch']}", {"name": "Stolen"}),
+        ("DELETE", f"/api/branches/{ids['branch']}", None),
+        ("POST", f"/api/branches/{ids['branch']}/assign", {"kind": "job", "id": jid}),
         ("POST", f"/api/machines/{ids['mid']}/documents", {"content_type": "application/pdf", "size": 10, "name": "x.pdf"}),
         ("POST", f"/api/machines/{ids['mid']}/documents/{ids['document']}/confirm", {}),
         ("DELETE", f"/api/machines/{ids['mid']}/documents/{ids['document']}", None),

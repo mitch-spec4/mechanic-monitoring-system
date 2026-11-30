@@ -14,6 +14,7 @@ export const FEATURES: Record<Feature, { name: string; plan: string }> = {
   scheduling: { name: mark("Smart scheduling and skills"), plan: "Professional" },
   automations: { name: mark("Workflow automations"), plan: "Business" },
   custom_fields: { name: mark("Custom fields and statuses"), plan: "Business" },
+  branches: { name: mark("Multiple branches"), plan: "Business" },
 };
 
 /** Whether the company's plan includes a feature. A profile saved before plans had features says

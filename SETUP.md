@@ -368,6 +368,25 @@ Messages can use `{job}`, `{customer}`, `{equipment}`, `{technician}`, `{status}
 
 **Also:** a job's history notes custom field and stage changes. The data export has `custom_fields.csv` and `custom_statuses.csv`, and each job, piece of equipment and customer has a `custom` column with its values as JSON. Deleting a company deletes them.
 
+## Multiple branches
+
+**On the Business plan.** **Branches** in the side bar.
+
+**Branches.** The first time an owner opens the page, a default branch (**Main branch**) is made and everything goes into it; the database migration does the same for companies that existed before. Owners add branches (a name and an address), rename them, and delete empty ones (never the default).
+
+**Who and what is where.** Technicians, customers, equipment and jobs each belong to a branch. On the Branches page an owner moves:
+- a technician;
+- a customer, whose equipment and unfinished jobs go with them;
+- a manager, which makes them that branch's **branch manager**, or back to **owner**.
+
+There's always at least one owner. New records take a branch by themselves: a job its equipment's or customer's; equipment its customer's; anything a branch manager adds, or invites, theirs.
+
+**Branch managers** see only their branch, everywhere: jobs, customers, equipment, technicians, requests, records, reviews, shifts, the map, reports and insights. This is enforced once for every request (`app/services/branches.py`), not route by route, and a test tries every route with an ID against another branch's records. Company-wide settings stay with owners: billing and payments, company settings, checklists, services, forms, failure codes, automations, custom fields and branches.
+
+**Owners** see every branch, or one at a time with the **branch switcher** at the foot of the side bar (kept on the device and sent as `X-Branch-Id`). The Branches page compares the branches over the last 30 days: technicians, jobs created and completed, open jobs, hours clocked in, and average rating.
+
+**Also:** the data export has `branches.csv` and a `branch_id` column on people, customers, equipment and jobs. Deleting a company deletes its branches.
+
 ## Checks
 
 ```bash
