@@ -97,9 +97,16 @@ export type MaintenancePlan = {
   machine_id: number;
   title: string;
   job_type: string | null;
-  every: number;
-  unit: "days" | "weeks" | "months";
-  next_due: string;
+  /** What brings it due: a date, a meter reading, or whichever comes first. */
+  trigger: PlanTrigger;
+  /** By date (empty on a plan by reading only). */
+  every: number | null;
+  unit: "days" | "weeks" | "months" | null;
+  next_due: string | null;
+  /** By reading: every N on the meter, next at next_reading (numbers as text, "250.5"). */
+  meter_id: number | null;
+  every_reading: string | null;
+  next_reading: string | null;
   lead_days: number;
   active: boolean;
   last_done: string | null;
@@ -131,6 +138,10 @@ export type EquipmentDetail = Machine & {
   records: ServiceRecord[];
   can_edit: boolean;
   can_add_documents: boolean;
+  /** Meters with their latest readings, newest first; staff record new ones. */
+  meters: Meter[];
+  meter_units: MeterUnit[];
+  can_record_readings: boolean;
   /** Notes only staff see (missing for customers). */
   staff_notes?: StaffNote[];
   /** Forms completed on its jobs (customers: the certificates). */
@@ -376,6 +387,8 @@ export type JobDetail = {
   locations?: LocationPoint[];
   /** Where it is (its equipment's site), for directions. */
   position?: Position | null;
+  /** Its equipment's meters, to record readings on the worksheet. */
+  meters?: JobMeter[];
   /** Managers only: what it cost and made. */
   costing?: Costing;
   can_edit?: boolean;
@@ -642,3 +655,28 @@ export type Colleague = { id: number; name: string; role: Role };
 
 /** A note on a piece of equipment that only staff see. */
 export type StaffNote = { id: number; body: string; user: string | null; created_at: string };
+
+export type PlanTrigger = "date" | "reading" | "either";
+export type MeterUnit = "hours" | "km" | "miles" | "cycles";
+
+/** Something on a piece of equipment that counts up: engine hours, kilometres, cycles. */
+export type Meter = {
+  id: number;
+  name: string;
+  unit: MeterUnit;
+  active: boolean;
+  current: string | null;
+  current_at: string | null;
+  readings: MeterReading[];
+};
+export type MeterReading = {
+  id: number;
+  value: string;
+  reading_at: string;
+  is_reset: boolean;
+  note: string | null;
+  job_id: number | null;
+  recorded_by: string | null;
+};
+/** A meter on a job's worksheet: its current value only. */
+export type JobMeter = Pick<Meter, "id" | "name" | "unit" | "current" | "current_at">;

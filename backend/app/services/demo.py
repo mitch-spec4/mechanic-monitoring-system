@@ -32,6 +32,8 @@ from app.models import (
     LocationPoint,
     Machine,
     MaintenancePlan,
+    Meter,
+    MeterReading,
     Notification,
     Payment,
     Review,
@@ -210,6 +212,20 @@ def populate(company, tag=None, password=None):
                 every=6, unit="months", next_due=today + timedelta(days=40), last_done=today - timedelta(days=142),
             ),
         ]
+    )
+
+    # The compressor's hour meter, read on the last few visits, with a service every 500 hours.
+    # It's at 3,180 of 3,500, so a reading of 3,450 or more brings that service due.
+    hours = Meter(company_id=company.id, machine_id=compressor.id, name="Running hours", unit="hours")
+    db.session.add(hours)
+    db.session.flush()
+    for days_ago, value in ((120, 2610), (75, 2840), (30, 3010), (6, 3180)):
+        db.session.add(MeterReading(company_id=company.id, meter_id=hours.id, value=value, reading_at=now - timedelta(days=days_ago), recorded_by=amina.id))
+    db.session.add(
+        MaintenancePlan(
+            company_id=company.id, machine_id=compressor.id, title="500-hour service", job_type="Preventive maintenance",
+            trigger="reading", meter_id=hours.id, every_reading=500, next_reading=3500,
+        )
     )
 
     checklists = {}

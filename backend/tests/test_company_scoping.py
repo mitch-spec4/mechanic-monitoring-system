@@ -12,6 +12,7 @@ import pytest
 from app import create_app, db
 from app.models import (
     MaintenancePlan,
+    Meter,
     Site,
     ChecklistTemplate,
     ChecklistTemplateItem,
@@ -84,6 +85,8 @@ def acme_records(data):
     db.session.add(version)
     db.session.flush()
     db.session.add(FormSubmission(company_id=acme, job_id=job, form_id=form.id, version_id=version.id, answers={"safe": "yes"}, status="completed", completed_at=utcnow()))
+    meter = Meter(company_id=acme, machine_id=data["machine"], name="Engine hours", unit="hours")
+    db.session.add(meter)
     db.session.commit()
     return {
         "tid": template.id,
@@ -104,6 +107,7 @@ def acme_records(data):
         "plan": plan.id,
         "document": document.id,
         "service": service.id,
+        "meter": meter.id,
         "form": form.id,
     }
 
@@ -156,6 +160,10 @@ def attempts(ids):
         ("PATCH", f"/api/machines/{ids['mid']}", {"name": "Stolen"}),
         ("GET", f"/api/machines/{ids['mid']}", None),
         ("POST", f"/api/machines/{ids['mid']}/notes", {"note": "Stolen"}),
+        ("POST", f"/api/machines/{ids['mid']}/meters", {"name": "Stolen", "unit": "km"}),
+        ("PATCH", f"/api/meters/{ids['meter']}", {"name": "Stolen"}),
+        ("DELETE", f"/api/meters/{ids['meter']}", None),
+        ("POST", f"/api/meters/{ids['meter']}/readings", {"value": 1}),
         ("POST", f"/api/machines/{ids['mid']}/documents", {"content_type": "application/pdf", "size": 10, "name": "x.pdf"}),
         ("POST", f"/api/machines/{ids['mid']}/documents/{ids['document']}/confirm", {}),
         ("DELETE", f"/api/machines/{ids['mid']}/documents/{ids['document']}", None),

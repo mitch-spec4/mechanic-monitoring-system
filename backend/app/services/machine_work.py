@@ -38,7 +38,9 @@ def work_by_machine(company_id, machine_ids):
     for machine_id, plans in due_plans(company_id, machine_ids, today).items():
         for plan in plans:
             state = "Overdue" if plan_state(plan, today) == "overdue" else "Service due"
-            reasons[machine_id].append({"type": "maintenance", "id": plan.id, "title": plan.title, "status": state, "due": plan.next_due.isoformat()})
+            reasons[machine_id].append(
+                {"type": "maintenance", "id": plan.id, "title": plan.title, "status": state, "due": plan.next_due.isoformat() if plan.next_due else None}
+            )
     return reasons
 
 

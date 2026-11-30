@@ -10,6 +10,7 @@ import {
   Download,
   Film,
   FileText,
+  Gauge,
   History,
   MapPin,
   Navigation,
@@ -55,6 +56,7 @@ import Field from "../components/Field";
 import { SkillTags } from "../components/ServiceCatalog";
 import JobFormsCard from "../components/JobFormsCard";
 import { CrewEditor, MentionNoteForm, crewNames } from "../components/Crew";
+import { JobMeters } from "../components/Meters";
 import { crewTime } from "../services/api";
 import { can } from "../lib/plan";
 
@@ -629,6 +631,12 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
               onAdd={(note, mentions) => run(() => queueNote(job, note, mentions))}
             />
             <p className="muted small">{t("Notes are for your team only; customers never see them.")}</p>
+          </Card>
+        )}
+
+        {!isCustomer && (job.meters?.length ?? 0) > 0 && (canEdit || user.role === "boss") && (
+          <Card title={t("Meter readings")} icon={<Gauge size={16} />}>
+            <JobMeters meters={job.meters ?? []} jobId={job.id} onSaved={load} />
           </Card>
         )}
 

@@ -266,6 +266,18 @@ DK Engineering has a logo. The generator certificate shows the rule: its load an
 
 **Also:** the data export has `feedback_requests.csv`; deleting a company deletes them.
 
+## Meters and maintenance by reading
+
+**Meters (Professional and Business plans).** On a piece of equipment's page, a manager adds meters under **Meters**: a name ("Engine hours", "Odometer") and a unit (hours, km, miles or cycles). A meter that's no longer used can be switched off; one with no readings or plans can be deleted.
+
+**Readings.** Managers and technicians record readings on the equipment's page, and technicians on the job's worksheet (**Meter readings**), which links the reading to the job. A reading can't be lower than the one before it, nor higher than a later one, unless it's marked as a **reset** (meter replaced or zeroed). Readings are never deleted. The page shows each meter's latest reading, its history as a line (broken at resets; hover or tab to a point for its value) and as a table. Customers see the readings but can't add any. Equipment with readings counts as having history, so it can't be deleted.
+
+**Plans by reading.** A maintenance plan **comes due** by date (as before), by meter reading ("every 250 hours"), or by **whichever comes first**. By reading, it has a meter, an interval and the reading for the next service (by default one interval on from the latest reading). When a reading comes within 10% of the interval before that (225 hours into a 250-hour interval), the plan is **due**: its job is created (unless one is already open) and the managers and the customer are told, once per service. At or past it, the plan is **overdue**. Completing the job, or **Mark done**, moves the next service one interval on from the latest reading (and, for "whichever comes first", the date on too). A reset keeps the distance still to go, counted from the new value.
+
+**Also:** the daily run still handles the date side of plans; the reading side happens when a reading is saved. The data export has `meters.csv` and `meter_readings.csv`; deleting a company deletes them.
+
+**In the demo data:** the Compressor C-55 has a **Running hours** meter with four readings (3,180 now) and a **500-hour service** due at 3,500, so a reading of 3,450 or more brings it due.
+
 ## Checks
 
 ```bash
