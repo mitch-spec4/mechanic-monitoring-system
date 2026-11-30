@@ -265,3 +265,13 @@ def test_colleagues_lists_staff_to_mention(client, auth, data):
     assert {person["name"] for person in people} == {"Boss One", "Boss Two", "Mech Two"}
     assert set(people[0]) == {"id", "name", "role"}
     assert client.get("/api/users/colleagues", headers=auth("cust@acme.test")).status_code == 403
+
+
+def test_equipment_with_team_notes_can_still_be_deleted(client, auth, data):
+    from app.models import Machine
+
+    machine = Machine(name="Spare compressor", serial_no="SN-SPARE", customer_id=data["acme_customer"], company_id=data["acme"])
+    db.session.add(machine)
+    db.session.commit()
+    client.post(f"/api/machines/{machine.id}/notes", headers=boss(auth), json={"note": "Never installed"})
+    assert client.delete(f"/api/machines/{machine.id}", headers=boss(auth)).status_code == 200
