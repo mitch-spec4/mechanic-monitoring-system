@@ -433,7 +433,7 @@ export type Subscription = {
 };
 
 /** What a plan can include beyond the basics (see backend/app/services/plans.py). */
-export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling";
+export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling" | "automations";
 
 export type Payment = {
   reference: string;
@@ -733,4 +733,34 @@ export type Suggestions = {
     clocked_in: boolean;
     reasons: string[];
   }[];
+};
+
+/** "When this happens, do that." */
+export type AutomationRule = {
+  id: number;
+  name: string;
+  trigger: string;
+  conditions: { job_type?: string; equipment_type?: string; priority?: string; customer_id?: number };
+  action: string;
+  params: { message?: string; to?: string; mechanic_id?: number; status?: string };
+  enabled: boolean;
+  preset: string | null;
+};
+export type AutomationRun = {
+  id: number;
+  rule_id: number | null;
+  rule: string | null;
+  trigger: string;
+  job_id: number | null;
+  request_id: number | null;
+  outcome: "done" | "skipped" | "failed";
+  detail: string | null;
+  created_at: string;
+};
+export type AutomationOptions = {
+  triggers: { key: string; label: string }[];
+  actions: { key: string; label: string }[];
+  recipients: { key: string; label: string }[];
+  statuses: string[];
+  priorities: string[];
 };

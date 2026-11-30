@@ -137,7 +137,9 @@ def check_plans(meter):
         if reading_state(plan) not in ("due", "overdue") or plan.reminded_reading == plan.next_reading:
             continue
         if not open_job(plan):
-            create_plan_job(plan)
+            from app.services.automations import fire
+
+            fire("service_due", plan.company_id, job=create_plan_job(plan))
         plan.reminded_reading = plan.next_reading
         values = {
             "title": plan.title,

@@ -11,6 +11,8 @@ from sqlalchemy import delete, select
 from app import db
 from app.models import (
     AuditEvent,
+    AutomationRule,
+    AutomationRun,
     BackupCode,
     BillingEvent,
     ChecklistTemplate,
@@ -81,6 +83,8 @@ def delete_company(company_id):
         delete(EquipmentNote).where(EquipmentNote.company_id == company_id),
         delete(JobPart).where(JobPart.job_id.in_(jobs)),
         delete(WorkEntry).where(WorkEntry.job_id.in_(jobs)),
+        delete(AutomationRun).where(AutomationRun.company_id == company_id),
+        delete(AutomationRule).where(AutomationRule.company_id == company_id),
         delete(FeedbackRequest).where(FeedbackRequest.company_id == company_id),
         delete(Review).where(Review.company_id == company_id),
         delete(ServiceRecord).where(ServiceRecord.company_id == company_id),

@@ -128,6 +128,8 @@ def build_config():
         "LOGIN_RATE_LIMIT": os.getenv("LOGIN_RATE_LIMIT", "10 per minute;50 per hour"),
         # Wrong feedback links from one address (stops guessing the one-time links).
         "FEEDBACK_RATE_LIMIT": os.getenv("FEEDBACK_RATE_LIMIT", "20 per hour"),
+        # Workflow automations: at most this many rule runs per company an hour.
+        "AUTOMATION_HOURLY_LIMIT": int(os.getenv("AUTOMATION_HOURLY_LIMIT", "200")),
         # Account emails (verification, password reset) one address can be sent.
         "EMAIL_RATE_LIMIT": os.getenv("EMAIL_RATE_LIMIT", "1 per minute;5 per hour"),
         # "Try the demo": private demo companies one visitor (IP address) can start.
@@ -288,6 +290,7 @@ def create_app(overrides=None):
     from app.routes.forms import bp as forms
     from app.routes.reliability import bp as reliability
     from app.routes.skills import bp as skills
+    from app.routes.automations import bp as automations
     from app.routes.jobs import bp as jobs
     from app.routes.maintenance import bp as maintenance
     from app.routes.legal import bp as legal
@@ -328,6 +331,7 @@ def create_app(overrides=None):
     app.register_blueprint(forms, url_prefix="/api")
     app.register_blueprint(reliability, url_prefix="/api")
     app.register_blueprint(skills, url_prefix="/api")
+    app.register_blueprint(automations, url_prefix="/api/automations")
     app.register_blueprint(shifts, url_prefix="/api/shifts")
     app.register_blueprint(location, url_prefix="/api/location")
     app.register_blueprint(billing, url_prefix="/api")

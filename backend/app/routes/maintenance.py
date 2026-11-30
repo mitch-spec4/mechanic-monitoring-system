@@ -14,6 +14,7 @@ from app.services.booking import send_reminders
 from app.services.equipment import send_due_reminders
 from app.services.feedback import send_due_feedback
 from app.services.scheduling import send_expiry_reminders
+from app.services.automations import daily as automation_daily
 from app.services.company_data import delete_due_companies
 from app.services.demo import purge_expired
 from app.services.location import purge_old_live_points
@@ -41,6 +42,8 @@ def run_daily():
         ("feedback", send_due_feedback),
         # Certificates expiring within 30 days (app/services/scheduling.py).
         ("certificates", send_expiry_reminders),
+        # Workflow automations for overdue jobs and tomorrow's work (app/services/automations.py).
+        ("automations", automation_daily),
         # Plans: renewals with the saved card, and reminders of trials and plans ending.
         ("billing", renew_due),
         # Companies whose 30 days after "Delete my company" are up.

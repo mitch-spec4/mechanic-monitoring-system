@@ -322,6 +322,40 @@ It downloads as Excel or PDF, like Insights.
 
 **In the demo data:** Mitch has Generators and Electrical (his certificate runs out in three weeks), Amina Compressors and Electrical, and Brian Conveyors and Welding, so Brian is first for conveyor work.
 
+## Workflow automations
+
+**On the Business plan.** **Automations** in the side bar holds the company's rules: "when this happens, do that", from fixed lists, with no code.
+
+**When** (the trigger):
+- a job is created, assigned or completed;
+- a job is overdue, or due or booked tomorrow (checked by the daily run);
+- a customer sends a request;
+- planned maintenance comes due (by date or by meter reading);
+- a customer gives a low rating (1 or 2).
+
+**Only if** (optional, every one given must match): job type, equipment type, priority, customer.
+
+**Then** (the action):
+- email the customer;
+- email staff, or notify them in the app (managers, or the job's technician);
+- assign a technician (to a job nobody has yet);
+- change the status (pause or cancel).
+
+Messages can use `{job}`, `{customer}`, `{equipment}`, `{technician}`, `{status}`, `{due_date}`, `{company}` and `{app_link}`; nothing else in them is read as code.
+
+**Ready-made rules**, added switched off the first time the page opens, in the company's language:
+- **Send the report on completion**: emails the customer when a job is completed.
+- **Chase overdue jobs**: tells the managers about each overdue job, once.
+- **Remind before visits**: emails the technician about tomorrow's jobs.
+
+**Safety.**
+- No loops: what a rule does (an assignment, a status change) never sets off other rules.
+- The daily triggers and "service due" run a rule once per job.
+- Each company runs at most `AUTOMATION_HOURLY_LIMIT` rules an hour (200 by default); runs over the limit are logged as held back.
+- A rule whose action can't be done (no customer email, a status the job can't move to) is logged as failed and changes nothing.
+
+**What ran.** The page lists the last 100 runs with their result. Deleting a rule keeps its log lines. The data export has `automation_rules.csv` and `automation_log.csv`; deleting a company deletes them.
+
 ## Checks
 
 ```bash
@@ -377,6 +411,7 @@ All backend settings live in `backend/.env` (see `backend/.env.example`).
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Your frontend origin(s); `*` is rejected. Defaults to `APP_URL`, which is right when the web app and the API are on the same site (as in the Docker image) |
 | `JWT_ACCESS_MINUTES` | `30` | Access token lifetime |
 | `JWT_REFRESH_MINUTES` | `10080` (7 days) | Refresh token lifetime |
+| `AUTOMATION_HOURLY_LIMIT` | `200` | Workflow automation runs per company an hour; more are logged as held back |
 | `FEEDBACK_RATE_LIMIT` | `20 per hour` | Wrong customer feedback links per IP. Stored in the database |
 | `LOGIN_RATE_LIMIT` | `10 per minute;50 per hour` | Failed sign-ins per IP and per email; invitation and reset attempts per IP. Stored in the database |
 | `TRUSTED_PROXY_COUNT` | `0` | Number of proxies/load balancers in front of the app, so rate limiting sees the real client IP |

@@ -220,8 +220,11 @@ def send_due_reminders(now=None):
             continue
         machine = db.session.get(Machine, plan.machine_id)
         if not open_job(plan) and not Job.query.filter_by(plan_id=plan.id, due_date=plan.next_due).first():
-            create_plan_job(plan)
+            job = create_plan_job(plan)
             sent["maintenance_jobs"] += 1
+            from app.services.automations import fire
+
+            fire("service_due", plan.company_id, job=job)
         plan.reminded_for = plan.next_due
         values = {"title": plan.title, "machine": machine.name, "date": plan.next_due}
         for boss in User.query.filter_by(company_id=plan.company_id, role="boss", removed_at=None).all():

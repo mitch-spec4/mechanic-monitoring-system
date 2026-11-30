@@ -1,6 +1,9 @@
 import { language, t } from "../i18n";
 import type {
   Colleague,
+  AutomationOptions,
+  AutomationRule,
+  AutomationRun,
   Suggestions,
   TechnicianSkill,
   DowntimePeriod,
@@ -493,6 +496,12 @@ export const machineDown = (machineId: number, data: { note?: string; job_id?: n
 export const updateDowntime = (id: number, data: { up?: boolean; started_at?: string; ended_at?: string; note?: string }) =>
   patch<{ downtime: DowntimePeriod[] }>(`/downtime/${id}`, data);
 export const reliability = (start: string, end: string) => api<{ reliability: Reliability }>(`/reliability?${range(start, end)}`);
+type Automations = { rules: AutomationRule[]; log: AutomationRun[] };
+export const automations = () => api<Automations & { options: AutomationOptions }>("/automations");
+export type AutomationDraft = Partial<Omit<AutomationRule, "id" | "preset" | "conditions">> & { conditions?: Record<string, string | number | null> };
+export const createAutomation = (data: AutomationDraft) => post<Automations>("/automations", data);
+export const updateAutomation = (id: number, data: AutomationDraft) => patch<Automations>(`/automations/${id}`, data);
+export const deleteAutomation = (id: number) => remove<Automations>(`/automations/${id}`);
 export const createPlanJob = (planId: number) => post<{ job_id: number; machine: EquipmentDetail }>(`/plans/${planId}/job`, {});
 export const sites = (customerId?: number) => api<{ sites: Site[] }>(customerId ? `/sites?customer_id=${customerId}` : "/sites");
 export const createSite = (data: Payload) => post<{ site: Site }>("/sites", data);
