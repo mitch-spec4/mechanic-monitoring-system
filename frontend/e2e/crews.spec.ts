@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { failOnPageErrors, signIn } from "./helpers";
+import { failOnPageErrors, forget, signIn } from "./helpers";
 
 // PR 17: a job with a lead and a crew, internal notes that @mention a colleague.
 test.describe.configure({ mode: "serial" });
@@ -40,4 +40,14 @@ test("a crew member sees the job and waits for the lead to start", async ({ page
   await card.getByRole("button", { name: "Worksheet" }).click();
   await expect(page.locator(".jobActions")).toContainText("You're on the crew. Amina Otieno starts the job");
   noErrors();
+
+  // Leave the shared demo data as it was: the job would push others off the first page of lists.
+  await forget(page);
+  await signIn(page, "james@mechanicpro.test");
+  const token = (await page.context().cookies()).find((cookie) => cookie.name === "csrf_access_token")?.value ?? "";
+  const { jobs } = await (await page.request.get("/api/jobs")).json();
+  for (const job of jobs.filter((item: { title: string }) => item.title === "Lift the standby generator")) {
+    const response = await page.request.delete(`/api/jobs/${job.id}`, { headers: { "X-CSRF-TOKEN": token } });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
 });

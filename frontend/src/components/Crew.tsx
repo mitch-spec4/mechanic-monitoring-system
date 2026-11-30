@@ -102,7 +102,7 @@ export function MentionNoteForm({ label, placeholder, busy, onAdd }: NoteProps) 
 
   return (
     <form
-      className="noteForm mentionNoteForm"
+      className="mentionNoteForm"
       onSubmit={async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const formElement = event.currentTarget;
@@ -113,7 +113,7 @@ export function MentionNoteForm({ label, placeholder, busy, onAdd }: NoteProps) 
         setMentions([]);
       }}
     >
-      <div className="inlineForm">
+      <div className="inlineForm noteForm">
         <Field wrap className="grow" label={label}>
           <input name="note" placeholder={placeholder} maxLength={2000} />
         </Field>
