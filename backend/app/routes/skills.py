@@ -31,6 +31,17 @@ def technician(uid):
     return User.query.filter_by(id=uid, company_id=user.company_id, role="mechanic", removed_at=None).first_or_404()
 
 
+def own_skill(sid):
+    """A skill of a technician the current manager can see (their branch's, for a branch manager)."""
+    user = current_user()
+    require_feature(user.company_id, "scheduling")
+    skill = TechnicianSkill.query.filter_by(id=sid, company_id=user.company_id).first_or_404()
+    person = User.query.filter_by(id=skill.user_id, company_id=user.company_id).first()
+    if not person:
+        raise ValidationError(_("Not found."), 404)
+    return skill, person
+
+
 def name_taken(person, name, exclude=None):
     query = TechnicianSkill.query.filter(TechnicianSkill.user_id == person.id, db.func.lower(TechnicianSkill.name) == name.lower())
     if exclude:
@@ -73,10 +84,7 @@ def add_skill(uid):
 @bp.patch("/skills/<int:sid>")
 @roles("boss")
 def update_skill(sid):
-    user = current_user()
-    require_feature(user.company_id, "scheduling")
-    skill = TechnicianSkill.query.filter_by(id=sid, company_id=user.company_id).first_or_404()
-    person = db.session.get(User, skill.user_id)
+    skill, person = own_skill(sid)
     data = json_body()
     if "name" in data:
         name = text(data, "name", "Skill", required=True, max_length=80)
@@ -96,9 +104,7 @@ def update_skill(sid):
 @bp.delete("/skills/<int:sid>")
 @roles("boss")
 def delete_skill(sid):
-    user = current_user()
-    skill = TechnicianSkill.query.filter_by(id=sid, company_id=user.company_id).first_or_404()
-    person = db.session.get(User, skill.user_id)
+    skill, person = own_skill(sid)
     db.session.delete(skill)
     db.session.commit()
     return jsonify(skills=skills_of(person))

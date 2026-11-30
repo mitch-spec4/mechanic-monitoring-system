@@ -760,4 +760,13 @@ SW = {
     "Custom field not found": "Sehemu maalum haikupatikana",
     "Custom fields and statuses": "Sehemu na hali maalum",
     "Customers can see it": "Wateja wanaweza kuiona",
+    "The default branch can't be deleted.": "Tawi kuu haliwezi kufutwa.",
+    "Move this branch's people and records to another branch first.": "Hamisha watu na rekodi za tawi hili kwenda tawi jingine kwanza.",
+    "Record": "Rekodi",
+    "Keep at least one owner, who sees every branch.": "Baki na angalau mmiliki mmoja, anayeona kila tawi.",
+    "A company can have at most {count} branches": "Kampuni inaweza kuwa na matawi yasiyozidi {count}",
+    "Only an owner can change this: it applies to every branch.": "Mmiliki pekee ndiye anayeweza kubadilisha hili: linahusu kila tawi.",
+    "Main branch": "Tawi kuu",
+    "Your branch no longer exists. Ask an owner.": "Tawi lako halipo tena. Muulize mmiliki.",
+    "Multiple branches": "Matawi mengi",
 }

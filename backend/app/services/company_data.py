@@ -15,6 +15,7 @@ from app.models import (
     AutomationRun,
     BackupCode,
     BillingEvent,
+    Branch,
     ChecklistTemplate,
     ClientRequest,
     FormSubmission,
@@ -118,6 +119,7 @@ def delete_company(company_id):
         delete(Machine).where(Machine.company_id == company_id),
         delete(Site).where(Site.company_id == company_id),
         delete(Customer).where(Customer.company_id == company_id),
+        delete(Branch).where(Branch.company_id == company_id),
         delete(Company).where(Company.id == company_id),
     ):
         db.session.execute(statement.execution_options(synchronize_session=False))

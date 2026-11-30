@@ -17,6 +17,7 @@ import {
   Plus,
   Route as RouteIcon,
   CalendarRange,
+  Building,
   Zap,
   Search,
   Star,
@@ -70,6 +71,7 @@ import TeamMap from "../components/TeamMap";
 import RoutePlanner from "../components/RoutePlanner";
 import Schedule from "../components/Scheduling";
 import Automations from "../components/Automations";
+import Branches from "../components/Branches";
 import { CustomFieldFilters } from "../components/CustomFields";
 import PlanLocked from "../components/PlanLocked";
 import { can } from "../lib/plan";
@@ -207,6 +209,7 @@ const resources: Record<string, Resource> = {
   Checklists: { label: mark("Checklists"), description: mark("Checklists your technicians complete for each type of job."), icon: ListChecks },
   Forms: { label: mark("Forms"), description: mark("Forms your technicians fill in on jobs, and the certificates they make."), icon: ClipboardCheck },
   "Team Map": { label: mark("Clocked-in technicians"), description: mark("Where your clocked-in technicians were last seen."), icon: MapIcon },
+  Branches: { label: mark("Branches"), description: mark("Your branches, who and what is in each, and how they compare."), icon: Building },
   Automations: { label: mark("Automations"), description: mark("Rules that act for you when something happens."), icon: Zap },
   Schedule: { label: mark("Schedule"), description: mark("The week's jobs by technician and day. Drag a job to move it."), icon: CalendarRange },
   Routes: { label: mark("Route planner"), description: mark("The shortest order to visit a technician's jobs on a day."), icon: RouteIcon },
@@ -416,6 +419,8 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
         return can(user, "forms") ? <FormsManager /> : <PlanLocked feature="forms" user={user} />;
       case "Team Map":
         return <TeamMap onOpenJob={onOpenJob} />;
+      case "Branches":
+        return can(user, "branches") ? <Branches user={user} /> : <PlanLocked feature="branches" user={user} />;
       case "Automations":
         return can(user, "automations") ? <Automations /> : <PlanLocked feature="automations" user={user} />;
       case "Schedule":

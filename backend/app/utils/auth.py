@@ -39,6 +39,10 @@ def roles(*allowed, before_two_factor=False):
             if not before_two_factor and two_factor.needs_setup(user):
                 return jsonify(error=_("Set up two-step sign-in to continue."), two_factor_setup=True), 403
             g.user = user
+            # Branch managers see their branch only, and can't change company-wide settings.
+            from app.services.branches import check_request
+
+            check_request(user)
             return fn(*args, **kwargs)
 
         return wrapped

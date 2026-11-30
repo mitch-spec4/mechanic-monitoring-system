@@ -55,6 +55,8 @@ def user_payload(user):
         "features": list(features_for(user.company_id)) if company else [],
         "subscription": subscription_out(subscription_for(user.company_id)) if company and user.role == "boss" else None,
         # Two-step sign-in: whether it's on, and whether this person must set it up before going on.
+        # Branches: a manager's branch (empty for an owner, who sees every branch).
+        "branch_id": user.branch_id,
         "two_factor_enabled": user.totp_enabled_at is not None,
         "two_factor_setup_needed": two_factor.needs_setup(user),
         # Set while the company is waiting to be deleted: when it happens.
@@ -268,7 +270,7 @@ def accept_invitation():
 
     customer_id = None
     if invitation.role == "customer":
-        customer = Customer(name=name, email=email, company_id=invitation.company_id)
+        customer = Customer(name=name, email=email, company_id=invitation.company_id, branch_id=invitation.branch_id)
         db.session.add(customer)
         db.session.flush()
         customer_id = customer.id
@@ -279,6 +281,8 @@ def accept_invitation():
         role=invitation.role,
         company_id=invitation.company_id,
         customer_id=customer_id,
+        # A technician joins the inviting branch (a manager invited stays an owner).
+        branch_id=invitation.branch_id if invitation.role == "mechanic" else None,
         # The company's language, unless the person picked one on the join page.
         language=data["language"] if data.get("language") in LANGUAGES else db.session.get(Company, invitation.company_id).language,
     )

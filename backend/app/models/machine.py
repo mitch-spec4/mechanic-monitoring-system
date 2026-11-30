@@ -19,3 +19,5 @@ class Machine(db.Model):
     notes = db.Column(db.Text)
     # Custom fields' values ({field id: value}).
     custom = db.Column(db.JSON, nullable=False, default=dict, server_default="{}")
+    # Branches: the branch it belongs to (empty: the default branch).
+    branch_id = db.Column(db.Integer, db.ForeignKey("branch.id"), nullable=True, index=True)

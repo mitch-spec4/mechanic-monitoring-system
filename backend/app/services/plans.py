@@ -29,6 +29,7 @@ FEATURE_NAMES = {
     "reliability": N_("Downtime and reliability reports"),
     "automations": N_("Workflow automations"),
     "custom_fields": N_("Custom fields and statuses"),
+    "branches": N_("Multiple branches"),
 }
 # Everything else (jobs, worksheets, equipment, customers, photos, sign-off, reports, clock-in,
 # the team map, requests, booking and chat, offline mode) is in every plan.
@@ -40,7 +41,7 @@ PLANS = {
         "monthly_cents": 1_200_000,
         "mechanics": 30,
         "storage_gb": 100,
-        "features": ("insights", "maintenance", "forms", "crews", "scheduling", "routes", "costing", "reliability", "automations", "custom_fields"),
+        "features": ("insights", "maintenance", "forms", "crews", "scheduling", "routes", "costing", "reliability", "automations", "custom_fields", "branches"),
     },
 }
 ALL_FEATURES = tuple(FEATURE_NAMES)

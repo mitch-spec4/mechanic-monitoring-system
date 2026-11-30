@@ -164,6 +164,7 @@ export type Customer = {
   phone: string | null;
   user_id: number | null;
   two_factor_enabled: boolean;
+  branch_id?: number | null;
 };
 
 /** A customer in the customer list: how much equipment they have, and how much needs work. */
@@ -261,7 +262,7 @@ export type Review = {
 
 export type Notification = { id: number; title: string; message: string; type: string; is_read: boolean; created_at: string };
 
-export type Mechanic = { id: number; name: string; email: string; two_factor_enabled: boolean; pay_rate_cents?: number | null };
+export type Mechanic = { id: number; name: string; email: string; two_factor_enabled: boolean; pay_rate_cents?: number | null; branch_id?: number | null };
 
 export type Company = { id: number; name: string; location: string | null; contacts: { name: string; email: string }[] };
 
@@ -441,7 +442,7 @@ export type Subscription = {
 };
 
 /** What a plan can include beyond the basics (see backend/app/services/plans.py). */
-export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling" | "automations" | "custom_fields";
+export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling" | "automations" | "custom_fields" | "branches";
 
 export type Payment = {
   reference: string;
@@ -781,3 +782,26 @@ export type CustomFieldDef = { id: number; entity: CustomEntity; label: string; 
 export type CustomStatusDef = { id: number; name: string; core_status: string; active: boolean; position: number };
 export type CustomStatusRef = { id: number; name: string; core_status: string };
 export type CustomConfig = { fields: CustomFieldDef[]; statuses: CustomStatusDef[]; core_statuses: string[] };
+
+export type BranchSummary = {
+  id: number;
+  name: string;
+  address: string | null;
+  is_default: boolean;
+  technicians: number;
+  managers: number;
+  customers: number;
+  equipment: number;
+  open_jobs: number;
+};
+export type BranchComparison = {
+  id: number;
+  name: string;
+  technicians: number;
+  jobs_created: number;
+  jobs_completed: number;
+  open_jobs: number;
+  hours_clocked: number;
+  rating: number | null;
+  reviews: number;
+};

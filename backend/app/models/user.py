@@ -35,6 +35,8 @@ class User(db.Model):
     # When a manager removed this person. Someone whose work is in the history is kept (so the
     # history still names them) but can't sign in and is left out of lists (app/routes/users.py).
     removed_at = db.Column(db.DateTime)
+    # Branches: a technician's branch; for a manager, the branch they manage (empty: an owner, who sees every branch).
+    branch_id = db.Column(db.Integer, db.ForeignKey("branch.id"), nullable=True, index=True)
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
