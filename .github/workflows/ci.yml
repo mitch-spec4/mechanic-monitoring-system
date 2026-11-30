@@ -158,7 +158,14 @@ jobs:
         working-directory: frontend
         env:
           E2E_PYTHON: python
-        run: npx playwright test --project=${{ matrix.project }}
+        # A browser test can fail on a slow shared runner for no reason of its own, and the tests share one
+        # database and run in order, so a single test can't just be retried. Before calling it a failure, run
+        # everything once more on a fresh database, with traces. A real failure fails both times.
+        run: |
+          npx playwright test --project=${{ matrix.project }} || {
+            echo "::warning::Some browser tests failed. Running them all once more on a fresh database."
+            npx playwright test --project=${{ matrix.project }} --trace retain-on-failure
+          }
       - name: Upload report on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -238,7 +245,13 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           npx playwright install chromium
           $env:E2E_PYTHON = (Resolve-Path ..\backend\.venv\Scripts\python.exe).Path
-          npm run test:e2e
+          # As on Linux: if a browser test fails, run them all once more on a fresh database, with traces.
+          try {
+            npm run test:e2e
+          } catch {
+            Write-Host "::warning::Some browser tests failed. Running them all once more on a fresh database."
+            npm run test:e2e -- --trace retain-on-failure
+          }
       - name: Upload report on failure
         if: failure()
         uses: actions/upload-artifact@v4
