@@ -278,6 +278,27 @@ DK Engineering has a logo. The generator certificate shows the rule: its load an
 
 **In the demo data:** the Compressor C-55 has a **Running hours** meter with four readings (3,180 now) and a **500-hour service** due at 3,500, so a reading of 3,450 or more brings it due.
 
+## Downtime, failure codes and reliability
+
+**On the Business plan.**
+
+**Failure codes.** Each company has a list of **problems** (what went wrong), **causes** (why) and **actions** (what was done). It starts from a starter list in the company's language the first time it's needed (seven of each: "Won't start", "Wear and tear", "Replaced a part"…). Managers edit it under **Settings → Failure codes**: add codes, rename them (jobs that have a code show the new name), and switch them off (a switched-off code stays on jobs that have it but can't be picked again). On a job's page, the **Failure and downtime** card lets the technicians on the job, and managers, pick one of each. The job's history notes the change.
+
+**Downtime.** On the job's card, or on the equipment's page (**Downtime**), **Equipment is down** starts a period and **Back up** ends it. A period started from a job is linked to it. A piece of equipment has at most one open period, and periods can't overlap. Technicians start and end periods; managers can also correct the times of finished ones. Equipment with downtime counts as having history, so it can't be deleted.
+
+**The report.** Under **Reports**, below Insights and for the same range, **Reliability** shows:
+- failures (each downtime period that started in the range);
+- downtime hours (the part of every period inside the range; one still open runs to now);
+- **mean time between failures** (hours up in the range divided by failures; for the whole company and for each type, every piece of equipment counts towards the hours);
+- **mean time to repair** (the average length of the periods that have ended);
+- the top failing equipment and each equipment type, and the most common causes and problems on jobs completed in the range.
+
+It downloads as Excel or PDF, like Insights.
+
+**Also:** the data export has `downtime.csv` and `failure_codes.csv`; deleting a company deletes them. Deleting an unstarted job keeps its downtime, without the link.
+
+**In the demo data:** the Hydraulic Pump H-21 has been down for a day, and the Conveyor Line CL-4 stopped twice in the last two months.
+
 ## Checks
 
 ```bash

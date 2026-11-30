@@ -13,6 +13,8 @@ from app import create_app, db
 from app.models import (
     MaintenancePlan,
     Meter,
+    Downtime,
+    FailureCode,
     Site,
     ChecklistTemplate,
     ChecklistTemplateItem,
@@ -40,6 +42,7 @@ NOT_ID_SCOPED = {
     "/api/files/export/<token>",  # test_security: export links
     "/api/files/upload/<token>",  # test_media: upload tokens
     "/api/insights/export.<kind>",  # test_insights: a file format, no record
+    "/api/reliability/export.<kind>",  # test_reliability: a file format, no record
     "/api/legal/<name>",  # public pages
     "/api/feedback/<token>",  # test_feedback: one-time rating links, no signed-in user
     "/api/billing/webhooks/<name>",  # test_billing: a provider's signed webhooks, no record
@@ -86,7 +89,9 @@ def acme_records(data):
     db.session.flush()
     db.session.add(FormSubmission(company_id=acme, job_id=job, form_id=form.id, version_id=version.id, answers={"safe": "yes"}, status="completed", completed_at=utcnow()))
     meter = Meter(company_id=acme, machine_id=data["machine"], name="Engine hours", unit="hours")
-    db.session.add(meter)
+    code = FailureCode(company_id=acme, kind="problem", label="Leak")
+    downtime = Downtime(company_id=acme, machine_id=data["machine"], started_at=utcnow())
+    db.session.add_all([meter, code, downtime])
     db.session.commit()
     return {
         "tid": template.id,
@@ -108,6 +113,8 @@ def acme_records(data):
         "document": document.id,
         "service": service.id,
         "meter": meter.id,
+        "code": code.id,
+        "downtime": downtime.id,
         "form": form.id,
     }
 
@@ -164,6 +171,10 @@ def attempts(ids):
         ("PATCH", f"/api/meters/{ids['meter']}", {"name": "Stolen"}),
         ("DELETE", f"/api/meters/{ids['meter']}", None),
         ("POST", f"/api/meters/{ids['meter']}/readings", {"value": 1}),
+        ("PATCH", f"/api/failure-codes/{ids['code']}", {"label": "Stolen"}),
+        ("PUT", f"/api/jobs/{jid}/failure", {"problem": None}),
+        ("POST", f"/api/machines/{ids['mid']}/downtime", {}),
+        ("PATCH", f"/api/downtime/{ids['downtime']}", {"up": True}),
         ("POST", f"/api/machines/{ids['mid']}/documents", {"content_type": "application/pdf", "size": 10, "name": "x.pdf"}),
         ("POST", f"/api/machines/{ids['mid']}/documents/{ids['document']}/confirm", {}),
         ("DELETE", f"/api/machines/{ids['mid']}/documents/{ids['document']}", None),

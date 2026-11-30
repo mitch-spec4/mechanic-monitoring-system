@@ -5,6 +5,7 @@ from app.models.crew import EquipmentNote
 from app.models.constants import MACHINE_STATUSES
 from app.models.customer import Customer
 from app.models.equipment import MaintenancePlan, Meter, MeterReading, Site
+from app.models.reliability import Downtime
 from app.models.job import Job
 from app.models.machine import Machine
 from app.models.media import JobFile
@@ -131,7 +132,7 @@ def delete(mid):
         for model in (Job, ServiceRecord, ServiceRequest, Review)
     )
     # Meter readings are part of its history too.
-    has_history = has_history or MeterReading.query.join(Meter, Meter.id == MeterReading.meter_id).filter(Meter.machine_id == machine.id).first()
+    has_history = has_history or Downtime.query.filter_by(machine_id=machine.id).first() or MeterReading.query.join(Meter, Meter.id == MeterReading.meter_id).filter(Meter.machine_id == machine.id).first()
     if has_history:
         return jsonify(error=_("This equipment has service history and cannot be deleted. Mark it as Retired instead.")), 409
     audit.record("machine_deleted", user=current_user(), detail=machine.name)

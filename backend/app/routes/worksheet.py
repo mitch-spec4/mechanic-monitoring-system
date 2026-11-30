@@ -31,6 +31,7 @@ from app.services.worksheet import (
 )
 from app.services.catalog import service_summary
 from app.services.meters import job_meters
+from app.services.reliability import downtime_out, job_failure, open_downtime
 from app.services.crew import crew_out, on_job, read_mentions, technician_jobs
 from app.services.location import shift_at
 from app.services.notifications import notify
@@ -286,6 +287,11 @@ def job_detail(job, user):
         # Its equipment's meters, to record readings on the worksheet (plans with planned maintenance).
         meters=job_meters(job) if has_feature(job.company_id, "maintenance") else [],
     )
+    if has_feature(job.company_id, "reliability"):
+        # What went wrong, why and what was done; and whether its equipment is down now.
+        detail["failure"] = job_failure(job)
+        down = open_downtime(job.machine_id) if job.machine_id else None
+        detail["machine_down"] = downtime_out(down) if down else None
     if user.role == "boss" and has_feature(job.company_id, "costing"):
         # What it cost and what it made: managers only, on plans with job costing.
         detail["costing"] = job_costing(job, now)

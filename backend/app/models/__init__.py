@@ -18,3 +18,4 @@ from app.models.sync import ClientRequest
 from app.models.service import ServiceTemplate
 from app.models.forms import FormSubmission, FormTemplate, FormVersion
 from app.models.crew import EquipmentNote, JobCrewMember
+from app.models.reliability import Downtime, FailureCode

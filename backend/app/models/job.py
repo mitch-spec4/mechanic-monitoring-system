@@ -43,3 +43,7 @@ class Job(db.Model):
     signed_by_name = db.Column(db.String(120))
     signed_at = db.Column(db.DateTime)
     no_signature_reason = db.Column(db.Text)
+    # What went wrong, why, and what was done (the company's failure codes), from the worksheet.
+    failure_problem_id = db.Column(db.Integer, db.ForeignKey("failure_code.id"), nullable=True)
+    failure_cause_id = db.Column(db.Integer, db.ForeignKey("failure_code.id"), nullable=True)
+    failure_action_id = db.Column(db.Integer, db.ForeignKey("failure_code.id"), nullable=True)

@@ -1,6 +1,10 @@
 import { language, t } from "../i18n";
 import type {
   Colleague,
+  DowntimePeriod,
+  FailureCodes,
+  FailureKind,
+  Reliability,
   Meter,
   MeterUnit,
   StaffNote,
@@ -335,15 +339,15 @@ const range = (start: string, end: string) => `start=${encodeURIComponent(start)
 export const insights = (start: string, end: string) => api<{ insights: Insights }>(`/insights?${range(start, end)}`);
 
 /** Save the insights as an Excel workbook or a PDF: the browser's own download. */
-export async function downloadInsights(kind: "xlsx" | "pdf", start: string, end: string) {
-  const response = await fetch(apiUrl(`/api/insights/export.${kind}?${range(start, end)}`), { credentials: "include" }).catch(() => {
+export async function downloadInsights(kind: "xlsx" | "pdf", start: string, end: string, report: "insights" | "reliability" = "insights") {
+  const response = await fetch(apiUrl(`/api/${report}/export.${kind}?${range(start, end)}`), { credentials: "include" }).catch(() => {
     throw new ApiError(t("The download failed. Check your connection and try again."), 0, {});
   });
   if (!response.ok) {
     const data: ErrorBody = await response.json().catch(() => ({}));
     throw new ApiError(data.error || t("The download failed. Check your connection and try again."), response.status, data);
   }
-  const name = /filename="?([^";]+)"?/.exec(response.headers.get("Content-Disposition") || "")?.[1] || `insights.${kind}`;
+  const name = /filename="?([^";]+)"?/.exec(response.headers.get("Content-Disposition") || "")?.[1] || `${report}.${kind}`;
   const link = document.createElement("a");
   link.href = URL.createObjectURL(await response.blob());
   link.download = name;
@@ -470,6 +474,15 @@ export const updateMeter = (meterId: number, data: { name?: string; unit?: Meter
 export const deleteMeter = (meterId: number) => remove<{ machine: EquipmentDetail }>(`/meters/${meterId}`);
 export const addReading = (meterId: number, data: { value: string; reset?: boolean; note?: string; job_id?: number; reading_at?: string }) =>
   post<{ meter: Meter }>(`/meters/${meterId}/readings`, data);
+export const failureCodes = () => api<{ codes: FailureCodes }>("/failure-codes");
+export const addFailureCode = (kind: FailureKind, label: string) => post<{ codes: FailureCodes }>("/failure-codes", { kind, label });
+export const updateFailureCode = (id: number, data: { label?: string; active?: boolean }) => patch<{ codes: FailureCodes }>(`/failure-codes/${id}`, data);
+export const setJobFailure = (jobId: number, data: Partial<Record<FailureKind, number | null>>) => put<WithJob>(`/jobs/${jobId}/failure`, data);
+export const machineDown = (machineId: number, data: { note?: string; job_id?: number; started_at?: string } = {}) =>
+  post<{ downtime: DowntimePeriod[] }>(`/machines/${machineId}/downtime`, data);
+export const updateDowntime = (id: number, data: { up?: boolean; started_at?: string; ended_at?: string; note?: string }) =>
+  patch<{ downtime: DowntimePeriod[] }>(`/downtime/${id}`, data);
+export const reliability = (start: string, end: string) => api<{ reliability: Reliability }>(`/reliability?${range(start, end)}`);
 export const createPlanJob = (planId: number) => post<{ job_id: number; machine: EquipmentDetail }>(`/plans/${planId}/job`, {});
 export const sites = (customerId?: number) => api<{ sites: Site[] }>(customerId ? `/sites?customer_id=${customerId}` : "/sites");
 export const createSite = (data: Payload) => post<{ site: Site }>("/sites", data);

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
+  AlertOctagon,
   ArrowLeft,
   CalendarClock,
   CheckCircle2,
@@ -57,6 +58,7 @@ import { SkillTags } from "../components/ServiceCatalog";
 import JobFormsCard from "../components/JobFormsCard";
 import { CrewEditor, MentionNoteForm, crewNames } from "../components/Crew";
 import { JobMeters } from "../components/Meters";
+import { JobFailureCard } from "../components/Reliability";
 import { crewTime } from "../services/api";
 import { can } from "../lib/plan";
 
@@ -631,6 +633,12 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
               onAdd={(note, mentions) => run(() => queueNote(job, note, mentions))}
             />
             <p className="muted small">{t("Notes are for your team only; customers never see them.")}</p>
+          </Card>
+        )}
+
+        {!isCustomer && job.failure && (canEdit || user.role === "boss") && (
+          <Card title={t("Failure and downtime")} icon={<AlertOctagon size={16} />}>
+            <JobFailureCard job={job} onSaved={load} />
           </Card>
         )}
 
