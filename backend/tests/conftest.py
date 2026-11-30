@@ -1,11 +1,28 @@
 import os
+import sqlite3
 import sys
 from datetime import date
 
 import pytest
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ["APP_ENV"] = "test"
+
+
+@event.listens_for(Engine, "connect")
+def _sqlite_without_disk_flushes(dbapi_connection, _record):
+    """Test databases are thrown away, so nothing needs to survive a power cut. Every test builds a
+    schema (about 930 separate commits, each flushed to disk), and on Windows runners a flush takes
+    milliseconds: the whole suite took 33 minutes there against 4 on Linux. Without the flushes it
+    runs in a fraction of that. Only SQLite connections are touched (PostgreSQL ignores this)."""
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA synchronous=OFF")
+        cursor.execute("PRAGMA journal_mode=MEMORY")
+        cursor.close()
+
 
 from app import create_app, db, normalize_database_url  # noqa: E402
 from app.models import Company, Customer, Job, Machine, ServiceRecord, Shift, User  # noqa: E402
