@@ -89,7 +89,7 @@ def test_new_accounts_start_in_the_language_the_app_is_in(client):
 def test_company_settings(client, data, auth):
     boss = auth("boss@acme.test")
     settings = client.get("/api/company/settings", headers=boss).get_json()
-    assert {key: value for key, value in settings["settings"].items() if key != "booking"} == {
+    assert {key: value for key, value in settings["settings"].items() if key not in ("booking", "feedback")} == {
         "timezone": "Africa/Nairobi",
         "currency": "KES",
         "units": "metric",
@@ -102,7 +102,7 @@ def test_company_settings(client, data, auth):
     changed = client.patch(
         "/api/company/settings", headers=boss, json={"timezone": "Africa/Dar_es_Salaam", "currency": "TZS", "units": "imperial", "language": "sw"}
     )
-    assert {key: value for key, value in changed.get_json()["settings"].items() if key != "booking"} == {
+    assert {key: value for key, value in changed.get_json()["settings"].items() if key not in ("booking", "feedback")} == {
         "timezone": "Africa/Dar_es_Salaam",
         "currency": "TZS",
         "units": "imperial",

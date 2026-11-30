@@ -253,6 +253,8 @@ export type Report = {
   review_count: number;
   service_records: number;
   totals: { customers?: number; machines?: number; storage_bytes?: number; open_requests?: number };
+  /** Managers: each technician's average rating and how many reviews it's from. */
+  technician_ratings?: { id: number; name: string; rating: number; reviews: number }[];
 };
 
 export type Checklist = { id: number; job_type: string; items: { id: number; label: string; required: boolean }[] };

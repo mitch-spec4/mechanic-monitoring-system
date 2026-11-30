@@ -9,6 +9,7 @@ from app.models.media import JobFile
 from app.models.request import ServiceRequest
 from app.models.review import Review
 from app.models.service_record import ServiceRecord
+from app.models.user import User
 from app.utils.auth import current_user, roles
 
 bp = Blueprint("reports", __name__)
@@ -51,6 +52,7 @@ def report():
             .scalar(),
             "open_requests": open_requests(requests),
         }
+        technician_ratings = ratings_by_technician(reviews)
     elif user.role == "mechanic":
         totals = {
             "customers": records.with_entities(db.func.count(db.distinct(ServiceRecord.customer_id))).scalar(),
@@ -75,4 +77,17 @@ def report():
         review_count=review_count,
         service_records=records.count(),
         totals=totals,
+        # Managers: each technician's average rating and how many reviews it's from.
+        **({"technician_ratings": technician_ratings} if user.role == "boss" else {}),
     )
+
+
+def ratings_by_technician(reviews):
+    rows = (
+        reviews.join(User, User.id == Review.mechanic_id)
+        .with_entities(User.id, User.name, db.func.avg(Review.rating), db.func.count(Review.id))
+        .group_by(User.id, User.name)
+        .order_by(User.name)
+        .all()
+    )
+    return [{"id": uid, "name": name, "rating": round(float(average), 1), "reviews": count} for uid, name, average, count in rows]
