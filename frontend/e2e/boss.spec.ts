@@ -271,3 +271,14 @@ test("boss creates a checklist and uses it as a job type", async ({ page }) => {
   // Copied as soon as the job has a technician, so their phone has it before work starts (offline too).
   await expect(page.locator(".jobCard", { hasText: "Checklist" }).locator(".checklist li")).toHaveText([/Confirm mounting points/, /Commissioning test/]);
 });
+
+// A short screen (a small laptop, a phone): the sidebar scrolls to its last pages instead of running off
+// the bottom of the screen. It once did, and took Settings out of reach.
+test("on a short screen the sidebar scrolls to its last pages", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await signIn(page, "james@mechanicpro.test");
+  const last = page.locator('.sidebarNav [data-page="Help & Support"]');
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
+  await openPage(page, "Settings");
+});
