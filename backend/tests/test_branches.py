@@ -39,6 +39,26 @@ def test_the_first_look_makes_a_default_branch_with_everything_in_it(client, aut
     assert db.session.get(Job, data["job"]).branch_id == main["id"]
 
 
+def test_two_requests_making_the_default_branch_at_once(client, auth, data, business, monkeypatch):
+    """The other request made it between this one's look and its insert: this one uses that branch."""
+    from app.services import branches
+
+    made = branches.ensure_default_branch(data["acme"])
+    db.session.commit()
+    looks = []
+    real_look = branches.default_branch
+
+    def not_there_yet(company_id):
+        looks.append(company_id)
+        return None if len(looks) == 1 else real_look(company_id)
+
+    monkeypatch.setattr(branches, "default_branch", not_there_yet)
+    assert branches.ensure_default_branch(data["acme"]).id == made.id
+    db.session.commit()
+    assert Branch.query.filter_by(company_id=data["acme"]).count() == 1 and len(looks) == 2
+    assert client.get("/api/branches", headers=boss(auth)).status_code == 200
+
+
 def test_business_plan_only(client, auth, data):
     db.session.add(Subscription(company_id=data["acme"], plan="professional", interval="month", status="active"))
     db.session.commit()
