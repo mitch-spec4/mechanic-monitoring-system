@@ -9,9 +9,9 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   workers: 1,
-  // One retry on CI: a single slow moment on a shared runner shouldn't fail a whole pull request. A test
-  // that only passes the second time is listed as "flaky" in the report, so it still shows up.
-  retries: process.env.CI ? 1 : 0,
+  // No per-test retries: the tests share one database and run in order, so one can't simply run again.
+  // CI instead runs the whole suite a second time, on a fresh database, if it fails (see ci.yml).
+  retries: 0,
   timeout: 30_000,
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
@@ -25,8 +25,9 @@ export default defineConfig({
     // A fixed phone position (Nairobi) with location allowed; location.spec.ts also tests it blocked.
     geolocation: { latitude: -1.2995, longitude: 36.79, accuracy: 20 },
     permissions: ["geolocation"],
-    // Recording every test costs about a third of the run's CPU: record only the retry of a failed one.
-    trace: "on-first-retry",
+    // Recording every test costs about a third of the run's CPU, so CI records traces only on its
+    // second attempt at a failed run (ci.yml passes --trace then).
+    trace: process.env.CI ? "off" : "retain-on-failure",
   },
   // Each project needs a fresh database, so run one per invocation: --project=<name>.
   projects: [
