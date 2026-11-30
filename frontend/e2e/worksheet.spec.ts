@@ -18,7 +18,11 @@ test("mechanic fills in the worksheet and completes the job", async ({ page }) =
   await partForm.locator("input[name=quantity]").fill("2");
   await partForm.getByRole("button", { name: "Add" }).click();
   await expect(sheet.locator(".partList")).toContainText("Radiator cap");
-  await sheet.getByRole("button", { name: "Remove Radiator cap" }).click();
+  // Let it finish syncing first: for a moment the list can show the part as sent and as still waiting.
+  const radiatorCap = sheet.locator(".partList li", { hasText: "Radiator cap" });
+  await expect(radiatorCap.filter({ hasText: "Waiting to sync" })).toHaveCount(0);
+  await expect(radiatorCap).toHaveCount(1);
+  await radiatorCap.getByRole("button", { name: "Remove Radiator cap" }).click();
   await expect(sheet.locator(".partList")).not.toContainText("Radiator cap");
   await partForm.locator("input[name=name]").fill("Fan belt");
   await partForm.locator("input[name=quantity]").fill("1");
