@@ -27,6 +27,22 @@ DB_PATH.unlink(missing_ok=True)
 subprocess.run([sys.executable, "seed.py"], cwd=BACKEND, check=True)
 
 sys.path.insert(0, str(BACKEND))
+import sqlite3  # noqa: E402
+
+from sqlalchemy import event  # noqa: E402
+from sqlalchemy.engine import Engine  # noqa: E402
+
 from app import create_app  # noqa: E402
+
+
+@event.listens_for(Engine, "connect")
+def _no_disk_flushes(dbapi_connection, _record):
+    # This database is thrown away: skip the flush to disk on every commit (slow on Windows runners).
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA synchronous=OFF")
+        cursor.execute("PRAGMA journal_mode=MEMORY")
+        cursor.close()
+
 
 create_app().run(host="127.0.0.1", port=int(os.getenv("E2E_API_PORT", "5000")))
