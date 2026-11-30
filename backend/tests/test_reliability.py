@@ -231,3 +231,16 @@ def test_deleting_a_job_keeps_its_downtime(client, auth, data, business):
     client.post(f"/api/machines/{data['machine']}/downtime", headers=boss(auth), json={"job_id": job.id})
     assert client.delete(f"/api/jobs/{job.id}", headers=boss(auth)).status_code == 200
     assert Downtime.query.one().job_id is None
+
+
+def test_the_starter_list_survives_two_requests_at_once(client, auth, data, business):
+    """The second insert hits the unique (company, kind, label) and the list stays as it is."""
+    from app.services.reliability import ensure_codes
+
+    codes(client, auth)
+    db.session.add(FailureCode(company_id=data["acme"], kind="cause", label="Wear and tear"))
+    with pytest.raises(Exception):
+        db.session.flush()
+    db.session.rollback()
+    ensure_codes(data["acme"])
+    assert FailureCode.query.filter_by(company_id=data["acme"]).count() == 21
