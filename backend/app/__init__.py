@@ -188,6 +188,8 @@ def build_config():
         "MAX_PHOTO_MB": int(os.getenv("MAX_PHOTO_MB", "10")),
         "MAX_VIDEO_MB": int(os.getenv("MAX_VIDEO_MB", "50")),
         "MAX_DOCUMENT_MB": int(os.getenv("MAX_DOCUMENT_MB", "25")),
+        # No request body may be bigger than the biggest allowed file (plus a little); uploads have their own tighter limits.
+        "MAX_CONTENT_LENGTH": (max(int(os.getenv("MAX_PHOTO_MB", "10")), int(os.getenv("MAX_VIDEO_MB", "50")), int(os.getenv("MAX_DOCUMENT_MB", "25"))) + 2) * 1024 * 1024,
         "MAX_VIDEO_SECONDS": int(os.getenv("MAX_VIDEO_SECONDS", "60")),
         # Planning technicians' routes (app/services/routing.py): drive times from OpenRouteService
         # with a key, else straight lines driven at this average speed.

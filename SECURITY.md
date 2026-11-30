@@ -17,6 +17,7 @@ There is no security contact address yet, and none is made up here. **Owner: set
 | Guessing limits | Sign-in, reset, verification, feedback links and the paid-service paths are counted in the database (`auth_attempt`), so limits hold across restarts and processes (`services/rate_limit.py`). |
 | Who sees what | Three roles (boss, technician, customer). Every query is scoped to the user's company; customers see only their own records; plan limits are enforced on the server. Each test fixture has two companies and checks that data doesn't cross (`tests/conftest.py`, `test_company_scoping.py`, `test_security.py`). |
 | Input and output | Database access goes through SQLAlchemy; the only hand-written SQL is `PRAGMA foreign_keys=ON` and the health check's `select 1`. The front end never builds HTML from data (no `innerHTML`). Text holding markup or SQL is stored and returned as text (`test_injection_text_is_only_ever_text`). |
+| Request size | No request body may be larger than the biggest allowed file plus 2 MB (`MAX_CONTENT_LENGTH`); uploads have their own tighter limits; bigger bodies get a 413. |
 | Errors | An unexpected error is answered with a short message and no details; the details go to the log, and to Sentry if configured. |
 | Headers | Every answer: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (location and camera for the app only; microphone and the rest off). Pages: a `Content-Security-Policy` (scripts only from the app itself, no framing, no plugins, connections only to the app and the file bucket when one is used). Production: HSTS for a year. JSON answers: `Cache-Control: no-store`. |
 | Uploads | Only signed-in people. Photos and videos must be on a list of types (the type the browser declares: file contents are not scanned), with size and length limits and the plan's storage quota. Stored under a random server-chosen name. Documents download as attachments rather than opening in the page. |
@@ -28,8 +29,8 @@ There is no security contact address yet, and none is made up here. **Owner: set
 
 | Check | Result |
 | --- | --- |
-| Backend tests (`pytest`, SQLite) | 1,258 passed, 1 skipped (a backup-and-restore round trip that needs PostgreSQL and `pg_dump`) |
-| Hardening tests, `tests/test_hardening.py`: forged and tampered tokens refused; injection text stays text; unexpected errors give no details; headers on every answer and the policy on pages; the routing budget; the 25-point cap; lists capped at 1,000 rows | 8 passed |
+| Backend tests (`pytest`, SQLite) | 1,259 passed, 1 skipped (a backup-and-restore round trip that needs PostgreSQL and `pg_dump`) |
+| Hardening tests, `tests/test_hardening.py`: forged and tampered tokens refused; injection text stays text; unexpected errors give no details; headers on every answer and the policy on pages; the routing budget; the 25-point cap; lists capped at 1,000 rows; the request-size ceiling | 9 passed |
 | Browser tests, chromium (`npm run e2e`) | 108 passed (Chromium, 7 minutes); the same suite runs on Firefox, WebKit and a phone profile in CI |
 | Dependencies, Python: `pip-audit` on the pinned files and on every installed package, direct and indirect (59) | No known vulnerabilities |
 | Dependencies, JavaScript: `npm audit` | Shipped packages: 0. Including build tools: 4 moderate, all in the build-time chain `vite-plugin-pwa` → `workbox-build` → `glob` / `minimatch`; none reaches users. The fix is a major-version change of `vite-plugin-pwa`, not made here |
@@ -49,6 +50,7 @@ Severity is my judgement for this app, not a score from a scanner. "Cost" is whe
 | Drive-time lookups unbounded | Medium | Route planner | A manager (or a script with a manager's session) pressing "plan" repeatedly spends the routing provider's quota | 25 points per call; budget per company (20 a minute, 300 a day) and per site (35 and 450); then straight-line estimates | Yes | Fixed |
 | Map tiles default to OpenStreetMap's public server | Medium for production | `frontend/src/lib/mapTiles.ts` | Its usage policy rules out a busy site; it can block the app's maps | The tile address is configurable (`VITE_MAP_TILE_URL`) | Depends | Code fixed; **owner must choose a provider** |
 | Workflows used the default token permissions | Low | `.github/workflows` | A compromised step could write to the repository | `permissions: contents: read` on all three workflows | None | Fixed |
+| No ceiling on the size of an ordinary request body | Low | `app/__init__.py` | A very large body ties up a worker and memory | `MAX_CONTENT_LENGTH` set from the largest allowed file; tested | None | Fixed |
 | Lists without a page returned every row | Low | `utils/pages.py` | A large company's list slows or exhausts the server | Capped at 1,000 rows unless paged | None | Fixed |
 | Checkout address followed whatever the server sent | Low | `lib/route.ts` | A bad address could send the browser to a non-https page | Only `https://` addresses are followed | None | Fixed |
 | Colour contrast and control names failed WCAG AA | Medium (access) | Many pages | People with low vision or screen readers can't read or name parts of the app | Tokens and rules adjusted; names include the visible text | None | Fixed (automated checks only) |

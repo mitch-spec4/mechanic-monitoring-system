@@ -156,3 +156,11 @@ def test_a_list_asked_for_without_a_page_is_still_capped(client, auth, data, mon
     # Asking by page still reaches every row.
     paged = client.get("/api/jobs", headers=headers, query_string={"page": 1, "per_page": 50}).get_json()
     assert len(paged["jobs"]) == len(everything) and paged["total"] == len(everything)
+
+
+def test_a_request_body_over_the_ceiling_is_refused(app, client):
+    assert app.config["MAX_CONTENT_LENGTH"] >= 12 * 1024 * 1024  # the biggest file plus a little
+    app.config["MAX_CONTENT_LENGTH"] = 2000
+    response = client.post("/api/auth/login", json={"email": "a@b.test", "password": "x" * 5000})
+    assert response.status_code == 413
+    assert "Traceback" not in response.get_data(as_text=True)
