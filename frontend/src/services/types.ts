@@ -442,7 +442,7 @@ export type Subscription = {
 };
 
 /** What a plan can include beyond the basics (see backend/app/services/plans.py). */
-export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling" | "automations" | "custom_fields" | "branches" | "sms";
+export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling" | "automations" | "custom_fields" | "branches" | "sms" | "api";
 
 export type Payment = {
   reference: string;
@@ -813,4 +813,19 @@ export type SmsUsage = {
   limit: number;
   backend: string;
   recent: { id: number; customer: string | null; to: string | null; kind: string; body: string; status: "sent" | "skipped" | "failed"; detail: string | null; created_at: string }[];
+};
+
+/** API keys and webhooks (owners). */
+export type Integrations = {
+  keys: { id: number; name: string; prefix: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked: boolean }[];
+  webhooks: {
+    id: number;
+    url: string;
+    events: string[];
+    active: boolean;
+    recent: { id: number; event: string; status: "pending" | "delivered" | "failed"; attempts: number; last_status_code: number | null; last_error: string | null; created_at: string }[];
+  }[];
+  scopes: string[];
+  events: string[];
+  api_base: string;
 };

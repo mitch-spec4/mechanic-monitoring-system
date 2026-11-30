@@ -32,6 +32,7 @@ import { FailureCodeSettings } from "./Reliability";
 import { SkillsEditor } from "./Scheduling";
 import { CustomSettings } from "./CustomFields";
 import { SmsOptOut, SmsSettings } from "./Sms";
+import { CalendarLink } from "./Integrations";
 import { can } from "../lib/plan";
 
 type Props = { user: User; onUserChanged: (user: User) => void };
@@ -86,6 +87,7 @@ export default function SettingsPanel({ user, onUserChanged }: Props) {
       {user.role === "customer" && can(user, "sms") && <SmsOptOut user={user} />}
       {user.role === "boss" && <ServiceCatalog />}
       {user.role === "mechanic" && <LocationSettings />}
+      {user.role === "mechanic" && can(user, "api") && <CalendarLink />}
       {user.role === "mechanic" && can(user, "scheduling") && (
         <section className="settingsSection" aria-labelledby="settings-skills">
           <h3 id="settings-skills">{t("My skills and certificates")}</h3>

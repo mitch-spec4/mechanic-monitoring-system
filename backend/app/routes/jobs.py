@@ -39,7 +39,7 @@ from app.utils.auth import current_user, roles
 from app.utils.pages import listing, matches, only, wanted
 from app.utils.validation import ValidationError, choice, integer, iso_date, json_body, text
 from app.i18n import N_, _, local_time
-from app.services import audit, automations, custom_fields
+from app.services import audit, automations, custom_fields, integrations
 
 bp = Blueprint("jobs", __name__)
 
@@ -201,6 +201,7 @@ def create_job():
         notify(job.mechanic_id, N_("New job assigned"), N_("{title} was assigned to you."), "job", title=job.title)
     # Assigned by the manager in the form (an assignment a rule makes fires nothing more).
     assigned = bool(job.mechanic_id)
+    integrations.emit("job.created", job.company_id, integrations.job_payload(job))
     automations.fire("job_created", job.company_id, job=job)
     if assigned:
         automations.fire("job_assigned", job.company_id, job=job)
@@ -359,6 +360,10 @@ def change_status(job, user, new_status):
     visit_moved(job, old_status, new_status)
     # Planned maintenance: the plan's next due date moves on.
     plan_job_moved(job, new_status, happened_at())
+    # Webhooks: every status change, and completion on its own too.
+    integrations.emit("job.status_changed", job.company_id, integrations.job_payload(job) | {"from_status": old_status})
+    if new_status == "Completed":
+        integrations.emit("job.completed", job.company_id, integrations.job_payload(job))
 
 
 ON_THE_WAY_STATUSES = {"Assigned", "Accepted"}
@@ -444,6 +449,7 @@ def assign_mechanic(job, mechanic_id, user):
         record_event(job, user, "assigned", from_status=old_status, to_status=job.status, note=f"Assigned to {mechanic.name}", previous_mechanic_id=previous)
         copy_checklist(job)
         notify(mechanic_id, N_("New job assigned"), N_("{title} was assigned to you."), "job", title=job.title)
+        integrations.emit("job.assigned", job.company_id, integrations.job_payload(job))
         automations.fire("job_assigned", job.company_id, job=job)
     else:
         if crew_ids(job):

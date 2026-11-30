@@ -30,6 +30,12 @@ const ACTIONS: Record<string, string> = {
   plan_changed: mark("Plan changed by the payment provider"),
   data_exported: mark("Exported the company's data"),
   report_exported: mark("Downloaded insights"),
+  api_key_created: mark("Made an API key"),
+  api_key_revoked: mark("Revoked an API key"),
+  api_job_created: mark("Created a job through the API"),
+  api_job_updated: mark("Changed a job through the API"),
+  webhook_created: mark("Added a webhook"),
+  webhook_deleted: mark("Removed a webhook"),
   deletion_requested: mark("Asked to delete the company"),
   deletion_cancelled: mark("Cancelled deleting the company"),
 };

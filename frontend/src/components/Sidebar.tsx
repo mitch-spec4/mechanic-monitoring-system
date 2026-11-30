@@ -11,6 +11,7 @@ import {
   Bell,
   CalendarClock,
   CalendarRange,
+  Plug,
   Building,
   ClipboardCheck,
   ClipboardList,
@@ -55,6 +56,7 @@ const roleLinks = {
     [CalendarRange, mark("Schedule")],
     [Zap, mark("Automations")],
     [Building, mark("Branches")],
+    [Plug, mark("API & Integrations")],
     [RouteIcon, mark("Routes")],
     [Clock, mark("Shifts")],
     [BarChart3, mark("Reports")],
@@ -85,7 +87,7 @@ const utilityLinks = [
   [HelpCircle, mark("Help & Support")],
 ] as const;
 // Pages that need a feature the plan may not include: they show a lock, and an upgrade card when opened.
-const PAGE_FEATURES: Record<string, Feature> = { Routes: "routes", Forms: "forms", Schedule: "scheduling", Automations: "automations", Branches: "branches" };
+const PAGE_FEATURES: Record<string, Feature> = { Routes: "routes", Forms: "forms", Schedule: "scheduling", Automations: "automations", Branches: "branches", "API & Integrations": "api" };
 export const ROLE_NAMES: Record<Role, string> = { boss: mark("Boss"), mechanic: mark("Technician"), customer: mark("Customer") };
 
 function sidebarRows(role: Role, stats: Report): [string, number][] {

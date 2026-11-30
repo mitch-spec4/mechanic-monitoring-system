@@ -37,6 +37,8 @@ class User(db.Model):
     removed_at = db.Column(db.DateTime)
     # Branches: a technician's branch; for a manager, the branch they manage (empty: an owner, who sees every branch).
     branch_id = db.Column(db.Integer, db.ForeignKey("branch.id"), nullable=True, index=True)
+    # A technician's private calendar feed: only the hash of the link's token.
+    calendar_token_hash = db.Column(db.String(64), unique=True)
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)

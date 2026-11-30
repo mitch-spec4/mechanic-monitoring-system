@@ -402,6 +402,7 @@ Customers can opt out under their **Settings**; managers can also do it for them
 
 **Providers.** Behind one interface, chosen by `SMS_BACKEND`:
 
+| `API_RATE_LIMIT` | `120 per minute;5000 per day` | Public API requests per API key |
 | `SMS_BACKEND` | Needs | Notes |
 | --- | --- | --- |
 | `log` (default) | nothing | Written to the server log; nothing is sent or paid for. Development, tests and staging. |
@@ -411,6 +412,39 @@ Customers can opt out under their **Settings**; managers can also do it for them
 The app refuses to start if a provider is chosen without its keys. Texts cost money with either provider: pick one that covers your countries, decide how to price SMS for your customers, and keep the plan caps in `app/services/plans.py` in line with that. Replies such as STOP aren't read by the app; opt-outs are made in the app.
 
 **Also:** the data export has `text_messages.csv`; deleting a company deletes them.
+
+## Calendar feeds, API and webhooks
+
+**On the Business plan.**
+
+**Calendar feeds.** A technician opens **Settings → Your jobs in your calendar → Make my calendar link** and subscribes to the link in Google Calendar (From URL), Outlook (Subscribe from web) or Apple Calendar. The feed (`/api/calendar/<token>.ics`, iCalendar) lists their unfinished jobs, theirs and their crew's: booked visits at their time, others all day on their due date. Only a hash of the link is stored, and making a new link ends the old one.
+
+**API keys.** Under **API & Integrations**, an owner makes a key with a name and scopes (`jobs:read`, `jobs:write`, `equipment:read`, `customers:read`, `requests:read`). The key (`mp_…`) is shown once and stored as a hash, and can be revoked. Making and revoking keys, and every change made through the API, go into the activity log.
+
+**The API (v1).** `https://<your site>/api/v1` with `Authorization: Bearer <key>`; `GET /api/v1` lists it.
+
+| Request | Scope |
+| --- | --- |
+| `GET /api/v1/jobs` (`?status=`, `?page=`, `?per_page=` up to 200), `GET /api/v1/jobs/{id}` | `jobs:read` |
+| `POST /api/v1/jobs`, `PATCH /api/v1/jobs/{id}` (title, description, priority, job type, due date) | `jobs:write` |
+| `GET /api/v1/equipment`, `/api/v1/equipment/{id}` | `equipment:read` |
+| `GET /api/v1/customers`, `/api/v1/customers/{id}` | `customers:read` |
+| `GET /api/v1/requests`, `/api/v1/requests/{id}` | `requests:read` |
+
+Everything is limited to the key's company. Statuses aren't changed through the API: they stay with people in the app. Each key may make `API_RATE_LIMIT` requests (default `120 per minute;5000 per day`); more get 429.
+
+**Webhooks.** An owner adds an https address and the events it wants: `job.created`, `job.assigned`, `job.status_changed`, `job.completed`, `request.created`. The signing secret is shown once.
+
+Each event is POSTed as JSON with these headers:
+- `X-MechanicPro-Event`, `X-MechanicPro-Delivery`;
+- `X-MechanicPro-Timestamp`;
+- `X-MechanicPro-Signature: sha256=<HMAC-SHA256(secret, "<timestamp>.<body>")>`.
+
+Check the signature (and that the timestamp is recent) before trusting a delivery. Delivery is tried at once. Without a 2xx answer within 8 seconds, it's retried after 1, 5, 30, 120 and 720 minutes, then given up; the page shows the last ten deliveries of each webhook. Addresses must be https, and ones that resolve to private, local or cloud-metadata addresses are refused, when saved and again when sent.
+
+**Retries need a schedule.** `/api/cron/webhooks`, with the same `Authorization: Bearer <CRON_SECRET>` as the daily run, sends the retries that are due. Call it every few minutes from any scheduler; the daily run sends them too, so without it retries wait until the next day. It isn't in `render.yaml`, because an extra Render cron job costs money: add one if you use webhooks.
+
+**Also:** the data export has `api_keys.csv` and `webhooks.csv` without the key hashes, signing secrets or calendar links. Deleting a company deletes its keys, webhooks and deliveries.
 
 ## Checks
 

@@ -37,6 +37,7 @@ OWNER_ONLY_PREFIXES = (
     "/api/company",
     "/api/branches",
     "/api/sms",
+    "/api/integrations",
 )
 
 

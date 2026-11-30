@@ -2520,3 +2520,39 @@ small .crewTag {
   margin-bottom: 6px;
   font-size: 13px;
 }
+
+/* API & integrations */
+.onceBox {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(22, 163, 74, 0.4);
+  border-radius: 10px;
+  background: rgba(22, 163, 74, 0.08);
+}
+.onceBox code {
+  overflow-wrap: anywhere;
+}
+.onceBox button {
+  justify-self: start;
+}
+.integrationForm {
+  margin: 8px 0 20px;
+}
+.webhookCard {
+  margin-bottom: 12px;
+}
+.webhookCard .ruleList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.apiDocs pre {
+  overflow-x: auto;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(100, 116, 139, 0.12);
+  font-size: 12px;
+}

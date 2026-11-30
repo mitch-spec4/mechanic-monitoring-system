@@ -18,7 +18,9 @@ from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 
 from app import db
 from app.models import (
+    ApiKey,
     AuditEvent,
+    WebhookEndpoint,
     Branch,
     AutomationRule,
     AutomationRun,
@@ -66,7 +68,19 @@ from app.utils.time import utcnow
 LINK_DAYS = 7
 # Never leave the server, whatever table they're in.
 # The payment token can charge the saved card (with the provider key), so it stays out too.
-SECRET_COLUMNS = {"password_hash", "totp_secret", "totp_last_step", "code", "code_hash", "token_hash", "payment_token"}
+SECRET_COLUMNS = {
+    "password_hash",
+    "totp_secret",
+    "totp_last_step",
+    "code",
+    "code_hash",
+    "token_hash",
+    "payment_token",
+    # API keys, webhook signing secrets and calendar links.
+    "key_hash",
+    "secret",
+    "calendar_token_hash",
+}
 
 
 def _rows(model, query):
@@ -109,6 +123,8 @@ def _tables(company_id):
         "service_requests": (ServiceRequest, ServiceRequest.query.filter_by(company_id=company_id)),
         "customer_messages": (CustomerMessage, CustomerMessage.query.filter_by(company_id=company_id)),
         "reviews": (Review, Review.query.filter_by(company_id=company_id)),
+        "api_keys": (ApiKey, ApiKey.query.filter_by(company_id=company_id)),
+        "webhooks": (WebhookEndpoint, WebhookEndpoint.query.filter_by(company_id=company_id)),
         "text_messages": (SmsMessage, SmsMessage.query.filter_by(company_id=company_id)),
         "automation_rules": (AutomationRule, AutomationRule.query.filter_by(company_id=company_id)),
         "automation_log": (AutomationRun, AutomationRun.query.filter_by(company_id=company_id)),

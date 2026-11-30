@@ -1,6 +1,7 @@
 import { language, t } from "../i18n";
 import type {
   Colleague,
+  Integrations,
   SmsUsage,
   BranchComparison,
   BranchSummary,
@@ -554,6 +555,13 @@ export const compareBranches = (start: string, end: string) => api<{ range: { st
 export const smsUsage = () => api<{ sms: SmsUsage }>("/sms");
 export const saveSms = (enabled: boolean) => patch<{ sms: SmsUsage }>("/sms", { enabled });
 export const smsOptOut = (optOut: boolean) => patch<{ opt_out: boolean }>("/sms/opt-out", { opt_out: optOut });
+export const integrations = () => api<Integrations>("/integrations");
+export const addApiKey = (name: string, scopes: string[]) => post<Integrations & { key: string }>("/integrations/keys", { name, scopes });
+export const revokeApiKey = (id: number) => post<Integrations>(`/integrations/keys/${id}/revoke`, {});
+export const addWebhook = (url: string, events: string[]) => post<Integrations & { secret: string }>("/integrations/webhooks", { url, events });
+export const updateWebhook = (id: number, data: { active?: boolean; events?: string[] }) => patch<Integrations>(`/integrations/webhooks/${id}`, data);
+export const deleteWebhook = (id: number) => remove<Integrations>(`/integrations/webhooks/${id}`);
+export const calendarLink = () => post<{ url: string }>("/integrations/calendar", {});
 export const createPlanJob = (planId: number) => post<{ job_id: number; machine: EquipmentDetail }>(`/plans/${planId}/job`, {});
 export const sites = (customerId?: number) => api<{ sites: Site[] }>(customerId ? `/sites?customer_id=${customerId}` : "/sites");
 export const createSite = (data: Payload) => post<{ site: Site }>("/sites", data);

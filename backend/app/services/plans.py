@@ -31,6 +31,7 @@ FEATURE_NAMES = {
     "custom_fields": N_("Custom fields and statuses"),
     "branches": N_("Multiple branches"),
     "sms": N_("Text message reminders"),
+    "api": N_("Calendar feeds, API and webhooks"),
 }
 # Everything else (jobs, worksheets, equipment, customers, photos, sign-off, reports, clock-in,
 # the team map, requests, booking and chat, offline mode) is in every plan.
@@ -42,7 +43,7 @@ PLANS = {
         "monthly_cents": 1_200_000,
         "mechanics": 30,
         "storage_gb": 100,
-        "features": ("insights", "maintenance", "forms", "crews", "scheduling", "routes", "costing", "reliability", "automations", "custom_fields", "branches", "sms"),
+        "features": ("insights", "maintenance", "forms", "crews", "scheduling", "routes", "costing", "reliability", "automations", "custom_fields", "branches", "sms", "api"),
         "sms_month": 1000,
     },
 }

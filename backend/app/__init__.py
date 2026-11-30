@@ -136,6 +136,11 @@ def build_config():
         "LOGIN_RATE_LIMIT": os.getenv("LOGIN_RATE_LIMIT", "10 per minute;50 per hour"),
         # Wrong feedback links from one address (stops guessing the one-time links).
         "FEEDBACK_RATE_LIMIT": os.getenv("FEEDBACK_RATE_LIMIT", "20 per hour"),
+        # The public API: requests per API key.
+        "API_RATE_LIMIT": os.getenv("API_RATE_LIMIT", "120 per minute;5000 per day"),
+        # Webhooks: deliver while the request runs (tests), and allow private addresses (tests only).
+        "WEBHOOKS_INLINE": False,
+        "WEBHOOKS_ALLOW_PRIVATE": False,
         # Workflow automations: at most this many rule runs per company an hour.
         "AUTOMATION_HOURLY_LIMIT": int(os.getenv("AUTOMATION_HOURLY_LIMIT", "200")),
         # Account emails (verification, password reset) one address can be sent.
@@ -311,6 +316,8 @@ def create_app(overrides=None):
     from app.routes.custom import bp as custom
     from app.routes.branches import bp as branches
     from app.routes.sms import bp as sms
+    from app.routes.integrations import bp as integrations, feed_bp as calendar_feed
+    from app.routes.public_api import bp as public_api
     from app.routes.jobs import bp as jobs
     from app.routes.maintenance import bp as maintenance
     from app.routes.legal import bp as legal
@@ -355,6 +362,9 @@ def create_app(overrides=None):
     app.register_blueprint(custom, url_prefix="/api/custom")
     app.register_blueprint(branches, url_prefix="/api/branches")
     app.register_blueprint(sms, url_prefix="/api/sms")
+    app.register_blueprint(integrations, url_prefix="/api/integrations")
+    app.register_blueprint(calendar_feed, url_prefix="/api/calendar")
+    app.register_blueprint(public_api, url_prefix="/api/v1")
     app.register_blueprint(shifts, url_prefix="/api/shifts")
     app.register_blueprint(location, url_prefix="/api/location")
     app.register_blueprint(billing, url_prefix="/api")

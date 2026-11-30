@@ -13,6 +13,8 @@ from app import create_app, db
 from app.models import (
     MaintenancePlan,
     Meter,
+    ApiKey,
+    WebhookEndpoint,
     Branch,
     CustomField,
     CustomStatus,
@@ -50,6 +52,11 @@ NOT_ID_SCOPED = {
     "/api/reliability/export.<kind>",  # test_reliability: a file format, no record
     "/api/legal/<name>",  # public pages
     "/api/feedback/<token>",  # test_feedback: one-time rating links, no signed-in user
+    "/api/calendar/<token>.ics",  # test_integrations: private calendar links, no signed-in user
+    "/api/v1/jobs/<int:jid>",  # test_integrations: the public API, with API keys
+    "/api/v1/equipment/<int:mid>",
+    "/api/v1/customers/<int:cid>",
+    "/api/v1/requests/<int:rid>",
     "/api/billing/webhooks/<name>",  # test_billing: a provider's signed webhooks, no record
     "/static/<path:filename>",
 }
@@ -101,7 +108,9 @@ def acme_records(data):
     field = CustomField(company_id=acme, entity="job", label="PO", kind="text")
     status = CustomStatus(company_id=acme, name="Briefed", core_status="Assigned")
     branch = Branch(company_id=acme, name="East")
-    db.session.add_all([meter, code, downtime, skill, rule, field, status, branch])
+    api_key = ApiKey(company_id=acme, name="ERP", prefix="abcd1234", key_hash="0" * 64, scopes=["jobs:read"])
+    webhook = WebhookEndpoint(company_id=acme, url="https://hooks.example.com/x", secret="whsec_x", events=["job.created"])
+    db.session.add_all([meter, code, downtime, skill, rule, field, status, branch, api_key, webhook])
     db.session.commit()
     return {
         "tid": template.id,
@@ -130,6 +139,8 @@ def acme_records(data):
         "field": field.id,
         "status": status.id,
         "branch": branch.id,
+        "api_key": api_key.id,
+        "webhook": webhook.id,
         "form": form.id,
     }
 
@@ -202,6 +213,9 @@ def attempts(ids):
         ("PATCH", f"/api/branches/{ids['branch']}", {"name": "Stolen"}),
         ("DELETE", f"/api/branches/{ids['branch']}", None),
         ("POST", f"/api/branches/{ids['branch']}/assign", {"kind": "job", "id": jid}),
+        ("POST", f"/api/integrations/keys/{ids['api_key']}/revoke", None),
+        ("PATCH", f"/api/integrations/webhooks/{ids['webhook']}", {"active": False}),
+        ("DELETE", f"/api/integrations/webhooks/{ids['webhook']}", None),
         ("POST", f"/api/machines/{ids['mid']}/documents", {"content_type": "application/pdf", "size": 10, "name": "x.pdf"}),
         ("POST", f"/api/machines/{ids['mid']}/documents/{ids['document']}/confirm", {}),
         ("DELETE", f"/api/machines/{ids['mid']}/documents/{ids['document']}", None),

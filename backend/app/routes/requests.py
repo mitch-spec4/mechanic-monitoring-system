@@ -145,6 +145,10 @@ def create_request():
     notify_bosses(user.company_id, N_("New customer service request"), N_("{subject} was submitted."), "request", subject=service_request.subject)
     db.session.flush()
     request_fired(service_request)
+    from app.routes.public_api import request_out
+    from app.services.integrations import emit
+
+    emit("request.created", service_request.company_id, request_out(service_request))
     db.session.commit()
     return jsonify(id=service_request.id), 201
 
