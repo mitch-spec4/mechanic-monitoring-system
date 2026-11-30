@@ -154,6 +154,10 @@ def delete_user(uid):
     if open_jobs:
         return jsonify(error=_("Reassign {name}'s open jobs first ({count}).", name=user.name, count=open_jobs)), 409
     leave_open_crews(user)
+    # Their skills and certificates go with them.
+    from app.models.skills import TechnicianSkill
+
+    TechnicianSkill.query.filter_by(user_id=user.id).delete()
     email = user.email
     try:
         with db.session.begin_nested():

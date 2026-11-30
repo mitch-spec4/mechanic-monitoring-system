@@ -287,6 +287,7 @@ def create_app(overrides=None):
     from app.routes.feedback import bp as feedback
     from app.routes.forms import bp as forms
     from app.routes.reliability import bp as reliability
+    from app.routes.skills import bp as skills
     from app.routes.jobs import bp as jobs
     from app.routes.maintenance import bp as maintenance
     from app.routes.legal import bp as legal
@@ -326,6 +327,7 @@ def create_app(overrides=None):
     app.register_blueprint(equipment, url_prefix="/api")
     app.register_blueprint(forms, url_prefix="/api")
     app.register_blueprint(reliability, url_prefix="/api")
+    app.register_blueprint(skills, url_prefix="/api")
     app.register_blueprint(shifts, url_prefix="/api/shifts")
     app.register_blueprint(location, url_prefix="/api/location")
     app.register_blueprint(billing, url_prefix="/api")

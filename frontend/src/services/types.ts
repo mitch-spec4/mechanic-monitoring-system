@@ -270,7 +270,7 @@ export type Report = {
   technician_ratings?: { id: number; name: string; rating: number; reviews: number }[];
 };
 
-export type Checklist = { id: number; job_type: string; items: { id: number; label: string; required: boolean }[] };
+export type Checklist = { id: number; job_type: string; items: { id: number; label: string; required: boolean }[]; skills: string[] };
 
 // ---------- Clock in and location ----------
 
@@ -433,7 +433,7 @@ export type Subscription = {
 };
 
 /** What a plan can include beyond the basics (see backend/app/services/plans.py). */
-export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability";
+export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability" | "scheduling";
 
 export type Payment = {
   reference: string;
@@ -715,4 +715,22 @@ export type Reliability = {
   causes: { label: string; count: number }[];
   problems: { label: string; count: number }[];
   coded_jobs: number;
+};
+
+/** A skill or certificate a technician has; expires_on empty when it doesn't expire. */
+export type TechnicianSkill = { id: number; name: string; reference: string | null; expires_on: string | null };
+
+/** Technicians ranked for a job, best first, with short reasons; the manager chooses. */
+export type Suggestions = {
+  required_skills: string[];
+  technicians: {
+    id: number;
+    name: string;
+    score: number;
+    missing_skills: string[];
+    open_jobs: number;
+    distance_km: number | null;
+    clocked_in: boolean;
+    reasons: string[];
+  }[];
 };

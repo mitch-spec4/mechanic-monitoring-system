@@ -13,6 +13,7 @@ from app import create_app, db
 from app.models import (
     MaintenancePlan,
     Meter,
+    TechnicianSkill,
     Downtime,
     FailureCode,
     Site,
@@ -91,7 +92,8 @@ def acme_records(data):
     meter = Meter(company_id=acme, machine_id=data["machine"], name="Engine hours", unit="hours")
     code = FailureCode(company_id=acme, kind="problem", label="Leak")
     downtime = Downtime(company_id=acme, machine_id=data["machine"], started_at=utcnow())
-    db.session.add_all([meter, code, downtime])
+    skill = TechnicianSkill(company_id=acme, user_id=mechanic, name="Electrical")
+    db.session.add_all([meter, code, downtime, skill])
     db.session.commit()
     return {
         "tid": template.id,
@@ -115,6 +117,7 @@ def acme_records(data):
         "meter": meter.id,
         "code": code.id,
         "downtime": downtime.id,
+        "skill": skill.id,
         "form": form.id,
     }
 
@@ -175,6 +178,11 @@ def attempts(ids):
         ("PUT", f"/api/jobs/{jid}/failure", {"problem": None}),
         ("POST", f"/api/machines/{ids['mid']}/downtime", {}),
         ("PATCH", f"/api/downtime/{ids['downtime']}", {"up": True}),
+        ("GET", f"/api/users/{ids['uid']}/skills", None),
+        ("POST", f"/api/users/{ids['uid']}/skills", {"name": "Stolen"}),
+        ("PATCH", f"/api/skills/{ids['skill']}", {"name": "Stolen"}),
+        ("DELETE", f"/api/skills/{ids['skill']}", None),
+        ("GET", f"/api/jobs/{jid}/suggestions", None),
         ("POST", f"/api/machines/{ids['mid']}/documents", {"content_type": "application/pdf", "size": 10, "name": "x.pdf"}),
         ("POST", f"/api/machines/{ids['mid']}/documents/{ids['document']}/confirm", {}),
         ("DELETE", f"/api/machines/{ids['mid']}/documents/{ids['document']}", None),

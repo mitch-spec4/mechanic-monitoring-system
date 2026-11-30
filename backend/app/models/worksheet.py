@@ -54,6 +54,8 @@ class ChecklistTemplate(db.Model):
     company_id = db.Column(db.Integer, db.ForeignKey("company.id"), nullable=False, index=True)
     job_type = db.Column(db.String(80), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+    # The skills this type of job needs ("Electrical"), for suggestions and warnings when assigning.
+    skills = db.Column(db.JSON, nullable=False, default=list, server_default="[]")
 
 
 class ChecklistTemplateItem(db.Model):

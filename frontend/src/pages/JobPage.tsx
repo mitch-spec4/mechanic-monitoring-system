@@ -59,6 +59,7 @@ import JobFormsCard from "../components/JobFormsCard";
 import { CrewEditor, MentionNoteForm, crewNames } from "../components/Crew";
 import { JobMeters } from "../components/Meters";
 import { JobFailureCard } from "../components/Reliability";
+import { SuggestionsCard } from "../components/Scheduling";
 import { crewTime } from "../services/api";
 import { can } from "../lib/plan";
 
@@ -645,6 +646,12 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
         {!isCustomer && (job.meters?.length ?? 0) > 0 && (canEdit || user.role === "boss") && (
           <Card title={t("Meter readings")} icon={<Gauge size={16} />}>
             <JobMeters meters={job.meters ?? []} jobId={job.id} onSaved={load} />
+          </Card>
+        )}
+
+        {user.role === "boss" && can(user, "scheduling") && job.status !== "Completed" && job.status !== "Cancelled" && (
+          <Card title={t("Suggested technicians")} icon={<Users size={16} />}>
+            <SuggestionsCard job={job} onAssigned={load} />
           </Card>
         )}
 
