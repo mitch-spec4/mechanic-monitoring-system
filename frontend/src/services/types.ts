@@ -142,6 +142,8 @@ export type EquipmentDetail = Machine & {
   meters: Meter[];
   meter_units: MeterUnit[];
   can_record_readings: boolean;
+  /** When it went down and came back up (staff, plans with reliability reports). */
+  downtime?: DowntimePeriod[];
   /** Notes only staff see (missing for customers). */
   staff_notes?: StaffNote[];
   /** Forms completed on its jobs (customers: the certificates). */
@@ -389,6 +391,9 @@ export type JobDetail = {
   position?: Position | null;
   /** Its equipment's meters, to record readings on the worksheet. */
   meters?: JobMeter[];
+  /** Plans with reliability reports: what went wrong, why and what was done; and whether its equipment is down. */
+  failure?: Record<FailureKind, { id: number; label: string } | null>;
+  machine_down?: DowntimePeriod | null;
   /** Managers only: what it cost and made. */
   costing?: Costing;
   can_edit?: boolean;
@@ -428,7 +433,7 @@ export type Subscription = {
 };
 
 /** What a plan can include beyond the basics (see backend/app/services/plans.py). */
-export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews";
+export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews" | "reliability";
 
 export type Payment = {
   reference: string;
@@ -680,3 +685,34 @@ export type MeterReading = {
 };
 /** A meter on a job's worksheet: its current value only. */
 export type JobMeter = Pick<Meter, "id" | "name" | "unit" | "current" | "current_at">;
+
+export type FailureKind = "problem" | "cause" | "action";
+export type FailureCode = { id: number; kind: FailureKind; label: string; active: boolean; position: number };
+export type FailureCodes = Record<FailureKind, FailureCode[]>;
+
+/** A time a piece of equipment was down; ended_at is empty while it still is. */
+export type DowntimePeriod = {
+  id: number;
+  machine_id: number;
+  job_id: number | null;
+  started_at: string;
+  ended_at: string | null;
+  hours: number;
+  note: string | null;
+  recorded_by: string | null;
+  ended_by: string | null;
+};
+
+/** Reliability numbers: hours are 1 decimal; MTBF and MTTR are empty without failures or repairs. */
+export type ReliabilityNumbers = { downtime_hours: number; failures: number; mtbf_hours: number | null; mttr_hours: number | null };
+export type ReliabilityEquipment = ReliabilityNumbers & { id: number; name: string; equipment_type: string | null; customer: string | null };
+export type Reliability = {
+  range: { start: string; end: string };
+  totals: ReliabilityNumbers & { machines: number };
+  equipment: ReliabilityEquipment[];
+  top_failing: ReliabilityEquipment[];
+  by_type: (ReliabilityNumbers & { equipment_type: string; machines: number })[];
+  causes: { label: string; count: number }[];
+  problems: { label: string; count: number }[];
+  coded_jobs: number;
+};

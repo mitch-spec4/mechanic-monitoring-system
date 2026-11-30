@@ -28,6 +28,8 @@ import Field from "./Field";
 import MapPicker from "./MapPicker";
 import "./Forms.css";
 import ServiceCatalog from "./ServiceCatalog";
+import { FailureCodeSettings } from "./Reliability";
+import { can } from "../lib/plan";
 
 type Props = { user: User; onUserChanged: (user: User) => void };
 
@@ -75,6 +77,7 @@ export default function SettingsPanel({ user, onUserChanged }: Props) {
       {user.role === "boss" && <LogoSettings />}
       {user.role === "boss" && <BookingSettingsForm />}
       {user.role === "boss" && <FeedbackSettingsForm />}
+      {user.role === "boss" && can(user, "reliability") && <FailureCodeSettings />}
       {user.role === "boss" && <ServiceCatalog />}
       {user.role === "mechanic" && <LocationSettings />}
       <ChangePassword />

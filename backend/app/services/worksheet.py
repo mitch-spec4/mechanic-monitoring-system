@@ -166,3 +166,6 @@ def delete_job_children(job):
         model.query.filter_by(job_id=job.id).delete()
     # Readings belong to the equipment's history: they stay, without the job.
     MeterReading.query.filter_by(job_id=job.id).update({"job_id": None})
+    from app.models.reliability import Downtime
+
+    Downtime.query.filter_by(job_id=job.id).update({"job_id": None})

@@ -34,6 +34,7 @@ from app.models import (
     MaintenancePlan,
     Meter,
     MeterReading,
+    Downtime,
     Notification,
     Payment,
     Review,
@@ -226,6 +227,22 @@ def populate(company, tag=None, password=None):
             company_id=company.id, machine_id=compressor.id, title="500-hour service", job_type="Preventive maintenance",
             trigger="reading", meter_id=hours.id, every_reading=500, next_reading=3500,
         )
+    )
+
+    # Downtime for the reliability report: the pump is down now (it's under repair); the conveyor
+    # stopped twice in the last two months.
+    db.session.add_all(
+        [
+            Downtime(company_id=company.id, machine_id=pump.id, started_at=now - timedelta(hours=26), note="Losing pressure", recorded_by=mitch.id),
+            Downtime(
+                company_id=company.id, machine_id=conveyor.id, started_at=now - timedelta(days=50), ended_at=now - timedelta(days=50) + timedelta(hours=5),
+                note="Belt snapped", recorded_by=brian.id, ended_by=brian.id,
+            ),
+            Downtime(
+                company_id=company.id, machine_id=conveyor.id, started_at=now - timedelta(days=12), ended_at=now - timedelta(days=12) + timedelta(hours=3),
+                note="Motor tripped", recorded_by=brian.id, ended_by=brian.id,
+            ),
+        ]
     )
 
     checklists = {}

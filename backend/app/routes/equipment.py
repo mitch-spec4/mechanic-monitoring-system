@@ -19,7 +19,7 @@ from app.services import equipment, meters
 from app.models.crew import EquipmentNote
 from app.services.crew import on_job, read_mentions, technician_jobs
 from app.services.notifications import notify
-from app.services.billing import check_storage, require_feature
+from app.services.billing import check_storage, has_feature, require_feature
 from app.services.storage import storage
 from app.services.sync import happened_at
 from app.utils.auth import current_user, roles
@@ -150,6 +150,12 @@ def certificates_out(machine, job_by_id, user):
     return out
 
 
+def machine_downtime(machine):
+    from app.routes.reliability import machine_downtime as periods
+
+    return periods(machine)
+
+
 def detail_out(machine, user):
     company_today = equipment.company_today(machine_company(machine))
     customer = db.session.get(Customer, machine.customer_id)
@@ -185,6 +191,12 @@ def detail_out(machine, user):
         meters=[meters.meter_out(meter) for meter in Meter.query.filter_by(machine_id=machine.id).order_by(Meter.name).all()],
         meter_units=list(meters.UNITS),
         can_record_readings=user.role in ("boss", "mechanic"),
+        # When it went down and came back up (staff, plans with reliability reports).
+        **(
+            {"downtime": machine_downtime(machine)}
+            if user.role in ("boss", "mechanic") and has_feature(machine.company_id, "reliability")
+            else {}
+        ),
         jobs=[
             {
                 "id": job.id,

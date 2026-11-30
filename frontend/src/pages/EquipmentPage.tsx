@@ -25,6 +25,7 @@ import { addMachineNote, apiUrl, catalog, createJob, createPlan, createPlanJob, 
 import type { CatalogService, EquipmentDetail, MaintenancePlan, Meter, PlanTrigger, StaffNote } from "../services/types";
 import { METER_UNITS, MetersCard, readingText } from "../components/Meters";
 import { MentionNoteForm } from "../components/Crew";
+import { DowntimeCard } from "../components/Reliability";
 import { servicesFor } from "../components/JobForms";
 import { CertificateList } from "../components/JobFormsCard";
 import { can } from "../lib/plan";
@@ -204,6 +205,7 @@ export default function EquipmentPage({ machineId, user, onBack, onOpenJob, onOp
         {(machine.can_edit || machine.plans.length > 0) && <PlansCard machine={machine} user={user} onChanged={setMachine} onOpenJob={onOpenJob} openable={openable} />}
         {machine.can_edit && <ServiceShortcuts machine={machine} onOpenJob={onOpenJob} />}
         <DocumentsCard machine={machine} user={user} onChanged={setMachine} />
+        {machine.downtime && <DowntimeCard machine={machine} onChanged={(downtime) => setMachine({ ...machine, downtime })} />}
         {machine.staff_notes && <StaffNotesCard machine={machine} onChanged={(notes) => setMachine({ ...machine, staff_notes: notes })} />}
         {machine.certificates.length > 0 && (
           <section className="jobCard" aria-labelledby="equipment-certificates">

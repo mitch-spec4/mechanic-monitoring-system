@@ -25,6 +25,7 @@ FEATURE_NAMES = {
     "crews": N_("Crew jobs"),
     "routes": N_("Route planning"),
     "costing": N_("Job costing and margins"),
+    "reliability": N_("Downtime and reliability reports"),
 }
 # Everything else (jobs, worksheets, equipment, customers, photos, sign-off, reports, clock-in,
 # the team map, requests, booking and chat, offline mode) is in every plan.
@@ -36,7 +37,7 @@ PLANS = {
         "monthly_cents": 1_200_000,
         "mechanics": 30,
         "storage_gb": 100,
-        "features": ("insights", "maintenance", "forms", "crews", "routes", "costing"),
+        "features": ("insights", "maintenance", "forms", "crews", "routes", "costing", "reliability"),
     },
 }
 ALL_FEATURES = tuple(FEATURE_NAMES)

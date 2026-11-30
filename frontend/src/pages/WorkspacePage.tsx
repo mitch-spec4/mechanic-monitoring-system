@@ -475,7 +475,7 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
       {summary ? (
         <>
           <ReportSummary summary={summary} />
-          {isBoss && (can(user, "insights") ? <Insights onOpenMachine={onOpenMachine} /> : <PlanLocked feature="insights" user={user} compact />)}
+          {isBoss && (can(user, "insights") ? <Insights onOpenMachine={onOpenMachine} reliability={can(user, "reliability")} /> : <PlanLocked feature="insights" user={user} compact />)}
         </>
       ) : !(resource.list || resource.page) ? null : (
         <div className="subPageStats">
