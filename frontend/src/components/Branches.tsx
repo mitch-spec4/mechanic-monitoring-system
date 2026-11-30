@@ -12,6 +12,7 @@ import {
   users as loadUsers,
   viewBranch,
   viewedBranch,
+  DATA_CHANGED_EVENT,
   type User,
 } from "../services/api";
 import type { BranchComparison, BranchSummary, CustomerSummary, Mechanic } from "../services/types";
@@ -29,9 +30,14 @@ export function BranchSwitcher({ user }: { user: User }) {
   const [list, setList] = useState<BranchSummary[]>([]);
   useEffect(() => {
     if (user.role !== "boss" || user.branch_id || !can(user, "branches")) return;
-    loadBranches()
-      .then((data) => setList(data.branches))
-      .catch(() => {});
+    const load = () =>
+      loadBranches()
+        .then((data) => setList(data.branches))
+        .catch(() => {});
+    load();
+    // A branch added or renamed shows here at once.
+    window.addEventListener(DATA_CHANGED_EVENT, load);
+    return () => window.removeEventListener(DATA_CHANGED_EVENT, load);
   }, [user.id]);
   if (list.length < 2) return null;
   return (
