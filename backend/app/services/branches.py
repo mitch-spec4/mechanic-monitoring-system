@@ -13,6 +13,7 @@ with the X-Branch-Id header (the app's branch switcher).
 """
 from flask import g, has_request_context, request
 from sqlalchemy import and_, event, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, with_loader_criteria
 
 from app import db
@@ -64,9 +65,19 @@ def ensure_default_branch(company_id):
         return branch
     company = db.session.get(Company, company_id)
     with speaking(company.language if company else None):
-        branch = Branch(company_id=company_id, name=_(DEFAULT_NAME), is_default=True)
-    db.session.add(branch)
-    db.session.flush()
+        name = _(DEFAULT_NAME)
+    # Two requests at the same moment can both get here (the first page after buying the plan asks
+    # twice): the unique (company, name) keeps one branch, and the other request uses it.
+    try:
+        with db.session.begin_nested():
+            branch = Branch(company_id=company_id, name=name, is_default=True)
+            db.session.add(branch)
+            db.session.flush()
+    except IntegrityError:
+        branch = default_branch(company_id)
+        if branch is None:
+            raise
+        return branch
     for model in (Job, Machine, Customer):
         db.session.execute(
             db.update(model).where(model.company_id == company_id, model.branch_id.is_(None)).values(branch_id=branch.id).execution_options(skip_branch_scope=True)
