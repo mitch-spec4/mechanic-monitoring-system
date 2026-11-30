@@ -30,6 +30,7 @@ from app.services.worksheet import (
     stop_timer,
 )
 from app.services.catalog import service_summary
+from app.services.meters import job_meters
 from app.services.crew import crew_out, on_job, read_mentions, technician_jobs
 from app.services.location import shift_at
 from app.services.notifications import notify
@@ -282,6 +283,8 @@ def job_detail(job, user):
         completion_blockers=completion_problems(job) if job.status not in FINISHED else [],
         # Where it is (its equipment's site), for directions.
         position=job_position(job),
+        # Its equipment's meters, to record readings on the worksheet (plans with planned maintenance).
+        meters=job_meters(job) if has_feature(job.company_id, "maintenance") else [],
     )
     if user.role == "boss" and has_feature(job.company_id, "costing"):
         # What it cost and what it made: managers only, on plans with job costing.

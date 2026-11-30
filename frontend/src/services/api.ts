@@ -1,6 +1,8 @@
 import { language, t } from "../i18n";
 import type {
   Colleague,
+  Meter,
+  MeterUnit,
   StaffNote,
   AuditEvent,
   CustomForm,
@@ -461,6 +463,13 @@ export const deleteDocument = (machineId: number, fileId: number) => remove<{ ma
 export const createPlan = (machineId: number, data: Payload) => post<{ machine: EquipmentDetail }>(`/machines/${machineId}/plans`, data);
 export const updatePlan = (planId: number, data: Payload) => patch<{ machine: EquipmentDetail }>(`/plans/${planId}`, data);
 export const deletePlan = (planId: number) => remove<{ machine: EquipmentDetail }>(`/plans/${planId}`);
+export const createMeter = (machineId: number, data: { name: string; unit: MeterUnit }) =>
+  post<{ machine: EquipmentDetail }>(`/machines/${machineId}/meters`, data);
+export const updateMeter = (meterId: number, data: { name?: string; unit?: MeterUnit; active?: boolean }) =>
+  patch<{ machine: EquipmentDetail }>(`/meters/${meterId}`, data);
+export const deleteMeter = (meterId: number) => remove<{ machine: EquipmentDetail }>(`/meters/${meterId}`);
+export const addReading = (meterId: number, data: { value: string; reset?: boolean; note?: string; job_id?: number; reading_at?: string }) =>
+  post<{ meter: Meter }>(`/meters/${meterId}/readings`, data);
 export const createPlanJob = (planId: number) => post<{ job_id: number; machine: EquipmentDetail }>(`/plans/${planId}/job`, {});
 export const sites = (customerId?: number) => api<{ sites: Site[] }>(customerId ? `/sites?customer_id=${customerId}` : "/sites");
 export const createSite = (data: Payload) => post<{ site: Site }>("/sites", data);
