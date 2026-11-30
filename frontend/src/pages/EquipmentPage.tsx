@@ -15,13 +15,15 @@ import {
   Pencil,
   Plus,
   Repeat,
+  StickyNote,
   Trash2,
   Upload,
   UserRound,
   Wrench,
 } from "lucide-react";
-import { apiUrl, catalog, createJob, createPlan, createPlanJob, deleteDocument, deleteMachine, deletePlan, machineDetail, updatePlan, uploadDocument, type User } from "../services/api";
-import type { CatalogService, EquipmentDetail, MaintenancePlan } from "../services/types";
+import { addMachineNote, apiUrl, catalog, createJob, createPlan, createPlanJob, deleteDocument, deleteMachine, deletePlan, machineDetail, updatePlan, uploadDocument, type User } from "../services/api";
+import type { CatalogService, EquipmentDetail, MaintenancePlan, StaffNote } from "../services/types";
+import { MentionNoteForm } from "../components/Crew";
 import { servicesFor } from "../components/JobForms";
 import { CertificateList } from "../components/JobFormsCard";
 import { can } from "../lib/plan";
@@ -189,6 +191,7 @@ export default function EquipmentPage({ machineId, user, onBack, onOpenJob, onOp
         {(machine.can_edit || machine.plans.length > 0) && <PlansCard machine={machine} user={user} onChanged={setMachine} onOpenJob={onOpenJob} openable={openable} />}
         {machine.can_edit && <ServiceShortcuts machine={machine} onOpenJob={onOpenJob} />}
         <DocumentsCard machine={machine} user={user} onChanged={setMachine} />
+        {machine.staff_notes && <StaffNotesCard machine={machine} onChanged={(notes) => setMachine({ ...machine, staff_notes: notes })} />}
         {machine.certificates.length > 0 && (
           <section className="jobCard" aria-labelledby="equipment-certificates">
             <div className="jobCardHead">
@@ -718,6 +721,51 @@ function ServiceShortcuts({ machine, onOpenJob }: { machine: EquipmentDetail; on
           </button>
         ))}
       </div>
+    </section>
+  );
+}
+
+/** Notes only the team sees (never the customer), with colleagues to @mention. */
+function StaffNotesCard({ machine, onChanged }: { machine: EquipmentDetail; onChanged: (notes: StaffNote[]) => void }) {
+  const [busy, setBusy] = useState(false);
+  const notes = machine.staff_notes ?? [];
+  return (
+    <section className="jobCard" aria-labelledby="equipment-staff-notes">
+      <div className="jobCardHead">
+        <h2 id="equipment-staff-notes">
+          <StickyNote size={16} /> {t("Team notes")}
+        </h2>
+        <span className="jobBadge">{notes.length}</span>
+      </div>
+      {notes.length === 0 ? (
+        <p className="muted jobEmpty">{t("Notes for your team about this equipment. Customers never see them.")}</p>
+      ) : (
+        <ul className="staffNotes">
+          {notes.map((note) => (
+            <li key={note.id}>
+              <small>
+                <strong>{note.user || t("System")}</strong> · {formatDate(note.created_at)}
+              </small>
+              <p>{note.body}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <MentionNoteForm
+        busy={busy}
+        label={t("Add a note")}
+        placeholder={t("e.g. {example}", { example: t("Gate code is 4412; ask for Joseph at reception") })}
+        onAdd={async (note, mentions) => {
+          setBusy(true);
+          try {
+            onChanged((await addMachineNote(machine.id, note, mentions)).staff_notes);
+          } catch (error) {
+            toast(errorMessage(error), "error");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
     </section>
   );
 }

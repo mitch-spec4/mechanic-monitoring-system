@@ -16,6 +16,8 @@ export type Job = {
   customer_id: number | null;
   machine_id: number | null;
   mechanic_id: number | null;
+  /** Technicians working with the lead (mechanic_id) on a crew job. */
+  crew?: Person[];
   /** A visit a customer booked: when, and since when the technician is on the way. */
   request_id?: number | null;
   visit?: Visit | null;
@@ -129,6 +131,8 @@ export type EquipmentDetail = Machine & {
   records: ServiceRecord[];
   can_edit: boolean;
   can_add_documents: boolean;
+  /** Notes only staff see (missing for customers). */
+  staff_notes?: StaffNote[];
   /** Forms completed on its jobs (customers: the certificates). */
   certificates: Certificate[];
   document_mb: number;
@@ -353,6 +357,8 @@ export type JobDetail = {
   customer: { id: number; name: string } | null;
   machine: { id: number; name: string; serial_no: string } | null;
   mechanic: { id: number; name: string | null } | null;
+  /** Technicians working with the lead (mechanic) on a crew job. */
+  crew: Person[];
   parts: Part[];
   checklist: ChecklistItem[];
   work_done: string[];
@@ -371,6 +377,9 @@ export type JobDetail = {
   /** Managers only: what it cost and made. */
   costing?: Costing;
   can_edit?: boolean;
+  /** For a technician: whether they lead the job (move its status) or are on its crew (clock their own time). */
+  is_lead?: boolean;
+  my_timer_running?: boolean;
   can_upload?: boolean;
   media_limits?: MediaLimits;
   completion_blockers?: string[];
@@ -404,7 +413,7 @@ export type Subscription = {
 };
 
 /** What a plan can include beyond the basics (see backend/app/services/plans.py). */
-export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms";
+export type Feature = "insights" | "maintenance" | "routes" | "costing" | "forms" | "crews";
 
 export type Payment = {
   reference: string;
@@ -622,3 +631,12 @@ export type RoutePlan = {
   booked: RouteStop[];
   unplaced: RouteStop[];
 };
+
+/** Someone named on a job: a crew member. */
+export type Person = { id: number; name: string | null };
+
+/** A manager or technician who can be @mentioned in a note. */
+export type Colleague = { id: number; name: string; role: Role };
+
+/** A note on a piece of equipment that only staff see. */
+export type StaffNote = { id: number; body: string; user: string | null; created_at: string };

@@ -42,12 +42,22 @@ def searched(query, columns):
     return query if condition is None else query.filter(condition)
 
 
-def listing(query, key, serialize):
-    """The JSON for a list: all of it, or with ?page= one page and where it sits."""
+def listing(query, key, serialize, prepare=None):
+    """The JSON for a list: all of it, or with ?page= one page and where it sits.
+
+    With `prepare`, it's called once with the rows (to load what they need in one query) and its
+    result is passed to serialize(row, prepared)."""
+
+    def rows_out(rows):
+        if prepare is None:
+            return [serialize(row) for row in rows]
+        prepared = prepare(rows)
+        return [serialize(row, prepared) for row in rows]
+
     if "page" not in request.args:
-        return jsonify(**{key: [serialize(row) for row in query.all()]})
+        return jsonify(**{key: rows_out(query.all())})
     page = integer(request.args, "page", "Page", minimum=1) or 1
     per_page = integer(request.args, "per_page", "Per page", minimum=1, maximum=MAX_PER_PAGE) or PER_PAGE
     total = query.order_by(None).count()
     rows = query.limit(per_page).offset((page - 1) * per_page).all()
-    return jsonify(**{key: [serialize(row) for row in rows]}, page=page, per_page=per_page, total=total, pages=max(1, ceil(total / per_page)))
+    return jsonify(**{key: rows_out(rows)}, page=page, per_page=per_page, total=total, pages=max(1, ceil(total / per_page)))

@@ -9,6 +9,8 @@ export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
   workers: 1,
+  // No per-test retries: the tests share one database and run in order, so one can't simply run again.
+  // CI instead runs the whole suite a second time, on a fresh database, if it fails (see ci.yml).
   retries: 0,
   timeout: 30_000,
   expect: { timeout: 10_000 },
@@ -23,7 +25,9 @@ export default defineConfig({
     // A fixed phone position (Nairobi) with location allowed; location.spec.ts also tests it blocked.
     geolocation: { latitude: -1.2995, longitude: 36.79, accuracy: 20 },
     permissions: ["geolocation"],
-    trace: "retain-on-failure",
+    // Recording every test costs about a third of the run's CPU, so CI records traces only on its
+    // second attempt at a failed run (ci.yml passes --trace then).
+    trace: process.env.CI ? "off" : "retain-on-failure",
   },
   // Each project needs a fresh database, so run one per invocation: --project=<name>.
   projects: [

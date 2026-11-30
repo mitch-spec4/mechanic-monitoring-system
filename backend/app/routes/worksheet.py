@@ -26,8 +26,13 @@ from app.services.worksheet import (
     last_status_event,
     reassigned_problem,
     record_event,
+    start_timer,
+    stop_timer,
 )
 from app.services.catalog import service_summary
+from app.services.crew import crew_out, on_job, read_mentions, technician_jobs
+from app.services.location import shift_at
+from app.services.notifications import notify
 from app.services.forms import job_forms
 from app.utils.auth import current_user, roles
 from app.utils.time import utcnow
@@ -48,12 +53,12 @@ def hours_between(start, end):
 
 
 def load_job(jid):
-    """A job the current user may see: any job in their company for a boss, their own jobs
-    for a mechanic, and their company's jobs for a customer."""
+    """A job the current user may see: any job in their company for a boss, the jobs they lead
+    or are on the crew of for a mechanic, and their company's jobs for a customer."""
     user = current_user()
     query = Job.query.filter_by(id=jid, company_id=user.company_id)
     if user.role == "mechanic":
-        query = query.filter_by(mechanic_id=user.id)
+        query = technician_jobs(query, user.id)
     if user.role == "customer":
         query = query.filter_by(customer_id=user.customer_id)
     return query.first_or_404()
@@ -73,7 +78,7 @@ def worksheet_job(jid, uploads=False, notes=False):
     user = current_user()
     job = Job.query.filter_by(id=jid, company_id=user.company_id).first_or_404()
     at = happened_at()
-    mine = job.mechanic_id == user.id
+    mine = on_job(job, user.id)
     if not mine:
         left = handed_over(job, user)
         if not left:
@@ -148,6 +153,7 @@ def job_detail(job, user):
     events = JobEvent.query.filter_by(job_id=job.id).order_by(JobEvent.created_at, JobEvent.id).all()
     record = ServiceRecord.query.filter_by(job_id=job.id).first()
     files = JobFile.query.filter_by(job_id=job.id, status="ready").order_by(JobFile.created_at, JobFile.id).all()
+    crew = crew_out(job)
     names = names_for(
         [job.mechanic_id]
         + [e.mechanic_id for e in entries]
@@ -178,6 +184,8 @@ def job_detail(job, user):
         "customer": {"id": customer.id, "name": customer.name} if customer else None,
         "machine": {"id": machine.id, "name": machine.name, "serial_no": machine.serial_no} if machine else None,
         "mechanic": {"id": job.mechanic_id, "name": names.get(job.mechanic_id)} if job.mechanic_id else None,
+        # Technicians working with the lead (mechanic) on a crew job.
+        "crew": crew,
         "parts": [
             {"id": p.id, "name": p.name, "quantity": float(p.quantity), "label": format_quantity(p.quantity), "added_by": names.get(p.added_by)}
             for p in parts
@@ -266,6 +274,9 @@ def job_detail(job, user):
             .all()
         ],
         can_edit=user.role == "mechanic" and job.status not in FINISHED,
+        # Whether this technician leads the job (moves its status) or is on its crew (clocks their own time).
+        is_lead=user.role == "mechanic" and job.mechanic_id == user.id,
+        my_timer_running=any(row["running"] for row, e in zip(entry_rows, entries) if e.mechanic_id == user.id),
         can_upload=user.role == "mechanic" and job.status in ("In Progress", "Paused"),
         media_limits=media_limits(),
         completion_blockers=completion_problems(job) if job.status not in FINISHED else [],
@@ -321,10 +332,12 @@ def parse_time(data, field, label, required=False):
     return moment
 
 
-def check_overlap(job, started_at, ended_at, exclude_id=None):
-    """Time on one job can't be counted twice: refuse entries that overlap another one."""
+def check_overlap(job, mechanic_id, started_at, ended_at, exclude_id=None):
+    """One technician's time on a job can't be counted twice: refuse entries that overlap another
+    of theirs. (On a crew job, technicians working side by side each have their own time.)"""
     end = ended_at or utcnow()
-    for other in WorkEntry.query.filter(WorkEntry.job_id == job.id, WorkEntry.id != (exclude_id or 0)).all():
+    others = WorkEntry.query.filter(WorkEntry.job_id == job.id, WorkEntry.mechanic_id == mechanic_id, WorkEntry.id != (exclude_id or 0))
+    for other in others.all():
         other_end = other.ended_at or utcnow()
         if other.started_at < end and other_end > started_at:
             raise ValidationError(_("This overlaps another time entry on this job, started {start}", start=local_time(other.started_at)), 409)
@@ -349,7 +362,7 @@ def add_entry(jid):
     started_at = parse_time(data, "started_at", "Start time", required=True)
     ended_at = parse_time(data, "ended_at", "End time", required=True)
     check_span(started_at, ended_at)
-    check_overlap(job, started_at, ended_at)
+    check_overlap(job, user.id, started_at, ended_at)
     entry = WorkEntry(
         job_id=job.id,
         mechanic_id=user.id,
@@ -391,7 +404,7 @@ def update_entry(jid, eid):
         if entry.ended_at is not None and ended_at is None:
             raise ValidationError(_("End time is required"))
         check_span(started_at, ended_at)
-        check_overlap(job, started_at, ended_at, exclude_id=entry.id)
+        check_overlap(job, entry.mechanic_id, started_at, ended_at, exclude_id=entry.id)
         if (started_at, ended_at) != (entry.started_at, entry.ended_at):
             record_event(job, user, "time_corrected")
         entry.started_at, entry.ended_at = started_at, ended_at
@@ -541,10 +554,60 @@ def save_record(jid):
 @bp.post("/<int:jid>/notes")
 @roles("boss", "mechanic")
 def add_note(jid):
-    """A note on the job's history (managers and the assigned mechanic; never deleted)."""
+    """An internal note on the job's history (managers and the technicians on the job; customers
+    never see it; never deleted). {mentions: [user ids]} notifies those colleagues."""
     user = current_user()
     job = worksheet_job(jid, notes=True) if user.role == "mechanic" else load_job(jid)
-    note = text(json_body(), "note", "Note", required=True, max_length=2000)
+    data = json_body()
+    note = text(data, "note", "Note", required=True, max_length=2000)
+    mentioned = read_mentions(data, job.company_id, user)
     record_event(job, user, "note", note=note)
+    for person in mentioned:
+        notify(person.id, N_("You were mentioned"), N_("{name} mentioned you on {title}: {note}"), "mention", name=user.name, title=job.title, note=excerpt(note))
     db.session.commit()
     return jsonify(job=job_detail(job, user)), 201
+
+
+def excerpt(note, length=160):
+    note = " ".join(note.split())
+    return note if len(note) <= length else note[: length - 1] + "…"
+
+
+# ---------- Crew time ----------
+
+
+def crew_member_job(jid):
+    """A crew member's job, for their own Start and Stop (the lead's time follows the job's status)."""
+    user = current_user()
+    job = worksheet_job(jid)
+    if job.mechanic_id == user.id:
+        raise ValidationError(_("Your time follows Start and Pause, as the lead technician."), 409)
+    return user, job
+
+
+@bp.post("/<int:jid>/crew-time/start")
+@roles("mechanic")
+def crew_start(jid):
+    """A crew member starts their own time on a job the lead has started."""
+    user, job = crew_member_job(jid)
+    if job.status != "In Progress":
+        raise ValidationError(_("The lead technician starts the job first."), 409)
+    if not shift_at(user, happened_at()):
+        raise ValidationError(_("Clock in before starting work"), 409)
+    if not WorkEntry.query.filter_by(job_id=job.id, mechanic_id=user.id, ended_at=None).first():
+        start_timer(job, user.id)
+        record_event(job, user, "crew_started")
+    db.session.commit()
+    return jsonify(job=job_detail(job, user))
+
+
+@bp.post("/<int:jid>/crew-time/stop")
+@roles("mechanic")
+def crew_stop(jid):
+    """A crew member stops their own time (the job carries on with the others)."""
+    user, job = crew_member_job(jid)
+    if WorkEntry.query.filter_by(job_id=job.id, mechanic_id=user.id, ended_at=None).first():
+        stop_timer(job, user.id)
+        record_event(job, user, "crew_stopped")
+    db.session.commit()
+    return jsonify(job=job_detail(job, user))

@@ -79,10 +79,10 @@ export const queueRecord = (job: JobRef, data: Payload) =>
 export const queueOnTheWay = (job: JobRef) =>
   submit<{ job: Job }>({ kind: "on_the_way", method: "POST", path: `/jobs/${job.id}/on-the-way`, jobId: job.id, title: job.title }, () => onTheWay(job.id));
 
-export const queueNote = (job: JobRef, note: string) =>
+export const queueNote = (job: JobRef, note: string, mentions: number[] = []) =>
   submit<WithJob>(
-    { kind: "note", method: "POST", path: `/jobs/${job.id}/notes`, body: { note }, jobId: job.id, title: job.title, detail: note },
-    () => addNote(job.id, note),
+    { kind: "note", method: "POST", path: `/jobs/${job.id}/notes`, body: { note, mentions }, jobId: job.id, title: job.title, detail: note },
+    () => addNote(job.id, note, mentions),
   );
 
 /** A photo or video, already prepared (shrunk) on the phone. */

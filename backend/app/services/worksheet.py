@@ -51,25 +51,32 @@ def handed_over(job, user):
 
 
 def reassigned_problem(job, event):
+    if event.action == "crew_removed":
+        return ValidationError(_("Taken off this job's crew at {time}", time=local_time(event.created_at)), 409)
     if job.mechanic_id:
         name = db.session.get(User, job.mechanic_id).name
         return ValidationError(_("Reassigned to {name} at {time}", name=name, time=local_time(event.created_at)), 409)
     return ValidationError(_("Unassigned by your manager at {time}", time=local_time(event.created_at)), 409)
 
 
-def open_entry(job):
-    return WorkEntry.query.filter_by(job_id=job.id, ended_at=None).first()
+def open_entry(job, mechanic_id):
+    return WorkEntry.query.filter_by(job_id=job.id, mechanic_id=mechanic_id, ended_at=None).first()
 
 
 def start_timer(job, mechanic_id):
-    """Open a time entry unless one is already running, from when work started."""
-    if not open_entry(job):
+    """Open a time entry for this technician unless theirs is already running, from when work
+    started. On a crew job each technician has their own."""
+    if not open_entry(job, mechanic_id):
         db.session.add(WorkEntry(job_id=job.id, mechanic_id=mechanic_id, started_at=happened_at(), site=job.location))
 
 
-def stop_timer(job):
+def stop_timer(job, mechanic_id=None):
+    """Stop the running time: everyone's (pause, complete, cancel), or one technician's."""
     now = happened_at()
-    for entry in WorkEntry.query.filter_by(job_id=job.id, ended_at=None).all():
+    query = WorkEntry.query.filter_by(job_id=job.id, ended_at=None)
+    if mechanic_id:
+        query = query.filter_by(mechanic_id=mechanic_id)
+    for entry in query.all():
         entry.ended_at = max(now, entry.started_at)
 
 
@@ -151,5 +158,7 @@ def format_quantity(value):
 
 def delete_job_children(job):
     """Remove everything attached to a job that never started (used when deleting it)."""
-    for model in (JobEvent, JobChecklistItem, JobPart, WorkEntry):
+    from app.models.crew import JobCrewMember
+
+    for model in (JobEvent, JobChecklistItem, JobPart, WorkEntry, JobCrewMember):
         model.query.filter_by(job_id=job.id).delete()

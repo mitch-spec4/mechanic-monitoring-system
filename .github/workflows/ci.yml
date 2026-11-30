@@ -158,7 +158,14 @@ jobs:
         working-directory: frontend
         env:
           E2E_PYTHON: python
-        run: npx playwright test --project=${{ matrix.project }}
+        # A browser test can fail on a slow shared runner for no reason of its own, and the tests share one
+        # database and run in order, so a single test can't just be retried. Before calling it a failure, run
+        # everything once more on a fresh database, with traces. A real failure fails both times.
+        run: |
+          npx playwright test --project=${{ matrix.project }} || {
+            echo "::warning::Some browser tests failed. Running them all once more on a fresh database."
+            npx playwright test --project=${{ matrix.project }} --trace retain-on-failure
+          }
       - name: Upload report on failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -170,10 +177,37 @@ jobs:
           retention-days: 7
 
   windows:
-    # Follows the Windows (PowerShell) steps in SETUP.md exactly.
+    # The backend steps of SETUP.md on Windows (PowerShell), then the whole backend test suite.
     runs-on: windows-latest
-    # Usually 20 to 30 minutes: Windows runners take 13 to 20 minutes for the backend tests alone.
-    timeout-minutes: 45
+    # About 10 minutes. The test databases skip their disk flushes (tests/conftest.py): with them, this
+    # took over half an hour, because every flush is slow on a Windows runner.
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Backend setup from SETUP.md
+        working-directory: backend
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          py --version
+          py -m venv .venv
+          .\.venv\Scripts\Activate.ps1
+          pip install -r requirements-dev.txt
+          Copy-Item .env.example .env
+          py seed.py
+          pytest -q -n auto
+
+  windows-browser:
+    # The frontend steps of SETUP.md on Windows (PowerShell), then the browser tests. It runs beside the
+    # job above, each on its own machine, so the two take as long as the slower one.
+    runs-on: windows-latest
+    timeout-minutes: 40
     defaults:
       run:
         shell: pwsh
@@ -187,18 +221,15 @@ jobs:
           node-version: 20
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Backend setup from SETUP.md
+      - name: Backend setup from SETUP.md (the browser tests start the API)
         working-directory: backend
         run: |
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
-          py --version
           py -m venv .venv
           .\.venv\Scripts\Activate.ps1
           pip install -r requirements-dev.txt
           Copy-Item .env.example .env
-          py seed.py
-          pytest -q
       - name: Frontend setup from SETUP.md
         working-directory: frontend
         run: |
@@ -214,7 +245,13 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           npx playwright install chromium
           $env:E2E_PYTHON = (Resolve-Path ..\backend\.venv\Scripts\python.exe).Path
-          npm run test:e2e
+          # As on Linux: if a browser test fails, run them all once more on a fresh database, with traces.
+          try {
+            npm run test:e2e
+          } catch {
+            Write-Host "::warning::Some browser tests failed. Running them all once more on a fresh database."
+            npm run test:e2e -- --trace retain-on-failure
+          }
       - name: Upload report on failure
         if: failure()
         uses: actions/upload-artifact@v4

@@ -16,12 +16,15 @@ from app.models.user import User
 from app.routes.machines import out as machine_out
 from app.routes.services import out as record_out
 from app.services import equipment
+from app.models.crew import EquipmentNote
+from app.services.crew import on_job, read_mentions, technician_jobs
+from app.services.notifications import notify
 from app.services.billing import check_storage, require_feature
 from app.services.storage import storage
 from app.services.sync import happened_at
 from app.utils.auth import current_user, roles
 from app.utils.validation import ValidationError, choice, coordinates, integer, iso_date, json_body, text
-from app.i18n import _
+from app.i18n import N_, _
 
 bp = Blueprint("equipment", __name__)
 
@@ -50,7 +53,7 @@ def visible_machine(mid):
     machine = Machine.query.filter_by(id=mid, company_id=user.company_id).first_or_404()
     if user.role == "customer" and machine.customer_id != user.customer_id:
         raise ValidationError(_("Not found."), 404)
-    if user.role == "mechanic" and not Job.query.filter_by(machine_id=machine.id, mechanic_id=user.id).first():
+    if user.role == "mechanic" and not technician_jobs(Job.query.filter_by(machine_id=machine.id), user.id).first():
         raise ValidationError(_("Not found."), 404)
     return machine
 
@@ -107,7 +110,7 @@ def document_out(record, names):
 def can_open_job(user, job):
     """The job pages this person can open (as load_job decides): a technician only their own."""
     if user.role == "mechanic":
-        return job.mechanic_id == user.id
+        return on_job(job, user.id)
     if user.role == "customer":
         return job.customer_id == user.customer_id
     return True
@@ -191,6 +194,8 @@ def detail_out(machine, user):
         ],
         records=[record_out(record) for record in records],
         can_edit=user.role == "boss",
+        # Staff-only notes: customers never get these.
+        **({"staff_notes": notes_out(machine)} if user.role in ("boss", "mechanic") else {}),
         can_add_documents=can_add_documents(user, machine),
         document_mb=current_app.config["MAX_DOCUMENT_MB"],
     )
@@ -463,3 +468,31 @@ def delete_site(sid):
     db.session.delete(site)
     db.session.commit()
     return jsonify(ok=True)
+
+
+# ---------- Internal notes ----------
+
+
+def notes_out(machine):
+    notes = EquipmentNote.query.filter_by(machine_id=machine.id).order_by(EquipmentNote.created_at.desc(), EquipmentNote.id.desc()).all()
+    ids = {note.user_id for note in notes if note.user_id}
+    names = {person.id: person.name for person in User.query.filter(User.id.in_(ids)).all()} if ids else {}
+    return [{"id": note.id, "body": note.body, "user": names.get(note.user_id), "created_at": iso(note.created_at)} for note in notes]
+
+
+@bp.post("/machines/<int:mid>/notes")
+@roles("boss", "mechanic")
+def add_note(mid):
+    """A staff-only note on a piece of equipment; {mentions: [user ids]} notifies those colleagues."""
+    user = current_user()
+    machine = visible_machine(mid)
+    data = json_body()
+    body = text(data, "note", "Note", required=True, max_length=2000)
+    mentioned = read_mentions(data, machine.company_id, user)
+    db.session.add(EquipmentNote(company_id=machine.company_id, machine_id=machine.id, user_id=user.id, body=body, created_at=happened_at()))
+    for person in mentioned:
+        short = " ".join(body.split())
+        short = short if len(short) <= 160 else short[:159] + "…"
+        notify(person.id, N_("You were mentioned"), N_("{name} mentioned you on {title}: {note}"), "mention", name=user.name, title=machine.name, note=short)
+    db.session.commit()
+    return jsonify(staff_notes=notes_out(machine)), 201
