@@ -172,8 +172,9 @@ jobs:
   windows:
     # Follows the Windows (PowerShell) steps in SETUP.md exactly.
     runs-on: windows-latest
-    # Usually 20 to 30 minutes: Windows runners take 13 to 20 minutes for the backend tests alone.
-    timeout-minutes: 45
+    # Usually 20 to 30 minutes. The backend tests run in parallel (pytest -n auto): one at a time
+    # they take over half an hour on Windows runners.
+    timeout-minutes: 60
     defaults:
       run:
         shell: pwsh
@@ -198,7 +199,7 @@ jobs:
           pip install -r requirements-dev.txt
           Copy-Item .env.example .env
           py seed.py
-          pytest -q
+          pytest -q -n auto
       - name: Frontend setup from SETUP.md
         working-directory: frontend
         run: |
