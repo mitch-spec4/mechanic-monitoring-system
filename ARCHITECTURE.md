@@ -26,6 +26,10 @@ Three roles (manager, technician, customer) and, on the Business plan, branch ma
 
 Managers write quotes and invoices for their customers (`/api/invoicing`, `routes/invoicing.py`, `services/invoicing.py`). Money is whole cents; the discount comes off the lines, then the company's tax rate (set by the owner, default 0) is added. A quote goes Draft, Sent, then the customer approves or rejects it by typing their name; an approved quote becomes one invoice. An invoice is Draft until issued; issuing gives it the next number (INV-0001, no gaps) and freezes it. Payments are **records** a manager enters after receiving money (cash, bank transfer, M-Pesa, card, other): nothing here charges anyone. They are never edited or deleted; a mistake is cancelled by a reversal row. The same reference can't be entered twice on an invoice, and a payment can't exceed the balance. Customers see only their own sent quotes and issued invoices; branch managers only their branch's. Live payment providers are not connected.
 
+## Platform owners
+
+`/api/platform` (`routes/platform.py`, `services/platform.py`) is for the people who run the service, not for a company's managers. Access is a flag on a manager account that only `flask make-platform-admin EMAIL` sets. It shows every company's plan, people, storage and texts, the plan income at list price, failed payments and sign-in trouble, and can suspend or reactivate a company. Errors, hosting costs and database size are not kept in the app (Sentry and the hosting dashboard have them). Suspending never deletes data; the company's people are refused at sign-in and on every request until it is reactivated.
+
 ## Sign-in and sessions
 
 Passwords are hashed. Everyone signs in with a code from an authenticator app as well (with backup codes, and "remember this device"); five wrong codes lock the account for a while. The session is two JWTs in httpOnly cookies (`Secure` in production, `SameSite=Lax`) with a CSRF token on every change. Access tokens last 30 minutes, refresh tokens 7 days (`JWT_ACCESS_MINUTES`, `JWT_REFRESH_MINUTES`). Details: [SECURITY.md](SECURITY.md).

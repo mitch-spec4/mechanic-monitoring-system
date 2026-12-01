@@ -20,6 +20,10 @@ One Docker image (the web app and the API, served by gunicorn) on Render: the ap
 
 `SECRET_KEY` encrypts the two-step sign-in keys: never change it once people have set up their phones. Keep a copy of it, and of `JWT_SECRET_KEY`, outside Render.
 
+## Platform owners
+
+Nobody has access to the Platform page until you run, on the server (the Render shell), `flask make-platform-admin you@yourcompany.com` for a manager account of yours. They sign in again afterwards. `--remove` takes it away. Do this only for people you trust with every company's figures and the power to suspend one.
+
 ## What a deploy does
 
 Every push to the default branch deploys (Render's Auto-Deploy), after CI. Migrations run first; if they fail the new version never goes live. There is a short downtime on each deploy while the disk moves (phones keep working offline through it).

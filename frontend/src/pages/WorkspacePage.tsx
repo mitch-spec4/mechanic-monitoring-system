@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Receipt,
+  Shield,
   ClipboardList,
   Clock,
   Cog,
@@ -76,6 +77,7 @@ import Automations from "../components/Automations";
 import Branches from "../components/Branches";
 import Integrations from "../components/Integrations";
 import Invoicing from "../components/Invoicing";
+import Platform from "../components/Platform";
 import { CustomFieldFilters } from "../components/CustomFields";
 import PlanLocked from "../components/PlanLocked";
 import { can } from "../lib/plan";
@@ -211,6 +213,7 @@ const resources: Record<string, Resource> = {
   Profile: { label: mark("Profile"), description: mark("Your account details and access."), icon: UserRound },
   "Help & Support": { label: mark("Help & support"), description: mark("Support resources for your service workspace."), icon: HelpCircle },
   Checklists: { label: mark("Checklists"), description: mark("Checklists your technicians complete for each type of job."), icon: ListChecks },
+  Platform: { label: mark("Platform"), description: mark("Every company, how much it uses, and who is suspended."), icon: Shield },
   Invoices: { label: mark("Invoices"), description: mark("Quotes to approve, invoices to pay, and the payments recorded."), icon: Receipt },
   Forms: { label: mark("Forms"), description: mark("Forms your technicians fill in on jobs, and the certificates they make."), icon: ClipboardCheck },
   "Team Map": { label: mark("Clocked-in technicians"), description: mark("Where your clocked-in technicians were last seen."), icon: MapIcon },
@@ -419,6 +422,8 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
             text={t("Contact your company manager for access, invitations, or questions about a job. Use the sidebar to move between your jobs, records, and notifications.")}
           />
         );
+      case "Platform":
+        return user.is_platform_admin ? <Platform /> : <EmptyState icon={<AlertTriangle size={26} />} title={t("Not available")} text={t("This page is for the platform's owners.")} />;
       case "Invoices":
         return <Invoicing user={user} />;
       case "Checklists":

@@ -861,4 +861,10 @@ SW = {
     "Contract ended": "Mkataba umeisha",
     "The maintenance contract for {name} ends on {date}.": "Mkataba wa matengenezo wa {name} unaisha tarehe {date}.",
     "The maintenance contract for {name} ended on {date}.": "Mkataba wa matengenezo wa {name} uliisha tarehe {date}.",
+    "This company's account is suspended. Contact support.": "Akaunti ya kampuni hii imesimamishwa. Wasiliana na msaada.",
+    "You can't suspend your own company.": "Huwezi kusimamisha kampuni yako mwenyewe.",
+    "This company is already suspended.": "Kampuni hii tayari imesimamishwa.",
+    "This company isn't suspended.": "Kampuni hii haijasimamishwa.",
+    "Account active again": "Akaunti inatumika tena",
+    "Your company's account is active again.": "Akaunti ya kampuni yako inatumika tena.",
 }

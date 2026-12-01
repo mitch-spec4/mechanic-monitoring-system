@@ -1,0 +1,30 @@
+/* The platform owners' page: figures and the company list. */
+.platformTiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.platformTile {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.platformTile strong {
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.platformPages {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 10px;
+}
+.platformAsk {
+  margin-top: 16px;
+  max-width: 28rem;
+}
+

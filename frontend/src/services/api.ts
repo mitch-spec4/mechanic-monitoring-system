@@ -90,6 +90,8 @@ export type User = {
   customer_id: number | null;
   /** A branch manager's branch; empty for an owner (and everyone else). */
   branch_id?: number | null;
+  /** One of the platform's owners (set only by a server command): sees the Platform page. */
+  is_platform_admin?: boolean;
   /** Customers: they asked not to get text messages. */
   sms_opt_out?: boolean;
   email_verified: boolean;
@@ -635,3 +637,31 @@ export async function openPdf(path: string) {
   window.open(url, "_blank", "noopener");
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+
+// The platform owners' pages
+export type PlatformOverview = {
+  currency: string;
+  companies: { total: number; demo: number; suspended: number; waiting_to_be_deleted: number; by_plan_state: Record<string, number> };
+  users: { boss: number; mechanic: number; customer: number };
+  money: { monthly_recurring_cents: number; cancelling: number; failed_payments_30_days: number };
+  usage: { storage_bytes: number; texts_this_month: number; active_api_keys: number };
+  security_last_7_days: { failed_sign_ins: number; accounts_locked: number };
+  not_tracked_here: string[];
+};
+export type PlatformCompany = {
+  id: number;
+  name: string;
+  demo: boolean;
+  suspended: boolean;
+  suspended_reason: string | null;
+  plan: string | null;
+  plan_state: string;
+  users: number;
+  storage_bytes: number;
+  texts_this_month: number;
+  deletion_due: string | null;
+};
+export const platformOverview = () => api<{ overview: PlatformOverview }>("/platform/overview");
+export const platformCompanies = (page: number, q = "") => api<{ companies: PlatformCompany[]; page: number; pages: number; total: number }>(`/platform/companies?page=${page}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
+export const suspendCompany = (id: number, reason: string) => post<{ company: PlatformCompany }>(`/platform/companies/${id}/suspend`, { reason });
+export const reactivateCompany = (id: number) => post<{ company: PlatformCompany }>(`/platform/companies/${id}/reactivate`, {});

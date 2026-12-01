@@ -9,6 +9,33 @@ from app.services import two_factor
 from app.i18n import _
 
 
+def SUSPENDED_MESSAGE():
+    return _("This company's account is suspended. Contact support.")
+
+
+def company_suspended(user):
+    """Whether the user's company was suspended by the platform's owners. The owners themselves are never locked out."""
+    from app.models.company import Company
+
+    if user.is_platform_admin:
+        return False
+    company = db.session.get(Company, user.company_id)
+    return bool(company and company.suspended_at)
+
+
+def platform_admin(fn):
+    """A route for the platform's owners only: a signed-in manager flagged by the server command."""
+
+    @roles("boss")
+    @wraps(fn)
+    def wrapped(*args, **kwargs):
+        if not current_user().is_platform_admin:
+            return jsonify(error=_("Forbidden")), 403
+        return fn(*args, **kwargs)
+
+    return wrapped
+
+
 def roles(*allowed, before_two_factor=False):
     """Require a valid access token for a user who still exists with one of the allowed roles.
 
@@ -36,6 +63,8 @@ def roles(*allowed, before_two_factor=False):
                 return jsonify(error=_("Your account has changed. Please sign in again.")), 401
             if user.role not in allowed:
                 return jsonify(error=_("Forbidden")), 403
+            if company_suspended(user):
+                return jsonify(error=SUSPENDED_MESSAGE(), suspended=True), 403
             if not before_two_factor and two_factor.needs_setup(user):
                 return jsonify(error=_("Set up two-step sign-in to continue."), two_factor_setup=True), 403
             g.user = user

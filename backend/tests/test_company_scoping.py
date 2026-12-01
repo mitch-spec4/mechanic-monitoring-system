@@ -61,6 +61,8 @@ NOT_ID_SCOPED = {
     "/api/v1/customers/<int:cid>",
     "/api/v1/requests/<int:rid>",
     "/api/billing/webhooks/<name>",  # test_billing: a provider's signed webhooks, no record
+    "/api/platform/companies/<int:company_id>/suspend",  # test_platform: the platform owners act across companies on purpose
+    "/api/platform/companies/<int:company_id>/reactivate",
     "/static/<path:filename>",
 }
 

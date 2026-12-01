@@ -10,6 +10,9 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(30), nullable=False)  # boss, mechanic, customer
     company_id = db.Column(db.Integer, db.ForeignKey("company.id"), nullable=False, index=True)
+    # The people who run the platform itself (see /api/platform). Only the server command
+    # `flask make-platform-admin` sets it: no page, route or company manager can.
+    is_platform_admin = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
     customer_id = db.Column(db.Integer, db.ForeignKey("customer.id"), nullable=True, index=True)
     # Bumped on password change/reset so every existing session stops working.
     token_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
