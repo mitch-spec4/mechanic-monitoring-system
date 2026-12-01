@@ -52,7 +52,10 @@ test("a quote is written, approved by the customer, invoiced and paid in two par
   await expect(page.getByText("Paybill 123456")).toBeVisible();
   await page.getByLabel("Amount").fill("1000");
   await page.getByLabel("Reference").fill("QK12345");
+  const sent = page.waitForResponse((response) => response.url().includes("/payments") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Record payment" }).click();
+  const answer = await sent; // says why, in the log, if a browser's payment is refused
+  expect(answer.status(), await answer.text()).toBe(201);
   await expect(page.getByRole("heading", { name: /Invoice INV-\d+/ })).toContainText("Partly paid");
   await expect(page.getByText("Balance due: KSh 2,480")).toBeVisible();
   // The same reference can't be entered twice.

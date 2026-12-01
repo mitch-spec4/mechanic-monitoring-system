@@ -90,45 +90,29 @@ export default function Platform() {
           }}
         />
       </Field>
-      <table className="platformTable">
-        <thead>
-          <tr>
-            <th>{t("Company")}</th>
-            <th>{t("Plan")}</th>
-            <th>{t("People")}</th>
-            <th>{t("Storage used")}</th>
-            <th>{t("Status")}</th>
-            <th>
-              <span className="visuallyHidden">{t("Actions")}</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {companies.map((company) => (
-            <tr key={company.id}>
-              <td>
-                {company.name}
-                {company.demo && <small className="muted"> · {t("Demo copy")}</small>}
-              </td>
-              <td>{company.plan ? `${company.plan} (${company.plan_state})` : t("None")}</td>
-              <td>{company.users}</td>
-              <td>{formatBytes(company.storage_bytes)}</td>
-              <td>{company.suspended ? `${t("Suspended")}: ${company.suspended_reason ?? ""}` : company.deletion_due ? t("Waiting to be deleted") : t("Active")}</td>
-              <td>
-                {company.suspended ? (
-                  <button className="secondary" onClick={() => reactivate(company)}>
-                    {t("Reactivate")}
-                  </button>
-                ) : (
-                  <button className="listAction danger" onClick={() => setAsking(company)}>
-                    {t("Suspend")}
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul className="ruleList platformList">
+        {companies.map((company) => (
+          <li key={company.id}>
+            <div>
+              <strong>{company.name}</strong>
+              {company.demo && <small className="muted"> · {t("Demo copy")}</small>}
+              <small>
+                {company.plan ? `${company.plan} (${company.plan_state})` : t("None")} · {t("People")}: {company.users} · {t("Storage used")}: {formatBytes(company.storage_bytes)} ·{" "}
+                {company.suspended ? `${t("Suspended")}: ${company.suspended_reason ?? ""}` : company.deletion_due ? t("Waiting to be deleted") : t("Active")}
+              </small>
+            </div>
+            {company.suspended ? (
+              <button className="secondary" onClick={() => reactivate(company)}>
+                {t("Reactivate")}
+              </button>
+            ) : (
+              <button className="listAction danger" onClick={() => setAsking(company)}>
+                {t("Suspend")}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
       {pages > 1 && (
         <div className="platformPages">
           <button className="secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>
