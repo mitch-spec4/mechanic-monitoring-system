@@ -18,14 +18,14 @@ test("only the platform's owners see the Platform page, and they can suspend and
   await signIn(page, "owner@mechanicpro.test");
   await openPage(page, "Platform");
   await expect(page.getByText("Companies").first()).toBeVisible();
-  await expect(page.getByRole("cell", { name: "DK Engineering", exact: true })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: /^DK Engineering(?! ·)/ })).toBeVisible();
   await page.getByLabel("Search by name").fill("Spare");
-  const row = page.getByRole("row", { name: /Spare Engineering/ });
+  const row = page.getByRole("listitem").filter({ hasText: "Spare Engineering" });
   await expect(row).toBeVisible();
   await row.getByRole("button", { name: "Suspend" }).click();
   await page.getByLabel("Reason").fill("Unpaid for 90 days");
   await page.locator("form.platformAsk").getByRole("button", { name: "Suspend" }).click();
-  await expect(page.getByRole("row", { name: /Spare Engineering/ })).toContainText("Suspended: Unpaid for 90 days");
+  await expect(page.getByRole("listitem").filter({ hasText: "Spare Engineering" })).toContainText("Suspended: Unpaid for 90 days");
 
   // Their people can't sign in while it lasts.
   await forget(page);
@@ -37,8 +37,8 @@ test("only the platform's owners see the Platform page, and they can suspend and
   await signIn(page, "owner@mechanicpro.test");
   await openPage(page, "Platform");
   await page.getByLabel("Search by name").fill("Spare");
-  await page.getByRole("row", { name: /Spare Engineering/ }).getByRole("button", { name: "Reactivate" }).click();
-  await expect(page.getByRole("row", { name: /Spare Engineering/ })).toContainText("Active");
+  await page.getByRole("listitem").filter({ hasText: "Spare Engineering" }).getByRole("button", { name: "Reactivate" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Spare Engineering" })).toContainText("Active");
   await forget(page);
   await signIn(page, "spare@mechanicpro.test");
   noErrors();

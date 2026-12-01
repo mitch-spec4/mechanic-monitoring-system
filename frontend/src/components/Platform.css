@@ -1,7 +1,7 @@
 /* The platform owners' page: figures and the company list. */
 .platformTiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
   gap: 10px;
   margin-bottom: 8px;
 }
@@ -17,17 +17,6 @@
   font-size: 1.4rem;
   font-variant-numeric: tabular-nums;
 }
-.platformTable {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 8px;
-}
-.platformTable th,
-.platformTable td {
-  padding: 8px;
-  border-bottom: 1px solid var(--line);
-  text-align: start;
-}
 .platformPages {
   display: flex;
   gap: 12px;
@@ -38,3 +27,4 @@
   margin-top: 16px;
   max-width: 28rem;
 }
+
