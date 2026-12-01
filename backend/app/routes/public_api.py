@@ -5,6 +5,7 @@ from functools import wraps
 from flask import Blueprint, g, jsonify, request
 
 from app import db
+from app.models.company import Company
 from app.models.constants import DEFAULT_PRIORITY, PRIORITIES
 from app.models.customer import Customer
 from app.models.job import Job
@@ -31,6 +32,9 @@ def api_key(scope):
             key = key_from_header(request.headers.get("Authorization", ""))
             if not key:
                 return jsonify(error=_("A valid API key is needed: Authorization: Bearer <key>.")), 401
+            suspended = db.session.get(Company, key.company_id)
+            if suspended and suspended.suspended_at:
+                return jsonify(error=_("This company's account is suspended. Contact support.")), 403
             if not has_feature(key.company_id, "api"):
                 return jsonify(error=_("The API is on the Business plan.")), 403
             if scope not in (key.scopes or []):

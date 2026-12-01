@@ -49,6 +49,9 @@ class Company(db.Model):
     payment_instructions = db.Column(db.Text)
     next_quote_no = db.Column(db.Integer, nullable=False, default=1, server_default="1")
     next_invoice_no = db.Column(db.Integer, nullable=False, default=1, server_default="1")
+    # Suspended by the platform's owners: nobody in the company can sign in or use the API; nothing is deleted.
+    suspended_at = db.Column(db.DateTime)
+    suspended_reason = db.Column(db.String(300))
     # The company's logo (PNG or JPEG), shown on certificates and service reports.
     logo_key = db.Column(db.String(255))
     logo_content_type = db.Column(db.String(40))

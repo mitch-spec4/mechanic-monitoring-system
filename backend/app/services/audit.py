@@ -51,6 +51,8 @@ ACTIONS = {
     "invoice_voided",
     "payment_recorded",
     "payment_reversed",
+    "company_suspended",
+    "company_reactivated",
 }
 
 

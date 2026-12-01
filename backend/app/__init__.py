@@ -341,6 +341,7 @@ def create_app(overrides=None):
     from app.routes.insights import bp as insights
     from app.routes.routes import bp as routes
     from app.routes.invoicing import bp as invoicing
+    from app.routes.platform import bp as platform
     from app.routes.requests import bp as requests
     from app.routes.reviews import bp as reviews
     from app.routes.services import bp as services
@@ -376,6 +377,7 @@ def create_app(overrides=None):
     app.register_blueprint(branches, url_prefix="/api/branches")
     app.register_blueprint(sms, url_prefix="/api/sms")
     app.register_blueprint(invoicing, url_prefix="/api/invoicing")
+    app.register_blueprint(platform, url_prefix="/api/platform")
     app.register_blueprint(integrations, url_prefix="/api/integrations")
     app.register_blueprint(calendar_feed, url_prefix="/api/calendar")
     app.register_blueprint(public_api, url_prefix="/api/v1")
@@ -428,6 +430,22 @@ def create_app(overrides=None):
         audit.record("two_factor_reset", user=user, detail="server command")
         db.session.commit()
         print(f"Two-step sign-in is off for {user.email}; they will set it up again when they sign in.")
+
+    @app.cli.command("make-platform-admin")
+    @click.argument("email")
+    @click.option("--remove", is_flag=True, help="Take the access away instead.")
+    def make_platform_admin(email, remove):
+        """Give (or with --remove, take away) access to the platform owners' pages. It is the only
+        way to do it: no page or route can. The person needs a manager account first."""
+        from app.models.user import User
+
+        user = User.query.filter_by(email=email.strip().lower(), removed_at=None).first()
+        if not user or user.role != "boss":
+            raise click.ClickException(f"No manager account uses {email}.")
+        user.is_platform_admin = not remove
+        user.token_version = (user.token_version or 0) + 1
+        db.session.commit()
+        print(f"{user.email} {'no longer has' if remove else 'now has'} platform owner access; they sign in again.")
 
     @app.cli.command("delete-due-companies")
     def delete_due_companies():
