@@ -5,7 +5,7 @@ import {
   recordPayment, reversePayment, saveInvoicingSettings, sendQuote, voidInvoice, type DocInput, type User,
 } from "../services/api";
 import type { CustomerSummary, DocLineInput, Invoice, InvoicingSettings, Quote } from "../services/types";
-import { errorMessage, formatDay, formatMoney } from "../lib/format";
+import { errorMessage, formatDate, formatDay, formatMoney } from "../lib/format";
 import { mark, t } from "../i18n";
 import { confirmAction, toast } from "./Feedback";
 import Field from "./Field";
@@ -224,7 +224,7 @@ function QuoteView({ quote, boss, user, onBack, onChanged, onOpenInvoice }: { qu
       </h2>
       <p className="muted">
         {quote.customer_name}
-        {quote.valid_until && ` · ${t("Valid until")} ${formatDay(quote.valid_until)}`}
+        {quote.valid_until && ` · ${t("Valid until")} ${formatDate(quote.valid_until)}`}
       </p>
       <Lines doc={quote} />
       {quote.terms && <p className="docTerms">{quote.terms}</p>}
@@ -316,7 +316,7 @@ function InvoiceView({ invoice, boss, onBack, onChanged }: { invoice: Invoice; b
       </h2>
       <p className="muted">
         {invoice.customer_name}
-        {invoice.due_on && ` · ${t("Due")} ${formatDay(invoice.due_on)}`}
+        {invoice.due_on && ` · ${t("Due")} ${formatDate(invoice.due_on)}`}
       </p>
       <Lines doc={invoice} />
       {invoice.status === "Issued" && (
@@ -390,7 +390,7 @@ function InvoiceView({ invoice, boss, onBack, onChanged }: { invoice: Invoice; b
                     {formatMoney(payment.amount_cents)}
                   </strong>{" "}
                   <small>
-                    {t(payment.method)} · {formatDay(payment.paid_on)}
+                    {t(payment.method)} · {formatDate(payment.paid_on)}
                     {payment.reference && ` · ${payment.reference}`}
                     {payment.kind === "reversal" && ` · ${t("Reversal")}${payment.note ? `: ${payment.note}` : ""}`}
                     {payment.reversed && ` · ${t("Reversed")}`}
