@@ -55,8 +55,15 @@ test("a quote is written, approved by the customer, invoiced and paid in two par
   const sent = page.waitForResponse((response) => response.url().includes("/payments") && response.request().method() === "POST");
   await page.getByRole("button", { name: "Record payment" }).click();
   const answer = await sent; // says why, in the log, if a browser's payment is refused
-  expect(answer.status(), await answer.text()).toBe(201);
-  await expect(page.getByRole("heading", { name: /Invoice INV-\d+/ })).toContainText("Partly paid");
+  const reply = await answer.json();
+  expect(answer.status(), JSON.stringify(reply)).toBe(201);
+  try {
+    await expect(page.getByRole("heading", { name: /Invoice INV-\d+/ })).toContainText("Partly paid");
+  } catch (problem) {
+    // What the server said and what the page shows, for a browser that can't be watched.
+    const shown = (await page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 1800);
+    throw new Error(`server says ${reply.invoice?.payment_status}; page shows: ${shown}`, { cause: problem });
+  }
   await expect(page.getByText("Balance due: KSh 2,480")).toBeVisible();
   // The same reference can't be entered twice.
   await page.getByLabel("Amount").fill("100");
