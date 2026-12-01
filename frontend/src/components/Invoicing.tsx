@@ -44,6 +44,15 @@ export default function Invoicing({ user }: { user: User }) {
   }, []);
   useEffect(reload, [reload]);
 
+  // What an action answers with is the document as it now is: show that at once rather than wait for the lists to be fetched again.
+  const changed = (result?: unknown) => {
+    const answer = (result ?? {}) as { invoice?: Invoice; quote?: Quote };
+    const put = <T extends { id: number }>(list: T[] | null, next: T) => (list ? (list.some((item) => item.id === next.id) ? list.map((item) => (item.id === next.id ? next : item)) : [next, ...list]) : list);
+    if (answer.invoice) setInvoices((list) => put(list, answer.invoice as Invoice));
+    if (answer.quote) setQuotes((list) => put(list, answer.quote as Quote));
+    if (!answer.invoice && !answer.quote) reload();
+    else if (answer.invoice && !answer.quote) window.setTimeout(reload, 1500);
+  };
   if (error) return <div className="error">{error}</div>;
   if (!quotes || !invoices) return <Loading />;
   const done = () => {
@@ -55,7 +64,7 @@ export default function Invoicing({ user }: { user: User }) {
   if (open?.kind === "new") return <DocForm of={open.of} onDone={done} onCancel={() => setOpen(null)} />;
   if (open) {
     const doc = open.kind === "quote" ? quotes.find((quote) => quote.id === open.id) : invoices.find((invoice) => invoice.id === open.id);
-    if (doc) return open.kind === "quote" ? <QuoteView quote={doc as Quote} boss={boss} user={user} onBack={() => setOpen(null)} onChanged={reload} onOpenInvoice={(id) => setOpen({ kind: "invoice", id })} /> : <InvoiceView invoice={doc as Invoice} boss={boss} onBack={() => setOpen(null)} onChanged={reload} />;
+    if (doc) return open.kind === "quote" ? <QuoteView quote={doc as Quote} boss={boss} user={user} onBack={() => setOpen(null)} onChanged={changed} onOpenInvoice={(id) => setOpen({ kind: "invoice", id })} /> : <InvoiceView invoice={doc as Invoice} boss={boss} onBack={() => setOpen(null)} onChanged={changed} />;
   }
 
   return (
@@ -174,7 +183,7 @@ function PdfButton({ path, label }: { path: string; label: string }) {
   );
 }
 
-function useAct(onChanged: () => void) {
+function useAct(onChanged: (result?: unknown) => void) {
   const [busy, setBusy] = useState(false);
   return {
     busy,
@@ -182,9 +191,9 @@ function useAct(onChanged: () => void) {
       if (busy) return false;
       setBusy(true);
       try {
-        await action();
+        const result = await action();
         if (message) toast(message);
-        onChanged();
+        onChanged(result);
         return true;
       } catch (problem) {
         toast(errorMessage(problem), "error");
@@ -196,7 +205,7 @@ function useAct(onChanged: () => void) {
   };
 }
 
-function QuoteView({ quote, boss, user, onBack, onChanged, onOpenInvoice }: { quote: Quote; boss: boolean; user: User; onBack: () => void; onChanged: () => void; onOpenInvoice: (id: number) => void }) {
+function QuoteView({ quote, boss, user, onBack, onChanged, onOpenInvoice }: { quote: Quote; boss: boolean; user: User; onBack: () => void; onChanged: (result?: unknown) => void; onOpenInvoice: (id: number) => void }) {
   const { busy, run } = useAct(onChanged);
   const [name, setName] = useState(boss ? "" : user.name);
   const [note, setNote] = useState("");
@@ -276,14 +285,15 @@ function QuoteView({ quote, boss, user, onBack, onChanged, onOpenInvoice }: { qu
   );
 }
 
-function InvoiceView({ invoice, boss, onBack, onChanged }: { invoice: Invoice; boss: boolean; onBack: () => void; onChanged: () => void }) {
+function InvoiceView({ invoice, boss, onBack, onChanged }: { invoice: Invoice; boss: boolean; onBack: () => void; onChanged: (result?: unknown) => void }) {
   const { busy, run } = useAct(onChanged);
   const [paying, setPaying] = useState({ amount: "", method: "M-Pesa", reference: "", paid_on: new Date().toISOString().slice(0, 10), note: "" });
   const pay = (event: FormEvent) => {
     event.preventDefault();
     run(async () => {
-      await recordPayment(invoice.id, paying);
+      const done = await recordPayment(invoice.id, paying);
       setPaying({ ...paying, amount: "", reference: "", note: "" });
+      return done;
     }, t("Payment recorded"));
   };
   // Voiding and reversing both need a reason, asked for here rather than in a browser pop-up.
