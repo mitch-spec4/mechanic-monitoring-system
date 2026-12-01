@@ -164,3 +164,23 @@ def test_boss_edits_job_details(client, data, auth):
     job = response.get_json()["job"]
     assert (job["title"], job["priority"], job["due_date"], job["location"]) == ("Fix generator fully", "Urgent", "2026-12-01", "Site B")
     assert client.patch(f"/api/jobs/{data['job']}", headers=boss(auth), json={"title": ""}).status_code == 400
+
+
+def test_a_technician_can_say_they_have_arrived_once(client, data, auth):
+    from app import db
+    from app.models.job import Job
+
+    url = f"/api/jobs/{data['job']}/arrived"
+    assert client.post(url, headers=auth("mech2@acme.test")).status_code == 403
+    assert client.post(url, headers=auth("boss@acme.test")).status_code == 403
+    first = client.post(url, headers=auth("mech@acme.test"))
+    assert first.status_code == 200 and first.get_json()["job"]["arrived_at"]
+    again = client.post(url, headers=auth("mech@acme.test"))
+    assert again.get_json()["job"]["arrived_at"] == first.get_json()["job"]["arrived_at"]
+    detail = client.get(f"/api/jobs/{data['job']}", headers=auth("mech@acme.test")).get_json()["job"]
+    assert detail["arrived_at"] and any(entry["action"] == "arrived" for entry in detail["history"])
+    # Not for work that has already started.
+    job = db.session.get(Job, data["job"])
+    job.arrived_at, job.status = None, "In Progress"
+    db.session.commit()
+    assert client.post(url, headers=auth("mech@acme.test")).status_code == 409

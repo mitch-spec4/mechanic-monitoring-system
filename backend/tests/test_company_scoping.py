@@ -14,6 +14,7 @@ from app.models import (
     Invoice,
     InvoicePayment,
     MpesaRequest,
+    TimeOff,
     Quote,
     MaintenancePlan,
     Meter,
@@ -127,6 +128,8 @@ def acme_records(data):
     db.session.add(invoice_payment)
     mpesa_request = MpesaRequest(company_id=acme, invoice_id=invoice.id, phone="254712345678", amount_cents=1000, token_hash="a" * 64)
     db.session.add(mpesa_request)
+    time_off = TimeOff(company_id=acme, user_id=mechanic, start_on=utcnow().date(), end_on=utcnow().date())
+    db.session.add(time_off)
     db.session.commit()
     return {
         "tid": template.id,
@@ -162,6 +165,7 @@ def acme_records(data):
         "invoice": invoice.id,
         "invoice_payment": invoice_payment.id,
         "mpesa_request": mpesa_request.id,
+        "time_off": time_off.id,
     }
 
 
@@ -205,6 +209,7 @@ def attempts(ids):
         ("POST", f"/api/jobs/{jid}/crew-time/start", None),
         ("POST", f"/api/jobs/{jid}/crew-time/stop", None),
         ("POST", f"/api/jobs/{jid}/on-the-way", {}),
+        ("POST", f"/api/jobs/{jid}/arrived", {}),
         ("POST", f"/api/jobs/{jid}/parts", {"name": "Stolen", "quantity": 1}),
         ("DELETE", f"/api/jobs/{jid}/parts/{ids['pid']}", None),
         ("PATCH", f"/api/jobs/{jid}/costing", {"charged": 1, "parts": [{"id": ids["pid"], "unit_cost": 1}]}),
@@ -273,6 +278,7 @@ def attempts(ids):
         ("GET", f"/api/invoicing/payments/{ids['invoice_payment']}/receipt", None),
         ("POST", f"/api/mpesa/invoices/{ids['invoice']}/pay", {"phone": "0712345678", "amount": 10}),
         ("GET", f"/api/mpesa/requests/{ids['mpesa_request']}", None),
+        ("DELETE", f"/api/time-off/{ids['time_off']}", None),
     ]
 
 

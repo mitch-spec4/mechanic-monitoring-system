@@ -26,6 +26,8 @@ from app.models.service_record import ServiceRecord
 from app.models.user import User
 from app.models.worksheet import JobEvent, WorkEntry
 from app.services import equipment
+from app.models.invoicing import Invoice, InvoicePayment, Quote
+from app.services import invoicing
 from app.services.costing import job_costing
 from app.utils.time import utcnow
 
@@ -82,6 +84,31 @@ def buckets(start, end):
         weeks.append(first)
         first += timedelta(weeks=1)
     return "week", weeks
+
+
+def billing_summary(company, start, end, low, high, now):
+    """Quotes and invoices: what was billed and collected in the range, what is owed now, and how
+    many answered quotes were approved."""
+    today = now.astimezone(ZoneInfo(company.timezone)).date()
+    issued = Invoice.query.filter(Invoice.company_id == company.id, Invoice.status == "Issued").all()
+    paid = invoicing.payment_sums([invoice.id for invoice in issued])
+    owed = [(invoice, invoicing.totals(invoice)["total_cents"] - paid.get(invoice.id, 0)) for invoice in issued]
+    owed = [(invoice, balance) for invoice, balance in owed if balance > 0]
+    overdue = [balance for invoice, balance in owed if invoice.due_on and invoice.due_on < today]
+    collected = sum(row.amount_cents if row.kind == "payment" else -row.amount_cents for row in InvoicePayment.query.filter(InvoicePayment.company_id == company.id, InvoicePayment.paid_on >= start, InvoicePayment.paid_on <= end))
+    answered = Quote.query.filter(Quote.company_id == company.id, Quote.decided_at >= low, Quote.decided_at < high).all()
+    approved = sum(1 for quote in answered if quote.status == "Approved")
+    return {
+        "currency": company.currency,
+        "invoiced_cents": sum(invoicing.totals(invoice)["total_cents"] for invoice in issued if invoice.issued_at and low <= invoice.issued_at < high),
+        "collected_cents": collected,
+        "outstanding_cents": sum(balance for _invoice, balance in owed),
+        "overdue_cents": sum(overdue),
+        "overdue_count": len(overdue),
+        "quotes_answered": len(answered),
+        "quotes_approved": approved,
+        "quote_approval_percent": round(100 * approved / len(answered)) if answered else None,
+    }
 
 
 def insights(company, start, end, now=None):
@@ -206,6 +233,7 @@ def insights(company, start, end, now=None):
         "technicians": team,
         "repeat_faults": repeat_rows,
         "money": money,
+        "billing": billing_summary(company, start, end, low, high, now),
         # For the exports' list of jobs.
         "_completed_jobs": [
             {"job": job_by_id[job_id], "completed_at": at, "hours_to_complete": waits.get(job_id), "hours_worked": worked_on.get(job_id, 0), "costing": costings[job_id]}

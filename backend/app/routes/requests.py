@@ -62,6 +62,7 @@ def visit_out(job, user):
         "scheduled_start": iso(job.scheduled_start),
         "scheduled_end": iso(job.scheduled_end),
         "on_the_way_at": iso(job.on_the_way_at),
+        "arrived_at": iso(job.arrived_at),
         "technician": {"id": technician.id, "name": technician.name} if technician else None,
         "findings": None,
         "photos": [],
@@ -226,6 +227,7 @@ def book(rid):
         job.scheduled_start, job.scheduled_end = slot.start, slot.end
         job.due_date = booking.visit_day(company, slot.start)
         job.on_the_way_at = None
+        job.arrived_at = None
         # The note is the new time, shown in the reader's time zone.
         record_event(job, user, "rescheduled", note=iso(slot.start))
         if job.mechanic_id not in slot.technicians:

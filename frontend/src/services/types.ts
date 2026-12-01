@@ -26,6 +26,7 @@ export type Job = {
   scheduled_start?: string | null;
   scheduled_end?: string | null;
   on_the_way_at?: string | null;
+  arrived_at?: string | null;
   /** Its place in the technician's planned route for route_date. */
   route_date?: string | null;
   route_order?: number | null;
@@ -225,6 +226,7 @@ export type RequestVisit = {
   scheduled_start: string | null;
   scheduled_end: string | null;
   on_the_way_at: string | null;
+  arrived_at: string | null;
   technician: { id: number; name: string } | null;
   findings: { problem: string | null; solution: string | null; advice: string | null; work_done: string | null } | null;
   photos: { id: number; kind: string; content_type: string; url: string }[];
@@ -379,6 +381,7 @@ export type JobDetail = {
   scheduled_start?: string | null;
   scheduled_end?: string | null;
   on_the_way_at?: string | null;
+  arrived_at?: string | null;
   service?: JobService | null;
   estimated_minutes?: number | null;
   customer: { id: number; name: string } | null;
@@ -541,6 +544,8 @@ export type Insights = {
   by_type: { job_type: string; count: number }[];
   technicians: TechnicianInsight[];
   repeat_faults: { machine_id: number; name: string; equipment_type: string | null; customer: string | null; faults: number; last_fault: string | null }[];
+  /** Quotes and invoices: billed, collected, owed, and quote approvals. */
+  billing: { currency: string; invoiced_cents: number; collected_cents: number; outstanding_cents: number; overdue_cents: number; overdue_count: number; quotes_answered: number; quotes_approved: number; quote_approval_percent: number | null };
   /** The completed jobs' costing, in cents (null on plans without job costing). */
   money: {
     currency: string;

@@ -194,3 +194,22 @@ def test_the_activity_log_notes_money_events_and_customers_are_told(client, auth
     titles = [n.title for n in Notification.query.filter_by(user_id=data["customer"]).all()]
     assert "New invoice" in titles and "Payment received" in titles
     assert Invoice.query.filter_by(company_id=data["acme"]).count() == 1
+
+
+def test_the_dashboard_counts_billing_collected_owed_and_quote_answers(client, auth, data):
+    boss, customer = auth("boss@acme.test"), auth("cust@acme.test")
+    today = utcnow().date()
+    late = (today - timedelta(days=2)).isoformat()
+    first = make_issued_invoice(client, boss, data, due_on=late)  # 5,751.25 owed, overdue
+    second = make_issued_invoice(client, boss, data)
+    client.post(f"/api/invoicing/invoices/{second['id']}/payments", json={"amount": "1000", "method": "Cash"}, headers=boss)
+    for decision in ("approve", "reject"):
+        quote = make_quote(client, boss, data)
+        client.post(f"/api/invoicing/quotes/{quote['id']}/send", headers=boss)
+        client.post(f"/api/invoicing/quotes/{quote['id']}/decision", json={"decision": decision, "name": "Jane"}, headers=customer)
+    billing = client.get(f"/api/insights?start={today.isoformat()}&end={today.isoformat()}", headers=boss).get_json()["insights"]["billing"]
+    assert billing["invoiced_cents"] == 2 * 575125 and billing["collected_cents"] == 100000
+    assert billing["outstanding_cents"] == 2 * 575125 - 100000
+    assert (billing["overdue_cents"], billing["overdue_count"]) == (575125, 1)
+    assert (billing["quotes_answered"], billing["quotes_approved"], billing["quote_approval_percent"]) == (2, 1, 50)
+    assert first["number"] and client.get("/api/insights", headers=auth("boss@other.test")).get_json()["insights"]["billing"]["invoiced_cents"] == 0

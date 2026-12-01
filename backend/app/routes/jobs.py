@@ -91,6 +91,7 @@ def out(job, crews=None):
         "scheduled_start": job.scheduled_start.isoformat() if job.scheduled_start else None,
         "scheduled_end": job.scheduled_end.isoformat() if job.scheduled_end else None,
         "on_the_way_at": job.on_the_way_at.isoformat() if job.on_the_way_at else None,
+        "arrived_at": job.arrived_at.isoformat() if job.arrived_at else None,
         # Its place in the technician's planned route for that day.
         "route_date": job.route_date.isoformat() if job.route_date else None,
         "route_order": job.route_order,
@@ -406,6 +407,27 @@ def on_the_way(jid):
             name=user.name,
             subject=service_request.subject,
         )
+    db.session.commit()
+    return jsonify(job=out(job))
+
+
+@bp.post("/<int:jid>/arrived")
+@roles("mechanic")
+def arrived(jid):
+    """The technician has reached the site (works offline too: the phone sends it when it can)."""
+    user = current_user()
+    job = Job.query.filter_by(id=jid, company_id=user.company_id).first_or_404()
+    if job.mechanic_id != user.id:
+        left = handed_over(job, user)
+        if left:
+            raise reassigned_problem(job, left)
+        return jsonify(error=_("Forbidden")), 403
+    if job.arrived_at:
+        return jsonify(job=out(job))
+    if job.status not in ON_THE_WAY_STATUSES:
+        raise ValidationError(_("\"I've arrived\" is for a visit that hasn't started."), 409)
+    job.arrived_at = happened_at()
+    record_event(job, user, "arrived")
     db.session.commit()
     return jsonify(job=out(job))
 

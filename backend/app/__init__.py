@@ -348,6 +348,7 @@ def create_app(overrides=None):
     from app.routes.invoicing import bp as invoicing
     from app.routes.platform import bp as platform
     from app.routes.mpesa import bp as mpesa
+    from app.routes.timeoff import bp as timeoff
     from app.routes.requests import bp as requests
     from app.routes.reviews import bp as reviews
     from app.routes.services import bp as services
@@ -385,6 +386,7 @@ def create_app(overrides=None):
     app.register_blueprint(invoicing, url_prefix="/api/invoicing")
     app.register_blueprint(platform, url_prefix="/api/platform")
     app.register_blueprint(mpesa, url_prefix="/api/mpesa")
+    app.register_blueprint(timeoff, url_prefix="/api/time-off")
     app.register_blueprint(integrations, url_prefix="/api/integrations")
     app.register_blueprint(calendar_feed, url_prefix="/api/calendar")
     app.register_blueprint(public_api, url_prefix="/api/v1")

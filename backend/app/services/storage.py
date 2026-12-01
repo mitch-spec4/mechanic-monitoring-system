@@ -67,6 +67,11 @@ class LocalStorage:
     def read(self, key):
         return self._path(key).read_bytes()
 
+    def head(self, key, count=16):
+        """The first bytes of a file, enough to tell what it really is."""
+        with self._path(key).open("rb") as handle:
+            return handle.read(count)
+
     def delete(self, key):
         self._path(key).unlink(missing_ok=True)
 
@@ -118,6 +123,9 @@ class S3Storage:
     def read(self, key):
         return self.client.get_object(Bucket=self.bucket, Key=key)["Body"].read()
 
+    def head(self, key, count=16):
+        return self.client.get_object(Bucket=self.bucket, Key=key, Range=f"bytes=0-{count - 1}")["Body"].read()
+
     def delete(self, key):
         self.client.delete_object(Bucket=self.bucket, Key=key)
 
@@ -162,3 +170,23 @@ def read_upload_token(token):
         return _serializer().loads(token, max_age=UPLOAD_SECONDS)
     except (BadSignature, SignatureExpired):
         raise StorageError(_("This upload link is invalid or has expired")) from None
+
+
+def looks_like(content_type, head):
+    """Whether a file's first bytes fit the type it was declared as. Types not listed here (plain
+    text, old Office files) can't be told apart this way and are let through."""
+    if content_type == "image/jpeg":
+        return head[:3] == b"\xff\xd8\xff"
+    if content_type == "image/png":
+        return head[:8] == b"\x89PNG\r\n\x1a\n"
+    if content_type == "image/webp":
+        return head[:4] == b"RIFF" and head[8:12] == b"WEBP"
+    if content_type in ("video/mp4", "video/quicktime", "video/3gpp"):
+        return head[4:8] == b"ftyp"
+    if content_type == "video/webm":
+        return head[:4] == b"\x1a\x45\xdf\xa3"
+    if content_type == "application/pdf":
+        return head[:5] == b"%PDF-"
+    if content_type.endswith(("wordprocessingml.document", "spreadsheetml.sheet")):
+        return head[:4] == b"PK\x03\x04"
+    return True

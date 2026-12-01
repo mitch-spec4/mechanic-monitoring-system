@@ -21,6 +21,7 @@ from app.models.job import Job
 from app.models.location import Shift
 from app.models.service import ServiceTemplate
 from app.models.skills import TechnicianSkill
+from app.models.timeoff import TimeOff
 from app.models.user import User
 from app.models.worksheet import ChecklistTemplate
 from app.services.booking import local_date
@@ -80,6 +81,12 @@ def job_day(job, company):
     return job.due_date or company_today(company)
 
 
+def on_leave(user_ids, day):
+    """Which of these technicians are away on that day."""
+    rows = TimeOff.query.filter(TimeOff.user_id.in_(list(user_ids) or [0]), TimeOff.start_on <= day, TimeOff.end_on >= day).all()
+    return {row.user_id for row in rows}
+
+
 def busy_at(job, mechanic_id):
     """Another unfinished visit of theirs at a booked visit's time."""
     if not job.scheduled_start:
@@ -109,6 +116,7 @@ def suggestions(job, now=None):
         .group_by(Job.mechanic_id)
         .all()
     )
+    away = on_leave([person.id for person in people], day)
     clocked = {shift.user_id for shift in Shift.query.filter(Shift.company_id == job.company_id, Shift.clocked_out_at.is_(None)).all()}
     site = site_positions([job]).get(job.id)
     rows = []
@@ -124,6 +132,9 @@ def suggestions(job, now=None):
             reasons.append(_("Missing: {skills}", skills=", ".join(missing)))
             if lapsed:
                 reasons.append(_("Expired: {skills}", skills=", ".join(lapsed)))
+        if person.id in away:
+            score -= 200
+            reasons.append(_("Away that day"))
         clash = busy_at(job, person.id)
         if clash:
             score -= 60
@@ -153,20 +164,24 @@ def suggestions(job, now=None):
                 "open_jobs": workload,
                 "distance_km": distance_km,
                 "clocked_in": person.id in clocked,
+                "away": person.id in away,
                 "reasons": reasons,
             }
         )
     # Missing a needed skill always ranks below having them all.
-    rows.sort(key=lambda row: (bool(row["missing_skills"]), -row["score"], row["name"]))
+    rows.sort(key=lambda row: (row["away"], bool(row["missing_skills"]), -row["score"], row["name"]))
     return {"required_skills": needed, "technicians": rows}
 
 
 def assignment_warning(job):
     """The warning a manager sees after assigning someone without every skill the job needs."""
+    person = db.session.get(User, job.mechanic_id)
+    company = db.session.get(Company, job.company_id)
+    if job.mechanic_id in on_leave([job.mechanic_id], job_day(job, company)):
+        return _("{name} is away on the day of this job.", name=person.name)
     missing = missing_skills(job, job.mechanic_id)
     if not missing:
         return None
-    person = db.session.get(User, job.mechanic_id)
     return _("{name} doesn't have every skill this job needs: {skills}.", name=person.name, skills=", ".join(missing))
 
 

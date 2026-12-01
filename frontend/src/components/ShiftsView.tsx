@@ -8,6 +8,7 @@ import { mapLink } from "../lib/location";
 import { t } from "../i18n";
 import "./Team.css";
 import { EmptyState } from "./States";
+import TimeOff from "./TimeOff";
 import Field from "./Field";
 
 /** Shift times and hours. Managers see everyone and can fix a clock-out; technicians see their own. */
@@ -137,6 +138,7 @@ export default function ShiftsView({ user }: { user: User }) {
           }}
         />
       )}
+      <TimeOff user={user} people={people} />
     </div>
   );
 }
