@@ -185,6 +185,11 @@ def build_config():
         "S3_REGION": os.getenv("S3_REGION", "auto"),
         "S3_ACCESS_KEY_ID": os.getenv("S3_ACCESS_KEY_ID", ""),
         "S3_SECRET_ACCESS_KEY": os.getenv("S3_SECRET_ACCESS_KEY", ""),
+        # M-Pesa prompts: per person and per company (each one makes a customer's phone ring), and callbacks per address.
+        "MPESA_RATE_LIMIT": os.getenv("MPESA_RATE_LIMIT", "5 per minute;40 per day"),
+        "MPESA_CALLBACK_RATE_LIMIT": os.getenv("MPESA_CALLBACK_RATE_LIMIT", "120 per minute"),
+        # Live M-Pesa (real money) stays refused until the server's owner sets this to 1.
+        "MPESA_ALLOW_PRODUCTION": os.getenv("MPESA_ALLOW_PRODUCTION", "0") == "1",
         "MAX_PHOTO_MB": int(os.getenv("MAX_PHOTO_MB", "10")),
         "MAX_VIDEO_MB": int(os.getenv("MAX_VIDEO_MB", "50")),
         "MAX_DOCUMENT_MB": int(os.getenv("MAX_DOCUMENT_MB", "25")),
@@ -342,6 +347,7 @@ def create_app(overrides=None):
     from app.routes.routes import bp as routes
     from app.routes.invoicing import bp as invoicing
     from app.routes.platform import bp as platform
+    from app.routes.mpesa import bp as mpesa
     from app.routes.requests import bp as requests
     from app.routes.reviews import bp as reviews
     from app.routes.services import bp as services
@@ -378,6 +384,7 @@ def create_app(overrides=None):
     app.register_blueprint(sms, url_prefix="/api/sms")
     app.register_blueprint(invoicing, url_prefix="/api/invoicing")
     app.register_blueprint(platform, url_prefix="/api/platform")
+    app.register_blueprint(mpesa, url_prefix="/api/mpesa")
     app.register_blueprint(integrations, url_prefix="/api/integrations")
     app.register_blueprint(calendar_feed, url_prefix="/api/calendar")
     app.register_blueprint(public_api, url_prefix="/api/v1")

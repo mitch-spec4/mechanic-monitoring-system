@@ -664,3 +664,11 @@ export const platformOverview = () => api<{ overview: PlatformOverview }>("/plat
 export const platformCompanies = (page: number, q = "") => api<{ companies: PlatformCompany[]; page: number; pages: number; total: number }>(`/platform/companies?page=${page}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
 export const suspendCompany = (id: number, reason: string) => post<{ company: PlatformCompany }>(`/platform/companies/${id}/suspend`, { reason });
 export const reactivateCompany = (id: number) => post<{ company: PlatformCompany }>(`/platform/companies/${id}/reactivate`, {});
+
+// M-Pesa (a company's own Daraja details, and paying an invoice with a prompt on the phone)
+export type MpesaSettings = { enabled: boolean; environment: "sandbox" | "production"; till_type: "paybill" | "till"; shortcode: string | null; has_consumer_key: boolean; has_consumer_secret: boolean; has_passkey: boolean; production_allowed: boolean; callback_base: string };
+export type MpesaRequest = { id: number; status: "pending" | "paid" | "failed" | "needs_review"; amount_cents: number; receipt: string | null; message: string | null };
+export const mpesaSettings = () => api<{ settings: MpesaSettings }>("/mpesa/settings");
+export const saveMpesaSettings = (data: Record<string, unknown>) => put<{ settings: MpesaSettings }>("/mpesa/settings", data);
+export const payWithMpesa = (invoiceId: number, phone: string, amount: number) => post<{ request: MpesaRequest }>(`/mpesa/invoices/${invoiceId}/pay`, { phone, amount });
+export const mpesaStatus = (id: number) => api<{ request: MpesaRequest }>(`/mpesa/requests/${id}`);

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { FilePlus, FileText, Receipt, Settings as SettingsIcon } from "lucide-react";
 import {
-  createInvoice, createQuote, customers, decideQuote, deleteInvoice, deleteQuote, invoiceFromQuote, invoicesList, invoicingSettings, issueInvoice, openPdf, quotesList,
-  recordPayment, reversePayment, saveInvoicingSettings, sendQuote, voidInvoice, type DocInput, type User,
+  createInvoice, createQuote, customers, decideQuote, deleteInvoice, deleteQuote, invoiceFromQuote, invoicesList, invoicingSettings, issueInvoice, mpesaSettings, mpesaStatus, openPdf, payWithMpesa, quotesList,
+  recordPayment, reversePayment, saveInvoicingSettings, saveMpesaSettings, sendQuote, voidInvoice, type DocInput, type MpesaSettings, type User,
 } from "../services/api";
 import type { CustomerSummary, DocLineInput, Invoice, InvoicingSettings, Quote } from "../services/types";
 import { errorMessage, formatDay, formatMoney } from "../lib/format";
@@ -401,6 +401,7 @@ function InvoiceView({ invoice, boss, onBack, onChanged }: { invoice: Invoice; b
           </ul>
         </>
       )}
+      {invoice.mpesa && invoice.balance_cents > 0 && <MpesaPay invoice={invoice} onPaid={onChanged} />}
       {boss && invoice.status === "Issued" && invoice.balance_cents > 0 && (
         <form className="form docAnswer" onSubmit={pay}>
           <h3>{t("Record a payment")}</h3>
@@ -552,6 +553,122 @@ function SettingsForm() {
         <textarea value={settings.payment_instructions ?? ""} onChange={(event) => setSettings({ ...settings, payment_instructions: event.target.value })} maxLength={1000} rows={3} />
       </Field>
       <button className="primary-sm">{t("Save")}</button>
+      <MpesaForm />
     </form>
+  );
+}
+
+/** "Pay with M-Pesa": a prompt goes to the phone; this watches for the answer for a couple of minutes. */
+function MpesaPay({ invoice, onPaid }: { invoice: Invoice; onPaid: () => void }) {
+  const [phone, setPhone] = useState("");
+  const [amount, setAmount] = useState(String(Math.floor(invoice.balance_cents / 100)));
+  const [state, setState] = useState<"idle" | "sending" | "waiting" | "failed">("idle");
+  const [note, setNote] = useState("");
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    setState("sending");
+    setNote("");
+    try {
+      const started = await payWithMpesa(invoice.id, phone, Number(amount));
+      setState("waiting");
+      for (let tries = 0; tries < 40; tries++) {
+        await new Promise((resolve) => window.setTimeout(resolve, 3000));
+        const { request } = await mpesaStatus(started.request.id);
+        if (request.status === "paid") {
+          toast(t("Payment received"));
+          setState("idle");
+          onPaid();
+          return;
+        }
+        if (request.status !== "pending") {
+          setState("failed");
+          setNote(request.message || t("The payment wasn't completed."));
+          return;
+        }
+      }
+      setNote(t("Still waiting. If you entered your PIN, this invoice updates by itself when M-Pesa confirms."));
+      setState("idle");
+    } catch (problem) {
+      setState("failed");
+      setNote(errorMessage(problem));
+    }
+  };
+  return (
+    <form className="form docAnswer" onSubmit={send}>
+      <h3>{t("Pay with M-Pesa")}</h3>
+      <Field label={t("M-Pesa phone number")}>
+        <input value={phone} onChange={(event) => setPhone(event.target.value)} inputMode="tel" placeholder="0712 345 678" required />
+      </Field>
+      <Field label={t("Amount to pay now")}>
+        <input value={amount} onChange={(event) => setAmount(event.target.value)} inputMode="numeric" required />
+      </Field>
+      <button className="primary-sm" disabled={state === "sending" || state === "waiting" || !phone.trim() || !amount.trim()}>
+        {t("Send M-Pesa prompt")}
+      </button>
+      <p role="status" className="muted">
+        {state === "waiting" ? t("Check your phone and enter your M-Pesa PIN.") : note}
+      </p>
+    </form>
+  );
+}
+
+/** The company's own M-Pesa (Safaricom Daraja) details. Off until switched on; secrets are never shown again. */
+function MpesaForm() {
+  const [settings, setSettings] = useState<MpesaSettings | null>(null);
+  const [secrets, setSecrets] = useState({ consumer_key: "", consumer_secret: "", passkey: "" });
+  useEffect(() => {
+    mpesaSettings().then((data) => setSettings(data.settings)).catch(() => {});
+  }, []);
+  if (!settings) return null;
+  const save = async () => {
+    try {
+      const data = await saveMpesaSettings({ ...settings, ...secrets });
+      setSettings(data.settings);
+      setSecrets({ consumer_key: "", consumer_secret: "", passkey: "" });
+      toast(t("Saved"));
+    } catch (problem) {
+      toast(errorMessage(problem), "error");
+    }
+  };
+  const kept = (set: boolean) => (set ? t("Saved. Type a new one to replace it.") : "");
+  return (
+    <fieldset className="docLinesEditor">
+      <legend>{t("M-Pesa")}</legend>
+      <p className="muted">
+        {t("Lets customers pay your invoices from their phone, straight into your own paybill or till. Use the sandbox with Safaricom's test details first. Safaricom's callback address is")} <code>{settings.callback_base}…</code>
+      </p>
+      <Field label={t("Environment")}>
+        <select value={settings.environment} onChange={(event) => setSettings({ ...settings, environment: event.target.value as MpesaSettings["environment"] })}>
+          <option value="sandbox">{t("Sandbox (testing)")}</option>
+          <option value="production" disabled={!settings.production_allowed}>
+            {t("Live")}
+          </option>
+        </select>
+      </Field>
+      <Field label={t("Type")}>
+        <select value={settings.till_type} onChange={(event) => setSettings({ ...settings, till_type: event.target.value as MpesaSettings["till_type"] })}>
+          <option value="paybill">{t("Paybill")}</option>
+          <option value="till">{t("Till (buy goods)")}</option>
+        </select>
+      </Field>
+      <Field label={t("Shortcode")}>
+        <input value={settings.shortcode ?? ""} onChange={(event) => setSettings({ ...settings, shortcode: event.target.value })} inputMode="numeric" maxLength={10} />
+      </Field>
+      <Field label={t("Consumer key")} hint={kept(settings.has_consumer_key)}>
+        <input type="password" autoComplete="off" value={secrets.consumer_key} onChange={(event) => setSecrets({ ...secrets, consumer_key: event.target.value })} />
+      </Field>
+      <Field label={t("Consumer secret")} hint={kept(settings.has_consumer_secret)}>
+        <input type="password" autoComplete="off" value={secrets.consumer_secret} onChange={(event) => setSecrets({ ...secrets, consumer_secret: event.target.value })} />
+      </Field>
+      <Field label={t("Passkey")} hint={kept(settings.has_passkey)}>
+        <input type="password" autoComplete="off" value={secrets.passkey} onChange={(event) => setSecrets({ ...secrets, passkey: event.target.value })} />
+      </Field>
+      <label className="checkRow">
+        <input type="checkbox" checked={settings.enabled} onChange={(event) => setSettings({ ...settings, enabled: event.target.checked })} /> {t("Let customers pay with M-Pesa")}
+      </label>
+      <button type="button" className="secondary" onClick={save}>
+        {t("Save M-Pesa settings")}
+      </button>
+    </fieldset>
   );
 }

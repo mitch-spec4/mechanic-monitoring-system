@@ -156,6 +156,7 @@ def install():
             return
         from app.models.equipment import MaintenancePlan, Meter, Site
         from app.models.invoicing import Invoice, InvoicePayment, Quote
+        from app.models.mpesa import MpesaRequest
         from app.models.location import LocationPoint, Shift
         from app.models.reliability import Downtime
         from app.models.request import CustomerMessage, ServiceRequest
@@ -189,6 +190,7 @@ def install():
             # Quotes and invoices belong to a customer, so they follow the customer's branch.
             with_loader_criteria(Quote, Quote.customer_id.in_(customers), include_aliases=True),
             with_loader_criteria(Invoice, Invoice.customer_id.in_(customers), include_aliases=True),
+            with_loader_criteria(MpesaRequest, MpesaRequest.invoice_id.in_(select(Invoice.id).where(Invoice.customer_id.in_(customers))), include_aliases=True),
             with_loader_criteria(InvoicePayment, InvoicePayment.invoice_id.in_(select(Invoice.id).where(Invoice.customer_id.in_(customers))), include_aliases=True),
             with_loader_criteria(ServiceRequest, ServiceRequest.customer_id.in_(customers), include_aliases=True),
             with_loader_criteria(CustomerMessage, CustomerMessage.customer_id.in_(customers), include_aliases=True),

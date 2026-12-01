@@ -886,6 +886,8 @@ export type Invoice = DocSums & {
   due_on: string | null;
   terms: string | null;
   payment_instructions: string | null;
+  /** Whether the customer can be offered "Pay with M-Pesa" on this invoice. */
+  mpesa?: boolean;
   issued_at: string | null;
   void_reason: string | null;
   payments: InvoicePaymentRow[];

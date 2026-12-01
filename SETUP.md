@@ -161,6 +161,10 @@ To change or add wording, wrap the English in `t("...")` (or `mark("...")` for l
 
 In the demo data, routes start from DK Engineering's workshop in Industrial Area, every site has a pin, Mitch has the generator job under way and the compressor job due today, and the technicians' pay rates are KSh 600, 650 and 550 an hour. The conveyor inspection was charged KSh 12,000 and the mixer inspection KSh 6,500; the generator's thermostat has no cost yet.
 
+## M-Pesa
+
+Optional, off by default. Each company enters its own Safaricom Daraja details under Invoices, Tax and terms, and starts in the sandbox. `APP_URL` must be the site's https address (Safaricom calls back to it). Real money needs `MPESA_ALLOW_PRODUCTION=1`, which you set only after testing in the sandbox with real sandbox credentials: the code has not been run against Safaricom yet. `MPESA_RATE_LIMIT` (default `5 per minute;40 per day`) and `MPESA_CALLBACK_RATE_LIMIT` (default `120 per minute`) limit prompts and callbacks.
+
 ## Maps
 
 The maps (the team map, the pin pickers, the route plan) draw their pictures from a **tile server** that the visitor's browser asks directly. The default is OpenStreetMap's own server. That is fine for development and demos, but its usage policy rules out a busy production site, so **before the live site, choose a tile provider whose terms cover your use** (some are free up to a quota, some are paid) and set, as build settings:

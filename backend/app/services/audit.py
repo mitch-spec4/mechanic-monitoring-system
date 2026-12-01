@@ -53,6 +53,7 @@ ACTIONS = {
     "payment_reversed",
     "company_suspended",
     "company_reactivated",
+    "mpesa_settings_changed",
 }
 
 

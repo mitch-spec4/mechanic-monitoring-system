@@ -13,6 +13,7 @@ from app import create_app, db
 from app.models import (
     Invoice,
     InvoicePayment,
+    MpesaRequest,
     Quote,
     MaintenancePlan,
     Meter,
@@ -63,6 +64,7 @@ NOT_ID_SCOPED = {
     "/api/billing/webhooks/<name>",  # test_billing: a provider's signed webhooks, no record
     "/api/platform/companies/<int:company_id>/suspend",  # test_platform: the platform owners act across companies on purpose
     "/api/platform/companies/<int:company_id>/reactivate",
+    "/api/mpesa/callback/<token>",  # test_mpesa: Safaricom's callbacks, no signed-in user; the token is the secret
     "/static/<path:filename>",
 }
 
@@ -123,6 +125,8 @@ def acme_records(data):
     db.session.flush()
     invoice_payment = InvoicePayment(company_id=acme, invoice_id=invoice.id, amount_cents=1000, method="Cash", paid_on=utcnow().date())
     db.session.add(invoice_payment)
+    mpesa_request = MpesaRequest(company_id=acme, invoice_id=invoice.id, phone="254712345678", amount_cents=1000, token_hash="a" * 64)
+    db.session.add(mpesa_request)
     db.session.commit()
     return {
         "tid": template.id,
@@ -157,6 +161,7 @@ def acme_records(data):
         "quote": quote.id,
         "invoice": invoice.id,
         "invoice_payment": invoice_payment.id,
+        "mpesa_request": mpesa_request.id,
     }
 
 
@@ -266,6 +271,8 @@ def attempts(ids):
         ("POST", f"/api/invoicing/invoices/{ids['invoice']}/payments", {"amount": "1", "method": "Cash"}),
         ("POST", f"/api/invoicing/payments/{ids['invoice_payment']}/reverse", {"reason": "Stolen"}),
         ("GET", f"/api/invoicing/payments/{ids['invoice_payment']}/receipt", None),
+        ("POST", f"/api/mpesa/invoices/{ids['invoice']}/pay", {"phone": "0712345678", "amount": 10}),
+        ("GET", f"/api/mpesa/requests/{ids['mpesa_request']}", None),
     ]
 
 
