@@ -3,7 +3,7 @@ from flask import Blueprint, jsonify
 from app import db
 from app.services.custom_fields import read_custom
 from app.models.crew import EquipmentNote
-from app.models.constants import MACHINE_STATUSES
+from app.models.constants import CRITICALITIES, MACHINE_STATUSES
 from app.models.customer import Customer
 from app.models.equipment import MaintenancePlan, Meter, MeterReading, Site
 from app.models.reliability import Downtime
@@ -35,6 +35,12 @@ def out(machine):
         "manufacturer": machine.manufacturer,
         "site_id": machine.site_id,
         "installed_on": machine.installed_on.isoformat() if machine.installed_on else None,
+        "criticality": machine.criticality,
+        "commissioned_on": machine.commissioned_on.isoformat() if machine.commissioned_on else None,
+        "warranty_until": machine.warranty_until.isoformat() if machine.warranty_until else None,
+        "warranty_details": machine.warranty_details,
+        "contract_name": machine.contract_name,
+        "contract_ends_on": machine.contract_ends_on.isoformat() if machine.contract_ends_on else None,
         "notes": machine.notes,
         "custom": machine.custom or {},
     }
@@ -48,6 +54,15 @@ def read_details(machine, data, customer_id):
         machine.manufacturer = text(data, "manufacturer", "Manufacturer", max_length=100)
     if "installed_on" in data:
         machine.installed_on = iso_date(data, "installed_on", "Installed on")
+    if "criticality" in data:
+        machine.criticality = choice(data, "criticality", CRITICALITIES, "Criticality", default="Medium")
+    for field, label in (("commissioned_on", "Commissioned on"), ("warranty_until", "Warranty until"), ("contract_ends_on", "Contract ends on")):
+        if field in data:
+            setattr(machine, field, iso_date(data, field, label))
+    if "warranty_details" in data:
+        machine.warranty_details = text(data, "warranty_details", "Warranty details", max_length=300)
+    if "contract_name" in data:
+        machine.contract_name = text(data, "contract_name", "Maintenance contract", max_length=120)
     if "notes" in data:
         machine.notes = text(data, "notes", "Notes", max_length=4000)
     if "site_id" in data:

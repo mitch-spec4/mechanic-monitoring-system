@@ -45,6 +45,12 @@ ACTIONS = {
     "webhook_deleted",
     "deletion_requested",
     "deletion_cancelled",
+    "quote_sent",
+    "quote_decided",
+    "invoice_issued",
+    "invoice_voided",
+    "payment_recorded",
+    "payment_reversed",
 }
 
 

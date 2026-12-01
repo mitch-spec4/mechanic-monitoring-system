@@ -16,6 +16,13 @@ class Machine(db.Model):
     manufacturer = db.Column(db.String(100))
     site_id = db.Column(db.Integer, db.ForeignKey("site.id"), nullable=True, index=True)
     installed_on = db.Column(db.Date)
+    # How much the business depends on it, when it went into service, its warranty and its service contract.
+    criticality = db.Column(db.String(10), nullable=False, default="Medium", server_default="Medium")
+    commissioned_on = db.Column(db.Date)
+    warranty_until = db.Column(db.Date)
+    warranty_details = db.Column(db.String(300))
+    contract_name = db.Column(db.String(120))
+    contract_ends_on = db.Column(db.Date)
     notes = db.Column(db.Text)
     # Custom fields' values ({field id: value}).
     custom = db.Column(db.JSON, nullable=False, default=dict, server_default="{}")

@@ -340,6 +340,7 @@ def create_app(overrides=None):
     from app.routes.reports import bp as reports
     from app.routes.insights import bp as insights
     from app.routes.routes import bp as routes
+    from app.routes.invoicing import bp as invoicing
     from app.routes.requests import bp as requests
     from app.routes.reviews import bp as reviews
     from app.routes.services import bp as services
@@ -374,6 +375,7 @@ def create_app(overrides=None):
     app.register_blueprint(custom, url_prefix="/api/custom")
     app.register_blueprint(branches, url_prefix="/api/branches")
     app.register_blueprint(sms, url_prefix="/api/sms")
+    app.register_blueprint(invoicing, url_prefix="/api/invoicing")
     app.register_blueprint(integrations, url_prefix="/api/integrations")
     app.register_blueprint(calendar_feed, url_prefix="/api/calendar")
     app.register_blueprint(public_api, url_prefix="/api/v1")
