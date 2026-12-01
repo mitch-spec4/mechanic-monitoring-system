@@ -604,8 +604,9 @@ export async function downloadReport(path: string) {
 
 // Quotations and invoices
 const INV = "/invoicing";
-export const quotesList = () => api<{ quotes: Quote[] }>(`${INV}/quotes`);
-export const invoicesList = () => api<{ invoices: Invoice[] }>(`${INV}/invoices`);
+// Never from the browser's own cache: what was just paid must show as paid.
+export const quotesList = () => api<{ quotes: Quote[] }>(`${INV}/quotes`, { cache: "no-store" });
+export const invoicesList = () => api<{ invoices: Invoice[] }>(`${INV}/invoices`, { cache: "no-store" });
 export type DocInput = { customer_id: number; lines: DocLineInput[]; discount?: string; valid_until?: string; due_on?: string; terms?: string };
 export const createQuote = (data: DocInput) => post<{ quote: Quote }>(`${INV}/quotes`, data);
 export const createInvoice = (data: DocInput) => post<{ invoice: Invoice }>(`${INV}/invoices`, data);
