@@ -64,8 +64,7 @@ import type {
   TwoFactorSetup,
   TwoFactorStatus,
   Usage,
-  Visit,
-} from "./types";
+  Visit, DocLineInput, Invoice, InvoicingSettings, Quote } from "./types";
 import type { PositionResult } from "../lib/location";
 import { noteServerClock } from "../offline/clock";
 
@@ -601,4 +600,38 @@ export async function downloadReport(path: string) {
   const response = await fetch(apiUrl(path), { credentials: "include" });
   if (!response.ok) throw new ApiError(t("Couldn't create the report. Please try again."), response.status, {});
   return response.blob();
+}
+
+// Quotations and invoices
+const INV = "/invoicing";
+// Never from the browser's own cache: what was just paid must show as paid.
+export const quotesList = () => api<{ quotes: Quote[] }>(`${INV}/quotes`, { cache: "no-store" });
+export const invoicesList = () => api<{ invoices: Invoice[] }>(`${INV}/invoices`, { cache: "no-store" });
+export type DocInput = { customer_id: number; lines: DocLineInput[]; discount?: string; valid_until?: string; due_on?: string; terms?: string };
+export const createQuote = (data: DocInput) => post<{ quote: Quote }>(`${INV}/quotes`, data);
+export const createInvoice = (data: DocInput) => post<{ invoice: Invoice }>(`${INV}/invoices`, data);
+export const sendQuote = (id: number) => post<{ quote: Quote }>(`${INV}/quotes/${id}/send`, {});
+export const deleteQuote = (id: number) => remove(`${INV}/quotes/${id}`);
+export const decideQuote = (id: number, decision: "approve" | "reject", name: string, note: string) => post<{ quote: Quote }>(`${INV}/quotes/${id}/decision`, { decision, name, note });
+export const invoiceFromQuote = (id: number) => post<{ invoice: Invoice }>(`${INV}/quotes/${id}/invoice`, {});
+export const issueInvoice = (id: number) => post<{ invoice: Invoice }>(`${INV}/invoices/${id}/issue`, {});
+export const deleteInvoice = (id: number) => remove(`${INV}/invoices/${id}`);
+export const voidInvoice = (id: number, reason: string) => post<{ invoice: Invoice }>(`${INV}/invoices/${id}/void`, { reason });
+export const recordPayment = (id: number, data: { amount: string; method: string; reference: string; paid_on: string; note: string }) => post<{ invoice: Invoice }>(`${INV}/invoices/${id}/payments`, data);
+export const reversePayment = (id: number, reason: string) => post<{ invoice: Invoice }>(`${INV}/payments/${id}/reverse`, { reason });
+export const invoicingSettings = () => api<{ settings: InvoicingSettings }>(`${INV}/settings`);
+export const saveInvoicingSettings = (data: Partial<Omit<InvoicingSettings, "currency">>) => patch<{ settings: InvoicingSettings }>(`${INV}/settings`, data);
+
+/** Open a PDF (quote, invoice or receipt) in a new tab; the sign-in cookie goes with the request. */
+export async function openPdf(path: string) {
+  const response = await fetch(apiUrl(`/api${path}`), { credentials: "include" }).catch(() => {
+    throw new ApiError(t("The download failed. Check your connection and try again."), 0, {});
+  });
+  if (!response.ok) {
+    const data: ErrorBody = await response.json().catch(() => ({}));
+    throw new ApiError(data.error || t("The download failed. Check your connection and try again."), response.status, data);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  window.open(url, "_blank", "noopener");
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

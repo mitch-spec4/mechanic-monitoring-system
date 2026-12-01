@@ -11,6 +11,9 @@ import pytest
 
 from app import create_app, db
 from app.models import (
+    Invoice,
+    InvoicePayment,
+    Quote,
     MaintenancePlan,
     Meter,
     ApiKey,
@@ -111,6 +114,13 @@ def acme_records(data):
     api_key = ApiKey(company_id=acme, name="ERP", prefix="abcd1234", key_hash="0" * 64, scopes=["jobs:read"])
     webhook = WebhookEndpoint(company_id=acme, url="https://hooks.example.com/x", secret="whsec_x", events=["job.created"])
     db.session.add_all([meter, code, downtime, skill, rule, field, status, branch, api_key, webhook])
+    lines = [{"description": "Visit", "quantity": "1", "unit_cents": 100000}]
+    quote = Quote(company_id=acme, customer_id=data["acme_customer"], number="QUO-9001", status="Sent", lines=lines)
+    invoice = Invoice(company_id=acme, customer_id=data["acme_customer"], number="INV-9001", status="Issued", lines=lines)
+    db.session.add_all([quote, invoice])
+    db.session.flush()
+    invoice_payment = InvoicePayment(company_id=acme, invoice_id=invoice.id, amount_cents=1000, method="Cash", paid_on=utcnow().date())
+    db.session.add(invoice_payment)
     db.session.commit()
     return {
         "tid": template.id,
@@ -142,6 +152,9 @@ def acme_records(data):
         "api_key": api_key.id,
         "webhook": webhook.id,
         "form": form.id,
+        "quote": quote.id,
+        "invoice": invoice.id,
+        "invoice_payment": invoice_payment.id,
     }
 
 
@@ -235,6 +248,22 @@ def attempts(ids):
         ("DELETE", f"/api/users/{ids['uid']}", None),
         ("POST", f"/api/users/{ids['uid']}/reset-code", {}),
         ("POST", f"/api/users/{ids['uid']}/reset-two-factor", {}),
+        ("GET", f"/api/invoicing/quotes/{ids['quote']}", None),
+        ("PATCH", f"/api/invoicing/quotes/{ids['quote']}", {"terms": "Stolen"}),
+        ("DELETE", f"/api/invoicing/quotes/{ids['quote']}", None),
+        ("POST", f"/api/invoicing/quotes/{ids['quote']}/send", None),
+        ("POST", f"/api/invoicing/quotes/{ids['quote']}/decision", {"decision": "approve", "name": "Stolen"}),
+        ("GET", f"/api/invoicing/quotes/{ids['quote']}/pdf", None),
+        ("POST", f"/api/invoicing/quotes/{ids['quote']}/invoice", None),
+        ("GET", f"/api/invoicing/invoices/{ids['invoice']}", None),
+        ("PATCH", f"/api/invoicing/invoices/{ids['invoice']}", {"terms": "Stolen"}),
+        ("DELETE", f"/api/invoicing/invoices/{ids['invoice']}", None),
+        ("POST", f"/api/invoicing/invoices/{ids['invoice']}/issue", None),
+        ("POST", f"/api/invoicing/invoices/{ids['invoice']}/void", {"reason": "Stolen"}),
+        ("GET", f"/api/invoicing/invoices/{ids['invoice']}/pdf", None),
+        ("POST", f"/api/invoicing/invoices/{ids['invoice']}/payments", {"amount": "1", "method": "Cash"}),
+        ("POST", f"/api/invoicing/payments/{ids['invoice_payment']}/reverse", {"reason": "Stolen"}),
+        ("GET", f"/api/invoicing/payments/{ids['invoice_payment']}/receipt", None),
     ]
 
 
@@ -272,6 +301,9 @@ def test_people_from_another_company_can_reach_none_of_its_records(client, data,
     assert db.session.get(JobFile, acme_records["document"]) is not None
     assert db.session.get(ServiceTemplate, acme_records["service"]).name == "Annual service"
     assert db.session.get(FormTemplate, acme_records["form"]).name == "Safety check"
+    assert db.session.get(Quote, acme_records["quote"]).terms is None and db.session.get(Quote, acme_records["quote"]).status == "Sent"
+    assert db.session.get(Invoice, acme_records["invoice"]).status == "Issued"
+    assert InvoicePayment.query.filter_by(invoice_id=acme_records["invoice"]).count() == 1
 
 
 def test_every_id_route_is_covered(app, data, acme_records):

@@ -236,3 +236,26 @@ def send_due_reminders(now=None):
         text_customer(machine.customer_id, "service_due", N_("{company}: {title} for your {machine} is due on {date}."), title=plan.title, machine=machine.name, date=written_date(plan.next_due))
         sent["service_due_reminders"] += 1
     return sent
+
+
+def send_warranty_reminders():
+    """The daily run: a warranty or service contract ending within 30 days (or ended) tells the
+    company's managers in the app, once per end date. Retired equipment is left alone."""
+    sent = 0
+    kinds = (
+        ("warranty_until", "warranty_reminded_for", N_("Warranty ending"), N_("Warranty ended"), N_("The warranty on {name} ends on {date}."), N_("The warranty on {name} ended on {date}.")),
+        ("contract_ends_on", "contract_reminded_for", N_("Contract ending"), N_("Contract ended"), N_("The maintenance contract for {name} ends on {date}."), N_("The maintenance contract for {name} ended on {date}.")),
+    )
+    for machine in Machine.query.filter(Machine.status != "Retired").all():
+        today = company_today(db.session.get(Company, machine.company_id))
+        for field, marker, soon_title, past_title, soon_text, past_text in kinds:
+            ends = getattr(machine, field)
+            if not ends or getattr(machine, marker) == ends or ends > today + timedelta(days=30):
+                continue
+            setattr(machine, marker, ends)
+            past = ends < today
+            for boss in User.query.filter_by(company_id=machine.company_id, role="boss", removed_at=None).all():
+                with speaking(boss.language):
+                    notify(boss.id, past_title if past else soon_title, past_text if past else soon_text, "info", name=machine.name, date=written_date(ends))
+            sent += 1
+    return {"warranty_reminders": sent}

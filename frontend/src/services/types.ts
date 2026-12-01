@@ -80,6 +80,12 @@ export type Machine = {
   manufacturer?: string | null;
   site_id?: number | null;
   installed_on?: string | null;
+  criticality?: string;
+  commissioned_on?: string | null;
+  warranty_until?: string | null;
+  warranty_details?: string | null;
+  contract_name?: string | null;
+  contract_ends_on?: string | null;
   notes?: string | null;
   /** In the manager's list: what makes it need work, and faults in the last 90 days (2+ is a repeat fault). */
   work?: WorkReason[];
@@ -829,3 +835,60 @@ export type Integrations = {
   events: string[];
   api_base: string;
 };
+
+// Quotations and invoices (money is whole cents)
+export type DocLine = { description: string; quantity: string; unit_cents: number; total_cents: number };
+export type DocSums = { subtotal_cents: number; discount_cents: number; tax_cents: number; total_cents: number };
+export type Quote = DocSums & {
+  id: number;
+  number: string;
+  status: "Draft" | "Sent" | "Approved" | "Rejected";
+  display_status: string;
+  customer_id: number;
+  customer_name: string;
+  job_id: number | null;
+  lines: DocLine[];
+  tax_percent: number;
+  tax_label: string;
+  valid_until: string | null;
+  terms: string | null;
+  sent_at: string | null;
+  decided_at: string | null;
+  decided_by: string | null;
+  decision_note: string | null;
+  invoice_id: number | null;
+};
+export type InvoicePaymentRow = {
+  id: number;
+  kind: "payment" | "reversal";
+  amount_cents: number;
+  method: string;
+  reference: string | null;
+  paid_on: string;
+  note: string | null;
+  recorded_by: string | null;
+  reversed: boolean;
+};
+export type Invoice = DocSums & {
+  id: number;
+  number: string | null;
+  status: "Draft" | "Issued" | "Void";
+  payment_status: string;
+  customer_id: number;
+  customer_name: string;
+  job_id: number | null;
+  quote_id: number | null;
+  lines: DocLine[];
+  tax_percent: number;
+  tax_label: string;
+  paid_cents: number;
+  balance_cents: number;
+  due_on: string | null;
+  terms: string | null;
+  payment_instructions: string | null;
+  issued_at: string | null;
+  void_reason: string | null;
+  payments: InvoicePaymentRow[];
+};
+export type InvoicingSettings = { tax_percent: number; tax_label: string; terms: string | null; payment_instructions: string | null; currency: string };
+export type DocLineInput = { description: string; quantity: string; unit_price: string };
