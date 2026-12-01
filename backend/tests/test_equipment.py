@@ -277,3 +277,31 @@ def test_criticality_warranty_and_contract(client, data, auth):
     mine = client.get("/api/machines", headers=auth("cust@acme.test")).get_json()["machines"]
     assert [m["contract_name"] for m in mine if m["id"] == machine["id"]] == ["Gold service"]
     assert client.patch(f"/api/machines/{machine['id']}", headers=auth("boss@other.test"), json={"criticality": "Low"}).status_code == 404
+
+
+def test_managers_are_told_once_when_a_warranty_or_contract_is_ending(client, data, auth, app):
+    from datetime import timedelta
+
+    from app import db
+    from app.models.machine import Machine
+    from app.models.notification import Notification
+    from app.services.equipment import send_warranty_reminders
+    from app.utils.time import utcnow
+
+    machine = db.session.get(Machine, data["machine"])
+    machine.warranty_until = utcnow().date() + timedelta(days=10)
+    machine.contract_ends_on = utcnow().date() + timedelta(days=200)
+    db.session.commit()
+    assert send_warranty_reminders() == {"warranty_reminders": 1}
+    db.session.commit()
+    titles = [n.title for n in Notification.query.filter_by(user_id=data["boss"]).all()]
+    assert titles.count("Warranty ending") == 1 and "Contract ending" not in titles
+    # Again the next day: nothing new. A later end date is a new reminder.
+    assert send_warranty_reminders() == {"warranty_reminders": 0}
+    machine.warranty_until = utcnow().date() + timedelta(days=20)
+    db.session.commit()
+    assert send_warranty_reminders() == {"warranty_reminders": 1}
+    # Retired equipment is left alone.
+    machine.status, machine.warranty_until = "Retired", utcnow().date() + timedelta(days=1)
+    db.session.commit()
+    assert send_warranty_reminders() == {"warranty_reminders": 0}

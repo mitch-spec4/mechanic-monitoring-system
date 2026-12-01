@@ -13,6 +13,7 @@ from app.services.billing import renew_due
 from app.services.booking import send_reminders
 from app.services.equipment import send_due_reminders
 from app.services.feedback import send_due_feedback
+from app.services.equipment import send_warranty_reminders
 from app.services.scheduling import send_expiry_reminders
 from app.services.automations import daily as automation_daily
 from app.services.integrations import deliver_due
@@ -43,6 +44,8 @@ def run_daily():
         ("feedback", send_due_feedback),
         # Certificates expiring within 30 days (app/services/scheduling.py).
         ("certificates", send_expiry_reminders),
+        # Warranties and service contracts ending within 30 days (app/services/equipment.py).
+        ("warranties", send_warranty_reminders),
         # Workflow automations for overdue jobs and tomorrow's work (app/services/automations.py).
         ("automations", automation_daily),
         # Webhook deliveries waiting for a retry (the /webhooks route does this every few minutes too).

@@ -853,4 +853,12 @@ SW = {
     "Warranty details": "Maelezo ya dhamana",
     "Maintenance contract": "Mkataba wa matengenezo",
     "Contract ends on": "Mkataba unaisha tarehe",
+    "Warranty ending": "Dhamana inakaribia kuisha",
+    "Warranty ended": "Dhamana imeisha",
+    "The warranty on {name} ends on {date}.": "Dhamana ya {name} inaisha tarehe {date}.",
+    "The warranty on {name} ended on {date}.": "Dhamana ya {name} iliisha tarehe {date}.",
+    "Contract ending": "Mkataba unakaribia kuisha",
+    "Contract ended": "Mkataba umeisha",
+    "The maintenance contract for {name} ends on {date}.": "Mkataba wa matengenezo wa {name} unaisha tarehe {date}.",
+    "The maintenance contract for {name} ended on {date}.": "Mkataba wa matengenezo wa {name} uliisha tarehe {date}.",
 }

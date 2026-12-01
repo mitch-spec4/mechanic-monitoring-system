@@ -22,6 +22,10 @@ Three roles (manager, technician, customer) and, on the Business plan, branch ma
 - **Branches.** A branch manager's requests only ever see their branch. This is applied once for every query (`backend/app/services/branches.py`), not route by route.
 - **Plans.** What a company can use (technicians, storage, features) comes from its subscription (`backend/app/services/plans.py`). The browser's idea of the plan is never trusted.
 
+## Quotes and invoices
+
+Managers write quotes and invoices for their customers (`/api/invoicing`, `routes/invoicing.py`, `services/invoicing.py`). Money is whole cents; the discount comes off the lines, then the company's tax rate (set by the owner, default 0) is added. A quote goes Draft, Sent, then the customer approves or rejects it by typing their name; an approved quote becomes one invoice. An invoice is Draft until issued; issuing gives it the next number (INV-0001, no gaps) and freezes it. Payments are **records** a manager enters after receiving money (cash, bank transfer, M-Pesa, card, other): nothing here charges anyone. They are never edited or deleted; a mistake is cancelled by a reversal row. The same reference can't be entered twice on an invoice, and a payment can't exceed the balance. Customers see only their own sent quotes and issued invoices; branch managers only their branch's. Live payment providers are not connected.
+
 ## Sign-in and sessions
 
 Passwords are hashed. Everyone signs in with a code from an authenticator app as well (with backup codes, and "remember this device"); five wrong codes lock the account for a while. The session is two JWTs in httpOnly cookies (`Secure` in production, `SameSite=Lax`) with a CSRF token on every change. Access tokens last 30 minutes, refresh tokens 7 days (`JWT_ACCESS_MINUTES`, `JWT_REFRESH_MINUTES`). Details: [SECURITY.md](SECURITY.md).

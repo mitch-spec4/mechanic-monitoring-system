@@ -5,6 +5,7 @@ import {
   Bell,
   CheckCircle2,
   ClipboardCheck,
+  Receipt,
   ClipboardList,
   Clock,
   Cog,
@@ -74,6 +75,7 @@ import Schedule from "../components/Scheduling";
 import Automations from "../components/Automations";
 import Branches from "../components/Branches";
 import Integrations from "../components/Integrations";
+import Invoicing from "../components/Invoicing";
 import { CustomFieldFilters } from "../components/CustomFields";
 import PlanLocked from "../components/PlanLocked";
 import { can } from "../lib/plan";
@@ -209,6 +211,7 @@ const resources: Record<string, Resource> = {
   Profile: { label: mark("Profile"), description: mark("Your account details and access."), icon: UserRound },
   "Help & Support": { label: mark("Help & support"), description: mark("Support resources for your service workspace."), icon: HelpCircle },
   Checklists: { label: mark("Checklists"), description: mark("Checklists your technicians complete for each type of job."), icon: ListChecks },
+  Invoices: { label: mark("Invoices"), description: mark("Quotes to approve, invoices to pay, and the payments recorded."), icon: Receipt },
   Forms: { label: mark("Forms"), description: mark("Forms your technicians fill in on jobs, and the certificates they make."), icon: ClipboardCheck },
   "Team Map": { label: mark("Clocked-in technicians"), description: mark("Where your clocked-in technicians were last seen."), icon: MapIcon },
   "API & Integrations": { label: mark("API & integrations"), description: mark("API keys, webhooks and how to connect other systems."), icon: Plug },
@@ -416,6 +419,8 @@ export default function WorkspacePage({ title, user, onOpenJob, onOpenCustomer, 
             text={t("Contact your company manager for access, invitations, or questions about a job. Use the sidebar to move between your jobs, records, and notifications.")}
           />
         );
+      case "Invoices":
+        return <Invoicing user={user} />;
       case "Checklists":
         return <ChecklistManager />;
       case "Forms":

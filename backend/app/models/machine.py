@@ -23,6 +23,9 @@ class Machine(db.Model):
     warranty_details = db.Column(db.String(300))
     contract_name = db.Column(db.String(120))
     contract_ends_on = db.Column(db.Date)
+    # The end dates the managers were last reminded about, so each date is reminded once.
+    warranty_reminded_for = db.Column(db.Date)
+    contract_reminded_for = db.Column(db.Date)
     notes = db.Column(db.Text)
     # Custom fields' values ({field id: value}).
     custom = db.Column(db.JSON, nullable=False, default=dict, server_default="{}")
