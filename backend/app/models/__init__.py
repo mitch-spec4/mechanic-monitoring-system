@@ -26,3 +26,4 @@ from app.models.branch import Branch
 from app.models.sms import SmsMessage
 from app.models.integrations import ApiKey, WebhookDelivery, WebhookEndpoint
 from app.models.invoicing import Invoice, InvoicePayment, Quote
+from app.models.mpesa import MpesaRequest, MpesaSetting

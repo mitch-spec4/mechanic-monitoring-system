@@ -15,7 +15,7 @@ from app.models.customer import Customer
 from app.models.invoicing import Invoice, InvoicePayment, Quote
 from app.models.job import Job
 from app.models.user import User
-from app.services import audit, invoicing
+from app.services import audit, invoicing, mpesa
 from app.services.notifications import notify, notify_bosses
 from app.utils.auth import current_user, roles
 from app.utils.pages import listing, only
@@ -310,6 +310,7 @@ def invoice_out(invoice, company=None, paid=None):
         "tax_percent": float(invoice.tax_percent or 0),
         "tax_label": invoice.tax_label,
         "currency": company.currency,
+        "mpesa": invoice.status == "Issued" and mpesa.available(invoice.company_id),
         "paid_cents": paid,
         "balance_cents": max(0, sums["total_cents"] - paid) if invoice.status == "Issued" else 0,
         "due_on": invoice.due_on.isoformat() if invoice.due_on else None,
