@@ -402,7 +402,7 @@ function InvoiceView({ invoice, boss, onBack, onChanged }: { invoice: Invoice; b
         </>
       )}
       {boss && invoice.status === "Issued" && invoice.balance_cents > 0 && (
-        <form className="form docAnswer" onSubmit={pay}>
+        <form className="form docAnswer" onSubmit={pay} noValidate>
           <h3>{t("Record a payment")}</h3>
           <p className="muted">{t("This records money you already received. Nothing is charged here.")}</p>
           <Field label={t("Amount")}>
@@ -421,7 +421,7 @@ function InvoiceView({ invoice, boss, onBack, onChanged }: { invoice: Invoice; b
             <input value={paying.reference} onChange={(event) => setPaying({ ...paying, reference: event.target.value })} maxLength={80} />
           </Field>
           <Field label={t("Date received")}>
-            <input type="date" value={paying.paid_on} max={new Date().toISOString().slice(0, 10)} onChange={(event) => setPaying({ ...paying, paid_on: event.target.value })} required />
+            <input type="date" value={paying.paid_on} onChange={(event) => setPaying({ ...paying, paid_on: event.target.value })} />
           </Field>
           <button className="primary-sm" disabled={busy || !paying.amount.trim()}>
             {t("Record payment")}
