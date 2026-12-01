@@ -45,4 +45,25 @@ def _no_disk_flushes(dbapi_connection, _record):
         cursor.close()
 
 
-create_app().run(host="127.0.0.1", port=int(os.getenv("E2E_API_PORT", "5000")))
+app = create_app()
+with app.app_context():
+    # Two more companies for the platform owners' page: the owners' own, and one to suspend.
+    from app import db  # noqa: E402
+    from app.models import Company, User  # noqa: E402
+    from app.services import two_factor  # noqa: E402
+    from app.services.legal import record_agreement  # noqa: E402
+    from app.utils.time import utcnow  # noqa: E402
+
+    for company_name, name, email, owner in (("Platform Owners", "Olivia Owner", "owner@mechanicpro.test", True), ("Spare Engineering", "Sam Spare", "spare@mechanicpro.test", False)):
+        company = Company(name=company_name, location="Nairobi")
+        db.session.add(company)
+        db.session.flush()
+        person = User(name=name, email=email, role="boss", company_id=company.id, email_verified_at=utcnow(), is_platform_admin=owner)
+        person.set_password("password")
+        person.totp_secret = two_factor.encrypt_secret("MECHANICPRODEMO2")
+        person.totp_enabled_at = utcnow()
+        record_agreement(person)
+        db.session.add(person)
+    db.session.commit()
+
+app.run(host="127.0.0.1", port=int(os.getenv("E2E_API_PORT", "5000")))
