@@ -41,6 +41,17 @@ class Company(db.Model):
     review_link = db.Column(db.String(500))
     # Text messages to customers (booking reminders, "on the way", service due), when switched on.
     sms_enabled = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    # Quotations and invoices: the tax added to them (the owner decides the rate and what to call it), what
+    # they say about terms and how to pay, and the next number of each.
+    tax_percent = db.Column(db.Numeric(5, 2), nullable=False, default=0, server_default="0")
+    tax_label = db.Column(db.String(20), nullable=False, default="Tax", server_default="Tax")
+    invoice_terms = db.Column(db.Text)
+    payment_instructions = db.Column(db.Text)
+    next_quote_no = db.Column(db.Integer, nullable=False, default=1, server_default="1")
+    next_invoice_no = db.Column(db.Integer, nullable=False, default=1, server_default="1")
+    # Suspended by the platform's owners: nobody in the company can sign in or use the API; nothing is deleted.
+    suspended_at = db.Column(db.DateTime)
+    suspended_reason = db.Column(db.String(300))
     # The company's logo (PNG or JPEG), shown on certificates and service reports.
     logo_key = db.Column(db.String(255))
     logo_content_type = db.Column(db.String(40))

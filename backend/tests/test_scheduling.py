@@ -144,3 +144,21 @@ def test_removing_a_technician_removes_their_skills(client, auth, data):
     add_skill(client, auth, data["mechanic2"], "Welding")
     assert client.delete(f"/api/users/{data['mechanic2']}", headers=boss(auth)).status_code == 200
     assert TechnicianSkill.query.count() == 0
+
+
+def test_a_technician_away_that_day_is_ranked_last_and_warned_about(client, data, auth):
+    boss, mech = auth("boss@acme.test"), auth("mech@acme.test")
+    day = "2026-09-01"  # the fixture job's due date; the leave runs on past today so it is still listed
+    until = (utcnow().date() + timedelta(days=30)).isoformat()
+    assert client.post("/api/time-off", json={"user_id": data["mechanic"], "start_on": day, "end_on": until, "reason": "Leave"}, headers=mech).status_code == 201  # their own
+    assert client.post("/api/time-off", json={"user_id": data["mechanic2"], "start_on": "2026-09-05", "end_on": "2026-09-01"}, headers=boss).status_code == 400
+    rows = client.get(f"/api/jobs/{data['job']}/suggestions", headers=boss).get_json()["suggestions"]["technicians"]
+    assert rows[-1]["id"] == data["mechanic"] and rows[-1]["away"] is True and "Away that day" in rows[-1]["reasons"]
+    reassigned = client.patch(f"/api/jobs/{data['job']}", json={"mechanic_id": data["mechanic"]}, headers=boss)
+    assert reassigned.status_code == 200 and "away" in (reassigned.get_json().get("warning") or "")
+    # Managers see everyone's; a technician only their own; others' are not theirs to remove.
+    assert len(client.get("/api/time-off", headers=boss).get_json()["time_off"]) >= 1
+    row_id = client.get("/api/time-off", headers=mech).get_json()["time_off"][0]["id"]
+    assert client.delete(f"/api/time-off/{row_id}", headers=auth("mech2@acme.test")).status_code == 404
+    assert client.delete(f"/api/time-off/{row_id}", headers=auth("boss@other.test")).status_code == 404
+    assert client.delete(f"/api/time-off/{row_id}", headers=mech).status_code == 200

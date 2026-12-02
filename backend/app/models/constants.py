@@ -14,3 +14,8 @@ VISITS = ("inspection", "repair", "service")
 
 MACHINE_STATUSES = ("Operational", "Under Maintenance", "Under Repair", "Retired")
 ROLES = ("boss", "mechanic", "customer")
+
+# How much the business depends on a piece of equipment.
+CRITICALITIES = ("Low", "Medium", "High", "Critical")
+# How a customer paid, as recorded by the company.
+PAYMENT_METHODS = ("Cash", "Bank transfer", "M-Pesa", "Card", "Other")

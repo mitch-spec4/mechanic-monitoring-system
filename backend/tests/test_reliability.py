@@ -184,7 +184,8 @@ def test_an_open_period_counts_up_to_now(app, data):
     company = db.session.get(Company, data["acme"])
     company.timezone = "UTC"
     db.session.commit()
-    now = utcnow()
+    # Midday, so the three hours don't reach back past midnight (and get cut off at the start of the day).
+    now = utcnow().replace(hour=12, minute=0, second=0, microsecond=0)
     add_period(data, data["machine"], now - timedelta(hours=3))
     result = report(company, now.date(), now.date(), now=now)
     assert result["equipment"][0]["downtime_hours"] == pytest.approx(3, abs=0.1)

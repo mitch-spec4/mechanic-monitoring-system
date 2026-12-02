@@ -21,7 +21,7 @@ from app.models.user import User
 from app.services import audit, rate_limit, two_factor
 from app.services.accounts import mark_verified, send_password_reset, send_verification, user_for_reset, user_for_verification
 from app.services.billing import features_for, subscription_for, subscription_out
-from app.utils.auth import current_user, roles
+from app.utils.auth import SUSPENDED_MESSAGE, company_suspended, current_user, roles
 from app.utils.time import utcnow
 from app.services.legal import record_agreement
 from app.utils.validation import ValidationError, agreed_to_terms, json_body, text
@@ -60,6 +60,7 @@ def user_payload(user):
         "branch_id": user.branch_id,
         # Customers: whether they've opted out of text messages.
         "sms_opt_out": bool(customer and customer.sms_opt_out),
+        "is_platform_admin": bool(user.is_platform_admin),
         "two_factor_enabled": user.totp_enabled_at is not None,
         "two_factor_setup_needed": two_factor.needs_setup(user),
         # Set while the company is waiting to be deleted: when it happens.
@@ -113,6 +114,8 @@ def locked_response(user):
 
 def finish_sign_in(user, remember=False):
     """The password (and the code, where needed) were right: start the session."""
+    if company_suspended(user):
+        return jsonify(error=SUSPENDED_MESSAGE(), suspended=True), 403
     two_factor.succeeded(user)
     db.session.commit()
     response, status = signed_in_response(user)

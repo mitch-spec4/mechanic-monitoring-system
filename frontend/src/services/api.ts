@@ -64,8 +64,7 @@ import type {
   TwoFactorSetup,
   TwoFactorStatus,
   Usage,
-  Visit,
-} from "./types";
+  Visit, DocLineInput, Invoice, InvoicingSettings, Quote } from "./types";
 import type { PositionResult } from "../lib/location";
 import { noteServerClock } from "../offline/clock";
 
@@ -91,6 +90,8 @@ export type User = {
   customer_id: number | null;
   /** A branch manager's branch; empty for an owner (and everyone else). */
   branch_id?: number | null;
+  /** One of the platform's owners (set only by a server command): sees the Platform page. */
+  is_platform_admin?: boolean;
   /** Customers: they asked not to get text messages. */
   sms_opt_out?: boolean;
   email_verified: boolean;
@@ -348,6 +349,10 @@ export const notifications = () => api<{ notifications: Notification[] }>("/noti
 export const machines = () => api<{ machines: Machine[] }>("/machines");
 export const services = () => api<{ records: ServiceRecord[] }>("/services");
 export const customers = () => api<{ customers: CustomerSummary[] }>("/customers");
+export type TimeOffRow = { id: number; user_id: number; name: string; start_on: string; end_on: string; reason: string | null };
+export const timeOffList = () => api<{ time_off: TimeOffRow[] }>("/time-off");
+export const addTimeOff = (data: { user_id?: number; start_on: string; end_on: string; reason: string }) => post<{ time_off: TimeOffRow }>("/time-off", data);
+export const removeTimeOff = (id: number) => remove(`/time-off/${id}`);
 export const mechanics = () => api<{ mechanics: Mechanic[] }>("/users/mechanics");
 export const reviews = () => api<{ reviews: Review[] }>("/reviews");
 export const requests = () => api<{ requests: ServiceRequest[] }>("/customers/requests");
@@ -431,6 +436,7 @@ export const sendToCustomer = (customerId: number, body: string) => post<{ messa
 export const myThread = () => api<{ company: string; messages: ChatMessage[] }>("/messages/mine");
 export const sendToCompany = (body: string) => post<{ message: ChatMessage }>("/messages/mine", { body });
 export const onTheWay = (jobId: number) => post<{ job: Job }>(`/jobs/${jobId}/on-the-way`, {});
+export const arrived = (jobId: number) => post<{ job: Job }>(`/jobs/${jobId}/arrived`, {});
 export const createReview = (data: Payload) => post<{ id: number }>("/reviews", data);
 export const markNotificationRead = (id: number) => patch<Ok>(`/notifications/${id}/read`, {});
 export const markAllNotificationsRead = () => patch<Ok>("/notifications/read-all", {});
@@ -602,3 +608,73 @@ export async function downloadReport(path: string) {
   if (!response.ok) throw new ApiError(t("Couldn't create the report. Please try again."), response.status, {});
   return response.blob();
 }
+
+// Quotations and invoices
+const INV = "/invoicing";
+// Never from the browser's own cache: what was just paid must show as paid.
+export const quotesList = () => api<{ quotes: Quote[] }>(`${INV}/quotes`, { cache: "no-store" });
+export const invoicesList = () => api<{ invoices: Invoice[] }>(`${INV}/invoices`, { cache: "no-store" });
+export type DocInput = { customer_id: number; lines: DocLineInput[]; discount?: string; valid_until?: string; due_on?: string; terms?: string };
+export const createQuote = (data: DocInput) => post<{ quote: Quote }>(`${INV}/quotes`, data);
+export const createInvoice = (data: DocInput) => post<{ invoice: Invoice }>(`${INV}/invoices`, data);
+export const sendQuote = (id: number) => post<{ quote: Quote }>(`${INV}/quotes/${id}/send`, {});
+export const deleteQuote = (id: number) => remove(`${INV}/quotes/${id}`);
+export const decideQuote = (id: number, decision: "approve" | "reject", name: string, note: string) => post<{ quote: Quote }>(`${INV}/quotes/${id}/decision`, { decision, name, note });
+export const invoiceFromQuote = (id: number) => post<{ invoice: Invoice }>(`${INV}/quotes/${id}/invoice`, {});
+export const issueInvoice = (id: number) => post<{ invoice: Invoice }>(`${INV}/invoices/${id}/issue`, {});
+export const deleteInvoice = (id: number) => remove(`${INV}/invoices/${id}`);
+export const voidInvoice = (id: number, reason: string) => post<{ invoice: Invoice }>(`${INV}/invoices/${id}/void`, { reason });
+export const recordPayment = (id: number, data: { amount: string; method: string; reference: string; paid_on: string; note: string }) => post<{ invoice: Invoice }>(`${INV}/invoices/${id}/payments`, data);
+export const reversePayment = (id: number, reason: string) => post<{ invoice: Invoice }>(`${INV}/payments/${id}/reverse`, { reason });
+export const invoicingSettings = () => api<{ settings: InvoicingSettings }>(`${INV}/settings`);
+export const saveInvoicingSettings = (data: Partial<Omit<InvoicingSettings, "currency">>) => patch<{ settings: InvoicingSettings }>(`${INV}/settings`, data);
+
+/** Open a PDF (quote, invoice or receipt) in a new tab; the sign-in cookie goes with the request. */
+export async function openPdf(path: string) {
+  const response = await fetch(apiUrl(`/api${path}`), { credentials: "include" }).catch(() => {
+    throw new ApiError(t("The download failed. Check your connection and try again."), 0, {});
+  });
+  if (!response.ok) {
+    const data: ErrorBody = await response.json().catch(() => ({}));
+    throw new ApiError(data.error || t("The download failed. Check your connection and try again."), response.status, data);
+  }
+  const url = URL.createObjectURL(await response.blob());
+  window.open(url, "_blank", "noopener");
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+// The platform owners' pages
+export type PlatformOverview = {
+  currency: string;
+  companies: { total: number; demo: number; suspended: number; waiting_to_be_deleted: number; by_plan_state: Record<string, number> };
+  users: { boss: number; mechanic: number; customer: number };
+  money: { monthly_recurring_cents: number; cancelling: number; failed_payments_30_days: number };
+  usage: { storage_bytes: number; texts_this_month: number; active_api_keys: number };
+  security_last_7_days: { failed_sign_ins: number; accounts_locked: number };
+  not_tracked_here: string[];
+};
+export type PlatformCompany = {
+  id: number;
+  name: string;
+  demo: boolean;
+  suspended: boolean;
+  suspended_reason: string | null;
+  plan: string | null;
+  plan_state: string;
+  users: number;
+  storage_bytes: number;
+  texts_this_month: number;
+  deletion_due: string | null;
+};
+export const platformOverview = () => api<{ overview: PlatformOverview }>("/platform/overview");
+export const platformCompanies = (page: number, q = "") => api<{ companies: PlatformCompany[]; page: number; pages: number; total: number }>(`/platform/companies?page=${page}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
+export const suspendCompany = (id: number, reason: string) => post<{ company: PlatformCompany }>(`/platform/companies/${id}/suspend`, { reason });
+export const reactivateCompany = (id: number) => post<{ company: PlatformCompany }>(`/platform/companies/${id}/reactivate`, {});
+
+// M-Pesa (a company's own Daraja details, and paying an invoice with a prompt on the phone)
+export type MpesaSettings = { enabled: boolean; environment: "sandbox" | "production"; till_type: "paybill" | "till"; shortcode: string | null; has_consumer_key: boolean; has_consumer_secret: boolean; has_passkey: boolean; production_allowed: boolean; callback_base: string };
+export type MpesaRequest = { id: number; status: "pending" | "paid" | "failed" | "needs_review"; amount_cents: number; receipt: string | null; message: string | null };
+export const mpesaSettings = () => api<{ settings: MpesaSettings }>("/mpesa/settings");
+export const saveMpesaSettings = (data: Record<string, unknown>) => put<{ settings: MpesaSettings }>("/mpesa/settings", data);
+export const payWithMpesa = (invoiceId: number, phone: string, amount: number) => post<{ request: MpesaRequest }>(`/mpesa/invoices/${invoiceId}/pay`, { phone, amount });
+export const mpesaStatus = (id: number) => api<{ request: MpesaRequest }>(`/mpesa/requests/${id}`);

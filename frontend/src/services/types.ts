@@ -26,6 +26,7 @@ export type Job = {
   scheduled_start?: string | null;
   scheduled_end?: string | null;
   on_the_way_at?: string | null;
+  arrived_at?: string | null;
   /** Its place in the technician's planned route for route_date. */
   route_date?: string | null;
   route_order?: number | null;
@@ -80,6 +81,12 @@ export type Machine = {
   manufacturer?: string | null;
   site_id?: number | null;
   installed_on?: string | null;
+  criticality?: string;
+  commissioned_on?: string | null;
+  warranty_until?: string | null;
+  warranty_details?: string | null;
+  contract_name?: string | null;
+  contract_ends_on?: string | null;
   notes?: string | null;
   /** In the manager's list: what makes it need work, and faults in the last 90 days (2+ is a repeat fault). */
   work?: WorkReason[];
@@ -219,6 +226,7 @@ export type RequestVisit = {
   scheduled_start: string | null;
   scheduled_end: string | null;
   on_the_way_at: string | null;
+  arrived_at: string | null;
   technician: { id: number; name: string } | null;
   findings: { problem: string | null; solution: string | null; advice: string | null; work_done: string | null } | null;
   photos: { id: number; kind: string; content_type: string; url: string }[];
@@ -373,6 +381,7 @@ export type JobDetail = {
   scheduled_start?: string | null;
   scheduled_end?: string | null;
   on_the_way_at?: string | null;
+  arrived_at?: string | null;
   service?: JobService | null;
   estimated_minutes?: number | null;
   customer: { id: number; name: string } | null;
@@ -535,6 +544,8 @@ export type Insights = {
   by_type: { job_type: string; count: number }[];
   technicians: TechnicianInsight[];
   repeat_faults: { machine_id: number; name: string; equipment_type: string | null; customer: string | null; faults: number; last_fault: string | null }[];
+  /** Quotes and invoices: billed, collected, owed, and quote approvals. */
+  billing: { currency: string; invoiced_cents: number; collected_cents: number; outstanding_cents: number; overdue_cents: number; overdue_count: number; quotes_answered: number; quotes_approved: number; quote_approval_percent: number | null };
   /** The completed jobs' costing, in cents (null on plans without job costing). */
   money: {
     currency: string;
@@ -829,3 +840,62 @@ export type Integrations = {
   events: string[];
   api_base: string;
 };
+
+// Quotations and invoices (money is whole cents)
+export type DocLine = { description: string; quantity: string; unit_cents: number; total_cents: number };
+export type DocSums = { subtotal_cents: number; discount_cents: number; tax_cents: number; total_cents: number };
+export type Quote = DocSums & {
+  id: number;
+  number: string;
+  status: "Draft" | "Sent" | "Approved" | "Rejected";
+  display_status: string;
+  customer_id: number;
+  customer_name: string;
+  job_id: number | null;
+  lines: DocLine[];
+  tax_percent: number;
+  tax_label: string;
+  valid_until: string | null;
+  terms: string | null;
+  sent_at: string | null;
+  decided_at: string | null;
+  decided_by: string | null;
+  decision_note: string | null;
+  invoice_id: number | null;
+};
+export type InvoicePaymentRow = {
+  id: number;
+  kind: "payment" | "reversal";
+  amount_cents: number;
+  method: string;
+  reference: string | null;
+  paid_on: string;
+  note: string | null;
+  recorded_by: string | null;
+  reversed: boolean;
+};
+export type Invoice = DocSums & {
+  id: number;
+  number: string | null;
+  status: "Draft" | "Issued" | "Void";
+  payment_status: string;
+  customer_id: number;
+  customer_name: string;
+  job_id: number | null;
+  quote_id: number | null;
+  lines: DocLine[];
+  tax_percent: number;
+  tax_label: string;
+  paid_cents: number;
+  balance_cents: number;
+  due_on: string | null;
+  terms: string | null;
+  payment_instructions: string | null;
+  /** Whether the customer can be offered "Pay with M-Pesa" on this invoice. */
+  mpesa?: boolean;
+  issued_at: string | null;
+  void_reason: string | null;
+  payments: InvoicePaymentRow[];
+};
+export type InvoicingSettings = { tax_percent: number; tax_label: string; terms: string | null; payment_instructions: string | null; currency: string };
+export type DocLineInput = { description: string; quantity: string; unit_price: string };

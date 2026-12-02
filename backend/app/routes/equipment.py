@@ -21,7 +21,7 @@ from app.models.crew import EquipmentNote
 from app.services.crew import on_job, read_mentions, technician_jobs
 from app.services.notifications import notify
 from app.services.billing import check_storage, has_feature, require_feature
-from app.services.storage import storage
+from app.services.storage import looks_like, storage
 from app.services.sync import happened_at
 from app.utils.auth import current_user, roles
 from app.utils.validation import ValidationError, choice, coordinates, integer, iso_date, json_body, text
@@ -294,6 +294,8 @@ def confirm_document(mid, fid):
         try:
             if size > limit:
                 raise ValidationError(_("The file is larger than the limit"), 413)
+            if not looks_like(record.content_type, storage().head(record.storage_key)):
+                raise ValidationError(_("This file isn't the kind of file it was said to be."), 400)
             check_storage(record.company_id, size, lock=True)
         except ValidationError:
             storage().delete(record.storage_key)

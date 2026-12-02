@@ -12,6 +12,8 @@ import {
   CalendarClock,
   CalendarRange,
   Plug,
+  Receipt,
+  Shield,
   Building,
   ClipboardCheck,
   ClipboardList,
@@ -60,6 +62,7 @@ const roleLinks = {
     [RouteIcon, mark("Routes")],
     [Clock, mark("Shifts")],
     [BarChart3, mark("Reports")],
+    [Receipt, mark("Invoices")],
     [CreditCard, mark("Billing")],
     [BellIcon, mark("Notifications")],
     [History, mark("Activity")],
@@ -76,6 +79,7 @@ const roleLinks = {
     [Wrench, mark("My Equipment")],
     [ClipboardList, mark("Service Requests")],
     [FileText, mark("Service History")],
+    [Receipt, mark("Invoices")],
     [Star, mark("Reviews")],
     [BellIcon, mark("Notifications")],
     [Users, mark("My Company")],
@@ -119,7 +123,9 @@ export default function Sidebar({ user, active, onNavigate }: SidebarProps) {
   const [stats, setStats] = useState<Report | null>(null);
   usePolling(() => reports().then(setStats).catch(() => {}), 60000, true);
   // The chat is between customers and managers.
-  const visibleLinks = [...commonLinks, ...roleLinks[user.role], ...utilityLinks.filter(([, label]) => user.role !== "mechanic" || label !== "Messages")];
+  // Only the platform's owners get the Platform page; being a manager is not enough.
+  const ownerLinks = user.role === "boss" && user.is_platform_admin ? ([[Shield, mark("Platform")]] as const) : [];
+  const visibleLinks = [...commonLinks, ...roleLinks[user.role], ...ownerLinks, ...utilityLinks.filter(([, label]) => user.role !== "mechanic" || label !== "Messages")];
   const select = (label: string) => {
     if (label === "Profile") document.querySelector<HTMLButtonElement>(".profileTrigger")?.click();
     else onNavigate(label);

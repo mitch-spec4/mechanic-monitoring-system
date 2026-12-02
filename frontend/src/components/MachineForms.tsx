@@ -22,6 +22,8 @@ export const TYPE_SUGGESTIONS = [
   mark("Vehicle"),
 ];
 
+const CRITICALITIES = [mark("Low"), mark("Medium"), mark("High"), mark("Critical")];
+
 const formData = (event: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(event.currentTarget));
 
 function StatusSelect({ value = "Operational" }: { value?: string }) {
@@ -78,6 +80,36 @@ function DetailFields({ customerId, machine }: { customerId?: number; machine?: 
         </Field>
         <Field label={t("Installed on")} optional>
           <input id="field-installed_on" name="installed_on" type="date" defaultValue={machine?.installed_on || ""} />
+        </Field>
+      </div>
+      <div className="row">
+        <Field label={t("Criticality")}>
+          <select id="field-criticality" name="criticality" defaultValue={machine?.criticality || "Medium"}>
+            {CRITICALITIES.map((level) => (
+              <option key={level} value={level}>
+                {t(level)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t("Commissioned on")} optional>
+          <input id="field-commissioned_on" name="commissioned_on" type="date" defaultValue={machine?.commissioned_on || ""} />
+        </Field>
+      </div>
+      <div className="row">
+        <Field label={t("Warranty until")} optional>
+          <input id="field-warranty_until" name="warranty_until" type="date" defaultValue={machine?.warranty_until || ""} />
+        </Field>
+        <Field label={t("Warranty details")} optional>
+          <input id="field-warranty_details" name="warranty_details" maxLength={300} defaultValue={machine?.warranty_details || ""} />
+        </Field>
+      </div>
+      <div className="row">
+        <Field label={t("Maintenance contract")} optional>
+          <input id="field-contract_name" name="contract_name" maxLength={120} defaultValue={machine?.contract_name || ""} />
+        </Field>
+        <Field label={t("Contract ends on")} optional>
+          <input id="field-contract_ends_on" name="contract_ends_on" type="date" defaultValue={machine?.contract_ends_on || ""} />
         </Field>
       </div>
       <Field label={t("Notes")} optional>

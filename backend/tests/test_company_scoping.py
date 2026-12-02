@@ -11,6 +11,11 @@ import pytest
 
 from app import create_app, db
 from app.models import (
+    Invoice,
+    InvoicePayment,
+    MpesaRequest,
+    TimeOff,
+    Quote,
     MaintenancePlan,
     Meter,
     ApiKey,
@@ -58,6 +63,9 @@ NOT_ID_SCOPED = {
     "/api/v1/customers/<int:cid>",
     "/api/v1/requests/<int:rid>",
     "/api/billing/webhooks/<name>",  # test_billing: a provider's signed webhooks, no record
+    "/api/platform/companies/<int:company_id>/suspend",  # test_platform: the platform owners act across companies on purpose
+    "/api/platform/companies/<int:company_id>/reactivate",
+    "/api/mpesa/callback/<token>",  # test_mpesa: Safaricom's callbacks, no signed-in user; the token is the secret
     "/static/<path:filename>",
 }
 
@@ -111,6 +119,17 @@ def acme_records(data):
     api_key = ApiKey(company_id=acme, name="ERP", prefix="abcd1234", key_hash="0" * 64, scopes=["jobs:read"])
     webhook = WebhookEndpoint(company_id=acme, url="https://hooks.example.com/x", secret="whsec_x", events=["job.created"])
     db.session.add_all([meter, code, downtime, skill, rule, field, status, branch, api_key, webhook])
+    lines = [{"description": "Visit", "quantity": "1", "unit_cents": 100000}]
+    quote = Quote(company_id=acme, customer_id=data["acme_customer"], number="QUO-9001", status="Sent", lines=lines)
+    invoice = Invoice(company_id=acme, customer_id=data["acme_customer"], number="INV-9001", status="Issued", lines=lines)
+    db.session.add_all([quote, invoice])
+    db.session.flush()
+    invoice_payment = InvoicePayment(company_id=acme, invoice_id=invoice.id, amount_cents=1000, method="Cash", paid_on=utcnow().date())
+    db.session.add(invoice_payment)
+    mpesa_request = MpesaRequest(company_id=acme, invoice_id=invoice.id, phone="254712345678", amount_cents=1000, token_hash="a" * 64)
+    db.session.add(mpesa_request)
+    time_off = TimeOff(company_id=acme, user_id=mechanic, start_on=utcnow().date(), end_on=utcnow().date())
+    db.session.add(time_off)
     db.session.commit()
     return {
         "tid": template.id,
@@ -142,6 +161,11 @@ def acme_records(data):
         "api_key": api_key.id,
         "webhook": webhook.id,
         "form": form.id,
+        "quote": quote.id,
+        "invoice": invoice.id,
+        "invoice_payment": invoice_payment.id,
+        "mpesa_request": mpesa_request.id,
+        "time_off": time_off.id,
     }
 
 
@@ -185,6 +209,7 @@ def attempts(ids):
         ("POST", f"/api/jobs/{jid}/crew-time/start", None),
         ("POST", f"/api/jobs/{jid}/crew-time/stop", None),
         ("POST", f"/api/jobs/{jid}/on-the-way", {}),
+        ("POST", f"/api/jobs/{jid}/arrived", {}),
         ("POST", f"/api/jobs/{jid}/parts", {"name": "Stolen", "quantity": 1}),
         ("DELETE", f"/api/jobs/{jid}/parts/{ids['pid']}", None),
         ("PATCH", f"/api/jobs/{jid}/costing", {"charged": 1, "parts": [{"id": ids["pid"], "unit_cost": 1}]}),
@@ -235,6 +260,25 @@ def attempts(ids):
         ("DELETE", f"/api/users/{ids['uid']}", None),
         ("POST", f"/api/users/{ids['uid']}/reset-code", {}),
         ("POST", f"/api/users/{ids['uid']}/reset-two-factor", {}),
+        ("GET", f"/api/invoicing/quotes/{ids['quote']}", None),
+        ("PATCH", f"/api/invoicing/quotes/{ids['quote']}", {"terms": "Stolen"}),
+        ("DELETE", f"/api/invoicing/quotes/{ids['quote']}", None),
+        ("POST", f"/api/invoicing/quotes/{ids['quote']}/send", None),
+        ("POST", f"/api/invoicing/quotes/{ids['quote']}/decision", {"decision": "approve", "name": "Stolen"}),
+        ("GET", f"/api/invoicing/quotes/{ids['quote']}/pdf", None),
+        ("POST", f"/api/invoicing/quotes/{ids['quote']}/invoice", None),
+        ("GET", f"/api/invoicing/invoices/{ids['invoice']}", None),
+        ("PATCH", f"/api/invoicing/invoices/{ids['invoice']}", {"terms": "Stolen"}),
+        ("DELETE", f"/api/invoicing/invoices/{ids['invoice']}", None),
+        ("POST", f"/api/invoicing/invoices/{ids['invoice']}/issue", None),
+        ("POST", f"/api/invoicing/invoices/{ids['invoice']}/void", {"reason": "Stolen"}),
+        ("GET", f"/api/invoicing/invoices/{ids['invoice']}/pdf", None),
+        ("POST", f"/api/invoicing/invoices/{ids['invoice']}/payments", {"amount": "1", "method": "Cash"}),
+        ("POST", f"/api/invoicing/payments/{ids['invoice_payment']}/reverse", {"reason": "Stolen"}),
+        ("GET", f"/api/invoicing/payments/{ids['invoice_payment']}/receipt", None),
+        ("POST", f"/api/mpesa/invoices/{ids['invoice']}/pay", {"phone": "0712345678", "amount": 10}),
+        ("GET", f"/api/mpesa/requests/{ids['mpesa_request']}", None),
+        ("DELETE", f"/api/time-off/{ids['time_off']}", None),
     ]
 
 
@@ -272,6 +316,9 @@ def test_people_from_another_company_can_reach_none_of_its_records(client, data,
     assert db.session.get(JobFile, acme_records["document"]) is not None
     assert db.session.get(ServiceTemplate, acme_records["service"]).name == "Annual service"
     assert db.session.get(FormTemplate, acme_records["form"]).name == "Safety check"
+    assert db.session.get(Quote, acme_records["quote"]).terms is None and db.session.get(Quote, acme_records["quote"]).status == "Sent"
+    assert db.session.get(Invoice, acme_records["invoice"]).status == "Issued"
+    assert InvoicePayment.query.filter_by(invoice_id=acme_records["invoice"]).count() == 1
 
 
 def test_every_id_route_is_covered(app, data, acme_records):

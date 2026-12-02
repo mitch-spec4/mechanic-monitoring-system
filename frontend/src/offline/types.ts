@@ -16,6 +16,7 @@ export type ChangeKind =
   | "clock_in"
   | "clock_out"
   | "on_the_way"
+  | "arrived"
   | "form";
 
 /** A photo or video waiting to upload; a form's photo says which question it answers ("<form id>:<question id>"). */

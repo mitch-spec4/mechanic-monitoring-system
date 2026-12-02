@@ -1,0 +1,112 @@
+/* Quotes and invoices: the list, one document, the forms. */
+.invoicingBar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.invoicingBar button {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.invoicingBar button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.invoicingHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.docRow {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.docMoney {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.docLines {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.docLines th,
+.docLines td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: end;
+}
+.docLines th:first-child,
+.docLines td:first-child {
+  text-align: start;
+}
+.docLines tfoot th {
+  text-align: end;
+  color: var(--muted);
+}
+.docTotal th,
+.docTotal td {
+  font-weight: 800;
+  color: var(--ink);
+}
+.docActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.docTerms {
+  white-space: pre-line;
+  color: var(--ink-2);
+}
+.docBalance {
+  font-variant-numeric: tabular-nums;
+}
+.docAnswer {
+  margin-top: 16px;
+  max-width: 28rem;
+}
+.docLinesEditor {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  display: grid;
+  gap: 10px;
+}
+.docLineRow {
+  display: grid;
+  grid-template-columns: 1fr 5rem 8rem auto;
+  gap: 8px;
+  align-items: end;
+}
+@media (max-width: 640px) {
+  .docRow {
+    grid-template-columns: 1fr auto;
+  }
+  .docLineRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .docLineRow > :first-child {
+    grid-column: 1 / -1;
+  }
+}

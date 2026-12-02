@@ -260,3 +260,48 @@ def test_deleting_equipment_takes_its_documents_and_plans(client, data, auth):
     assert JobFile.query.filter_by(machine_id=created["id"]).count() == 0
     assert MaintenancePlan.query.filter_by(machine_id=created["id"]).count() == 0
     assert User.query.count() > 0
+
+
+def test_criticality_warranty_and_contract(client, data, auth):
+    headers = boss(auth)
+    machine = client.post("/api/machines", headers=headers, json={"name": "Compressor", "serial_no": "C-9", "customer_id": data["acme_customer"]}).get_json()["machine"]
+    assert machine["criticality"] == "Medium" and machine["warranty_until"] is None
+    fields = {"criticality": "Critical", "commissioned_on": "2024-03-01", "warranty_until": "2027-03-01", "warranty_details": "2 years, parts and labour", "contract_name": "Gold service", "contract_ends_on": "2026-12-31"}
+    saved = client.patch(f"/api/machines/{machine['id']}", headers=headers, json=fields)
+    assert saved.status_code == 200
+    for key, value in fields.items():
+        assert saved.get_json()["machine"][key] == value
+    assert client.patch(f"/api/machines/{machine['id']}", headers=headers, json={"criticality": "Whatever"}).status_code == 400
+    assert client.patch(f"/api/machines/{machine['id']}", headers=headers, json={"warranty_until": "not a date"}).status_code == 400
+    # The customer who owns it sees them; another company can't change them.
+    mine = client.get("/api/machines", headers=auth("cust@acme.test")).get_json()["machines"]
+    assert [m["contract_name"] for m in mine if m["id"] == machine["id"]] == ["Gold service"]
+    assert client.patch(f"/api/machines/{machine['id']}", headers=auth("boss@other.test"), json={"criticality": "Low"}).status_code == 404
+
+
+def test_managers_are_told_once_when_a_warranty_or_contract_is_ending(client, data, auth, app):
+    from datetime import timedelta
+
+    from app import db
+    from app.models.machine import Machine
+    from app.models.notification import Notification
+    from app.services.equipment import send_warranty_reminders
+    from app.utils.time import utcnow
+
+    machine = db.session.get(Machine, data["machine"])
+    machine.warranty_until = utcnow().date() + timedelta(days=10)
+    machine.contract_ends_on = utcnow().date() + timedelta(days=200)
+    db.session.commit()
+    assert send_warranty_reminders() == {"warranty_reminders": 1}
+    db.session.commit()
+    titles = [n.title for n in Notification.query.filter_by(user_id=data["boss"]).all()]
+    assert titles.count("Warranty ending") == 1 and "Contract ending" not in titles
+    # Again the next day: nothing new. A later end date is a new reminder.
+    assert send_warranty_reminders() == {"warranty_reminders": 0}
+    machine.warranty_until = utcnow().date() + timedelta(days=20)
+    db.session.commit()
+    assert send_warranty_reminders() == {"warranty_reminders": 1}
+    # Retired equipment is left alone.
+    machine.status, machine.warranty_until = "Retired", utcnow().date() + timedelta(days=1)
+    db.session.commit()
+    assert send_warranty_reminders() == {"warranty_reminders": 0}

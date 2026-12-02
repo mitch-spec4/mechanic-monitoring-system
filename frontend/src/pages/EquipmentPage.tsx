@@ -179,6 +179,28 @@ export default function EquipmentPage({ machineId, user, onBack, onOpenJob, onOp
             <dt>{t("Installed")}</dt>
             <dd>{machine.installed_on ? formatDate(machine.installed_on) : t("Not recorded")}</dd>
           </div>
+          <div>
+            <dt>{t("Criticality")}</dt>
+            <dd>{t(machine.criticality || "Medium")}</dd>
+          </div>
+          <div>
+            <dt>{t("Commissioned")}</dt>
+            <dd>{machine.commissioned_on ? formatDate(machine.commissioned_on) : t("Not recorded")}</dd>
+          </div>
+          <div>
+            <dt>{t("Warranty")}</dt>
+            <dd>
+              {machine.warranty_until ? t("Until {date}", { date: formatDate(machine.warranty_until) }) : t("Not recorded")}
+              {machine.warranty_details ? ` · ${machine.warranty_details}` : ""}
+            </dd>
+          </div>
+          <div>
+            <dt>{t("Maintenance contract")}</dt>
+            <dd>
+              {machine.contract_name || t("None")}
+              {machine.contract_ends_on ? ` · ${t("Until {date}", { date: formatDate(machine.contract_ends_on) })}` : ""}
+            </dd>
+          </div>
         </dl>
         {machine.can_edit && (
           <div className="equipmentActions">

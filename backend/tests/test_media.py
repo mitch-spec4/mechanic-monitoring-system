@@ -362,3 +362,27 @@ def test_uploads_started_together_cannot_pass_the_storage_limit(client, data, au
     assert first.status_code == 200
     assert second.status_code == 413 and "storage is full" in second.get_json()["error"]
     assert db.session.get(JobFile, reserved[1].get_json()["file_id"]) is None
+
+
+def test_a_file_that_is_not_what_it_says_is_refused_and_removed(client, data, auth, app):
+    from app.models.media import JobFile
+
+    start(client, auth, data)
+    fake = b"<html><script>alert(1)</script></html>" + b"x" * 200  # said to be a photo
+    reserved = request_upload(client, auth, data["job"], size=len(fake))
+    target = reserved.get_json()["upload"]
+    assert client.put(target["url"], data=fake, headers=target["headers"]).status_code == 204
+    refused = client.post(f"/api/files/{reserved.get_json()['file_id']}/confirm", headers=mech(auth))
+    assert refused.status_code == 400
+    assert JobFile.query.filter_by(job_id=data["job"]).count() == 0
+    # A real photo still goes through.
+    assert upload(client, auth, data["job"])["files"]
+
+
+def test_what_the_signatures_say(app):
+    from app.services.storage import looks_like
+
+    assert looks_like("image/png", b"\x89PNG\r\n\x1a\n....") and not looks_like("image/png", b"\xff\xd8\xff")
+    assert looks_like("video/mp4", b"\x00\x00\x00\x18ftypmp42") and not looks_like("video/mp4", b"RIFF....WEBP")
+    assert looks_like("application/pdf", b"%PDF-1.7") and not looks_like("application/pdf", b"MZ")
+    assert looks_like("text/plain", b"anything")
