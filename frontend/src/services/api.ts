@@ -349,6 +349,10 @@ export const notifications = () => api<{ notifications: Notification[] }>("/noti
 export const machines = () => api<{ machines: Machine[] }>("/machines");
 export const services = () => api<{ records: ServiceRecord[] }>("/services");
 export const customers = () => api<{ customers: CustomerSummary[] }>("/customers");
+export type TimeOffRow = { id: number; user_id: number; name: string; start_on: string; end_on: string; reason: string | null };
+export const timeOffList = () => api<{ time_off: TimeOffRow[] }>("/time-off");
+export const addTimeOff = (data: { user_id?: number; start_on: string; end_on: string; reason: string }) => post<{ time_off: TimeOffRow }>("/time-off", data);
+export const removeTimeOff = (id: number) => remove(`/time-off/${id}`);
 export const mechanics = () => api<{ mechanics: Mechanic[] }>("/users/mechanics");
 export const reviews = () => api<{ reviews: Review[] }>("/reviews");
 export const requests = () => api<{ requests: ServiceRequest[] }>("/customers/requests");
@@ -432,6 +436,7 @@ export const sendToCustomer = (customerId: number, body: string) => post<{ messa
 export const myThread = () => api<{ company: string; messages: ChatMessage[] }>("/messages/mine");
 export const sendToCompany = (body: string) => post<{ message: ChatMessage }>("/messages/mine", { body });
 export const onTheWay = (jobId: number) => post<{ job: Job }>(`/jobs/${jobId}/on-the-way`, {});
+export const arrived = (jobId: number) => post<{ job: Job }>(`/jobs/${jobId}/arrived`, {});
 export const createReview = (data: Payload) => post<{ id: number }>("/reviews", data);
 export const markNotificationRead = (id: number) => patch<Ok>(`/notifications/${id}/read`, {});
 export const markAllNotificationsRead = () => patch<Ok>("/notifications/read-all", {});

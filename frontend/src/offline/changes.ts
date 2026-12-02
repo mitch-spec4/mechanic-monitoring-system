@@ -6,6 +6,7 @@ import {
   clockOut,
   deleteFile,
   onTheWay,
+  arrived,
   removePart,
   saveFormAnswers,
   saveRecord,
@@ -78,6 +79,10 @@ export const queueRecord = (job: JobRef, data: Payload) =>
 /** The technician sets off for a booked visit: the customer hears they're on the way. */
 export const queueOnTheWay = (job: JobRef) =>
   submit<{ job: Job }>({ kind: "on_the_way", method: "POST", path: `/jobs/${job.id}/on-the-way`, jobId: job.id, title: job.title }, () => onTheWay(job.id));
+
+/** The technician has reached the site. */
+export const queueArrived = (job: JobRef) =>
+  submit<{ job: Job }>({ kind: "arrived", method: "POST", path: `/jobs/${job.id}/arrived`, jobId: job.id, title: job.title }, () => arrived(job.id));
 
 export const queueNote = (job: JobRef, note: string, mentions: number[] = []) =>
   submit<WithJob>(

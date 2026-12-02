@@ -18,7 +18,7 @@ test("the privacy policy and terms are public pages linked from the homepage", a
   await page.locator(".siteFooter").getByRole("link", { name: "Privacy policy" }).click();
   await expect(page).toHaveURL(/#\/privacy$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy policy");
-  await expect(page.locator(".legalVersion")).toHaveText("Version: draft-1");
+  await expect(page.locator(".legalVersion")).toHaveText("Version: draft-2");
   await page.goto("/#/terms");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Terms of service");
   await page.getByRole("button", { name: "Back to the homepage" }).click();

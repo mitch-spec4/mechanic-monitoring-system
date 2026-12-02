@@ -93,6 +93,8 @@ export function describe(item: QueueItem) {
       return t("Clock out");
     case "on_the_way":
       return t("On my way");
+    case "arrived":
+      return t("I've arrived");
   }
 }
 

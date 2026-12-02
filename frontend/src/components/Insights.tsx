@@ -235,6 +235,7 @@ export default function Insights({
                 warn={data.repeat_faults.length > 0}
               />
               {data.money && <MarginTile money={data.money} />}
+              <BillingTiles billing={data.billing} />
             </div>
 
             <div className="insightsGrid">
@@ -594,5 +595,28 @@ function RepeatFaults({
         {t("The Excel file also lists every completed job, with its times.")}
       </p>
     </section>
+  );
+}
+
+/** Quotes and invoices: billed and collected in the range, what is owed now, and how many answered quotes were approved. */
+function BillingTiles({ billing }: { billing: NonNullable<Data["billing"]> }) {
+  const cash = (cents: number) => money(cents, billing.currency);
+  return (
+    <>
+      <Tile icon={<Coins size={16} />} label={t("Invoiced")} value={cash(billing.invoiced_cents)} note={t("{amount} collected in this period", { amount: cash(billing.collected_cents) })} />
+      <Tile
+        icon={<Coins size={16} />}
+        label={t("Still owed")}
+        value={cash(billing.outstanding_cents)}
+        note={billing.overdue_count > 0 ? t("{amount} overdue on {count} invoices", { amount: cash(billing.overdue_cents), count: billing.overdue_count }) : t("Nothing overdue")}
+        warn={billing.overdue_count > 0}
+      />
+      <Tile
+        icon={<Coins size={16} />}
+        label={t("Quotes approved")}
+        value={billing.quote_approval_percent == null ? "–" : `${billing.quote_approval_percent}%`}
+        note={t("{approved} of {answered} answered quotes", { approved: billing.quotes_approved, answered: billing.quotes_answered })}
+      />
+    </>
   );
 }

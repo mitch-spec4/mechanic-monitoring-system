@@ -11,7 +11,7 @@ from app.services.billing import check_storage, require_feature
 from app.services.data_export import file_for_link
 from app.services.forms import forms_for_job, latest_version
 from app.services.report_pdf import build_report
-from app.services.storage import StorageError, read_upload_token, storage
+from app.services.storage import StorageError, looks_like, read_upload_token, storage
 from app.services.sync import happened_at, request_key
 from app.services.worksheet import record_event
 from app.utils.auth import current_user, roles
@@ -146,6 +146,11 @@ def confirm_upload(fid):
         db.session.delete(record)
         db.session.commit()
         raise ValidationError(_("The file is larger than the limit"), 413)
+    if not looks_like(record.content_type, storage().head(record.storage_key)):
+        storage().delete(record.storage_key)
+        db.session.delete(record)
+        db.session.commit()
+        raise ValidationError(_("This file isn't the kind of file it was said to be."), 400)
     try:
         # Checked again here: uploads started together all passed the check when they were reserved.
         check_storage(record.company_id, size, lock=True)

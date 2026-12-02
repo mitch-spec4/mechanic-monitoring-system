@@ -885,4 +885,12 @@ SW = {
     "M-Pesa payments aren't switched on for this company.": "Malipo ya M-Pesa hayajawashwa kwa kampuni hii.",
     "Enter a Kenyan phone number, like 0712 345 678.": "Weka nambari ya simu ya Kenya, kama 0712 345 678.",
     "Till type": "Aina ya till",
+    "This file isn't the kind of file it was said to be.": "Faili hii si aina ya faili iliyosemwa.",
+    "\"I've arrived\" is for a visit that hasn't started.": "\"Nimefika\" ni kwa ziara ambayo haijaanza.",
+    "Away that day": "Hayupo siku hiyo",
+    "{name} is away on the day of this job.": "{name} hayupo siku ya kazi hii.",
+    "Choose the first and last day": "Chagua siku ya kwanza na ya mwisho",
+    "The last day must be on or after the first, within a year": "Siku ya mwisho lazima iwe sawa na ya kwanza au baada yake, ndani ya mwaka mmoja",
+    "First day": "Siku ya kwanza",
+    "Last day": "Siku ya mwisho",
 }

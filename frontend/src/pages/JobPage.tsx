@@ -34,6 +34,7 @@ import {
   queueMediaRemoval,
   queueNote,
   queueOnTheWay,
+  queueArrived,
   queuePart,
   queuePartRemoval,
   queueRecord,
@@ -117,6 +118,8 @@ function historyText(event: JobEvent): string {
       return note ? t("moved the visit to {time}", { time: formatVisit(note) }) : t("moved the visit");
     case "on_the_way":
       return t("set off for the visit");
+    case "arrived":
+      return t("arrived at the site");
     case "assigned":
       return note ? t("assigned it to {name}", { name: after(note, /^Assigned to/) }) : t("assigned the job");
     case "unassigned":
@@ -366,9 +369,14 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
           </div>
         )}
 
-        {job.on_the_way_at && NOT_STARTED.includes(job.status) && (
+        {job.on_the_way_at && !job.arrived_at && NOT_STARTED.includes(job.status) && (
           <p className="jobOnTheWay" role="status">
             <Truck size={15} /> {t("On the way since {time}", { time: timeOf(job.on_the_way_at) })}
+          </p>
+        )}
+        {job.arrived_at && (
+          <p className="jobOnTheWay" role="status">
+            <Truck size={15} /> {job.on_the_way_at ? t("Arrived at {time} after {minutes} min of travel", { time: timeOf(job.arrived_at), minutes: Math.max(0, Math.round((Date.parse(job.arrived_at) - Date.parse(job.on_the_way_at)) / 60000)) }) : t("Arrived at {time}", { time: timeOf(job.arrived_at) })}
           </p>
         )}
 
@@ -394,6 +402,11 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
             {job.visit && !job.on_the_way_at && NOT_STARTED.includes(job.status) && (
               <button className="secondary" disabled={busy} onClick={() => run(() => queueOnTheWay(job))}>
                 <Truck size={16} /> {t("On my way")}
+              </button>
+            )}
+            {!job.arrived_at && NOT_STARTED.includes(job.status) && (
+              <button className="secondary" disabled={busy} onClick={() => run(() => queueArrived(job))}>
+                <MapPin size={16} /> {t("I've arrived")}
               </button>
             )}
             {job.status === "Assigned" && (

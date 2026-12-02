@@ -155,6 +155,10 @@ export function overlayJob(server: JobDetail, items: QueueItem[], ctx: Context):
         job.on_the_way_at ??= at;
         job.history.push(event(item, ctx, { action: "on_the_way" }));
         break;
+      case "arrived":
+        job.arrived_at ??= at;
+        job.history.push(event(item, ctx, { action: "arrived" }));
+        break;
       case "media": {
         const question = item.media?.formField?.split(":");
         const form = question ? job.forms?.find((candidate) => String(candidate.form_id) === question[0]) : undefined;
@@ -226,18 +230,20 @@ export function overlayJob(server: JobDetail, items: QueueItem[], ctx: Context):
 
 /** The job list with waiting starts, pauses and completions applied. */
 export function overlayJobs(jobs: Job[], items: QueueItem[]): Job[] {
-  const changes = live(items).filter((item) => item.kind === "status" || item.kind === "clock_out" || item.kind === "on_the_way");
+  const changes = live(items).filter((item) => item.kind === "status" || item.kind === "clock_out" || item.kind === "on_the_way" || item.kind === "arrived");
   if (!changes.length) return jobs;
   return jobs.map((job) => {
     let status = job.status;
     let onTheWay = job.on_the_way_at;
+    let arrivedAt = job.arrived_at;
     for (const item of changes) {
       if (item.kind === "clock_out" && status === "In Progress") status = "Paused";
       if (item.kind === "status" && item.jobId === job.id) status = String(item.body?.status);
       if (item.kind === "on_the_way" && item.jobId === job.id) onTheWay ??= iso(item.at);
+      if (item.kind === "arrived" && item.jobId === job.id) arrivedAt ??= iso(item.at);
     }
-    if (status === job.status && onTheWay === job.on_the_way_at) return job;
-    return { ...job, status, on_the_way_at: onTheWay, pending_status: status !== job.status || job.pending_status };
+    if (status === job.status && onTheWay === job.on_the_way_at && arrivedAt === job.arrived_at) return job;
+    return { ...job, status, on_the_way_at: onTheWay, arrived_at: arrivedAt, pending_status: status !== job.status || job.pending_status };
   });
 }
 

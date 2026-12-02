@@ -157,6 +157,7 @@ def install():
         from app.models.equipment import MaintenancePlan, Meter, Site
         from app.models.invoicing import Invoice, InvoicePayment, Quote
         from app.models.mpesa import MpesaRequest
+        from app.models.timeoff import TimeOff
         from app.models.location import LocationPoint, Shift
         from app.models.reliability import Downtime
         from app.models.request import CustomerMessage, ServiceRequest
@@ -195,6 +196,7 @@ def install():
             with_loader_criteria(ServiceRequest, ServiceRequest.customer_id.in_(customers), include_aliases=True),
             with_loader_criteria(CustomerMessage, CustomerMessage.customer_id.in_(customers), include_aliases=True),
             with_loader_criteria(Shift, Shift.user_id.in_(mechanics), include_aliases=True),
+            with_loader_criteria(TimeOff, TimeOff.user_id.in_(mechanics), include_aliases=True),
             with_loader_criteria(LocationPoint, LocationPoint.user_id.in_(mechanics), include_aliases=True),
         ]
         state.statement = state.statement.options(*options)
