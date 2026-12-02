@@ -893,4 +893,5 @@ SW = {
     "The last day must be on or after the first, within a year": "Siku ya mwisho lazima iwe sawa na ya kwanza au baada yake, ndani ya mwaka mmoja",
     "First day": "Siku ya kwanza",
     "Last day": "Siku ya mwisho",
+    "M-Pesa is busy right now. Try again in a minute.": "M-Pesa ina shughuli nyingi sasa. Jaribu tena baada ya dakika moja.",
 }

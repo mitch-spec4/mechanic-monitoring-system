@@ -163,7 +163,7 @@ In the demo data, routes start from DK Engineering's workshop in Industrial Area
 
 ## M-Pesa
 
-Optional, off by default. Each company enters its own Safaricom Daraja details under Invoices, Tax and terms, and starts in the sandbox. `APP_URL` must be the site's https address (Safaricom calls back to it). Real money needs `MPESA_ALLOW_PRODUCTION=1`, which you set only after testing in the sandbox with real sandbox credentials: the code has not been run against Safaricom yet. `MPESA_RATE_LIMIT` (default `5 per minute;40 per day`) and `MPESA_CALLBACK_RATE_LIMIT` (default `120 per minute`) limit prompts and callbacks.
+Optional, off by default. Each company enters its own Safaricom Daraja details under Invoices, Tax and terms, and starts in the sandbox. `APP_URL` must be the site's https address (Safaricom calls back to it). Real money needs `MPESA_ALLOW_PRODUCTION=1`, which you set only after testing in the sandbox with real sandbox credentials. The request side (token, prompt, status query) has been run against Safaricom's sandbox; a callback arriving from Safaricom and a completed payment have not been seen yet, so do a full test with your own phone in the sandbox, and then a small real payment, before relying on it. `MPESA_RATE_LIMIT` (default `5 per minute;40 per day`) and `MPESA_CALLBACK_RATE_LIMIT` (default `120 per minute`) limit prompts and callbacks.
 
 ## Maps
 

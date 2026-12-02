@@ -16,6 +16,7 @@ import base64
 import hashlib
 import json
 import secrets
+import time
 import urllib.error
 import urllib.request
 from datetime import timedelta
@@ -35,8 +36,11 @@ from app.utils.time import utcnow
 from app.utils.validation import ValidationError
 
 BASES = {"sandbox": "https://sandbox.safaricom.co.ke", "production": "https://api.safaricom.co.ke"}
-TIMEOUT_SECONDS = 8
+TIMEOUT_SECONDS = 30  # Daraja is slow at times: a prompt took up to 6 seconds to answer in testing
 RETRY_AFTER = timedelta(minutes=2)  # a prompt that long unanswered doesn't block asking again
+RETRY_PAUSE = 3  # seconds between asking Safaricom again when it is busy or silent
+# Daraja allows few calls at once (30 a minute, bursts of 3), and a token lasts an hour: keep it.
+_tokens = {}  # (environment, hash of the consumer key) -> (token, expiry time); in this process only
 
 
 def digest(token):
@@ -75,13 +79,28 @@ def _secret(stored):
     return two_factor.decrypt_secret(stored)
 
 
-def access_token(setting):
-    pair = base64.b64encode(f"{_secret(setting.consumer_key_enc)}:{_secret(setting.consumer_secret_enc)}".encode()).decode()
+def access_token(setting, fresh=False):
+    key = _secret(setting.consumer_key_enc)
+    cache_id = (setting.environment, hashlib.sha256(key.encode()).hexdigest())
+    token, expires = _tokens.get(cache_id, (None, 0))
+    if token and not fresh and time.time() < expires:
+        return token
+    pair = base64.b64encode(f"{key}:{_secret(setting.consumer_secret_enc)}".encode()).decode()
     status, answer = http_json("GET", f"{BASES[setting.environment]}/oauth/v1/generate?grant_type=client_credentials", headers={"Authorization": f"Basic {pair}"})
     token = answer.get("access_token") if status == 200 else None
     if not token:
         raise ValidationError(_("M-Pesa isn't reachable right now. Try again, or pay another way."), 502)
+    _tokens[cache_id] = (token, time.time() + 3000)
     return token
+
+
+def _daraja(setting, path, body):
+    """A call to Daraja with the saved token; a token it refuses is replaced once."""
+    for attempt in (0, 1):
+        status, answer = http_json("POST", f"{BASES[setting.environment]}{path}", body, {"Authorization": f"Bearer {access_token(setting, fresh=bool(attempt))}"})
+        if status != 401 and answer.get("errorCode") != "404.001.03":
+            break
+    return status, answer
 
 
 def _credentials(setting, now):
@@ -109,9 +128,9 @@ def start_payment(invoice, user, phone, amount_cents):
     db.session.add(pending)
     db.session.flush()
     stamp, password = _credentials(setting, now)
-    status, answer = http_json(
-        "POST",
-        f"{BASES[setting.environment]}/mpesa/stkpush/v1/processrequest",
+    status, answer = _daraja(
+        setting,
+        "/mpesa/stkpush/v1/processrequest",
         {
             "BusinessShortCode": setting.shortcode,
             "Password": password,
@@ -125,13 +144,20 @@ def start_payment(invoice, user, phone, amount_cents):
             "AccountReference": (invoice.number or "")[:12],
             "TransactionDesc": "Invoice"[:13],
         },
-        {"Authorization": f"Bearer {access_token(setting)}"},
     )
+    if status == 0 or status >= 500:
+        # No clear answer (a timeout, Safaricom down): the prompt may still reach the phone, so this stays
+        # pending, and its callback (found by the secret token in its address) can still complete it.
+        pending.result_desc = "No answer from Safaricom yet"
+        db.session.commit()
+        return pending
     if status != 200 or str(answer.get("ResponseCode")) != "0" or not answer.get("CheckoutRequestID"):
         pending.status = "failed"
         pending.result_desc = str(answer.get("errorMessage") or answer.get("ResponseDescription") or "Not accepted")[:200]
         pending.resulted_at = now
         db.session.commit()
+        if status == 429:
+            raise ValidationError(_("M-Pesa is busy right now. Try again in a minute."), 503)
         raise ValidationError(_("M-Pesa didn't accept the request. Check the phone number and try again."), 502)
     pending.merchant_request_id = answer.get("MerchantRequestID")
     pending.checkout_request_id = answer["CheckoutRequestID"]
@@ -140,14 +166,17 @@ def start_payment(invoice, user, phone, amount_cents):
 
 
 def _confirmed_by_safaricom(setting, checkout_id):
-    stamp, password = _credentials(setting, utcnow())
-    status, answer = http_json(
-        "POST",
-        f"{BASES[setting.environment]}/mpesa/stkpushquery/v1/query",
-        {"BusinessShortCode": setting.shortcode, "Password": password, "Timestamp": stamp, "CheckoutRequestID": checkout_id},
-        {"Authorization": f"Bearer {access_token(setting)}"},
-    )
-    return status == 200 and str(answer.get("ResultCode")) == "0"
+    """True or False when Safaricom answered; None when it couldn't be asked (busy, silent): asked up to three times."""
+    for attempt in range(3):
+        stamp, password = _credentials(setting, utcnow())
+        status, answer = _daraja(setting, "/mpesa/stkpushquery/v1/query", {"BusinessShortCode": setting.shortcode, "Password": password, "Timestamp": stamp, "CheckoutRequestID": checkout_id})
+        if status == 200 and "ResultCode" in answer:
+            return str(answer["ResultCode"]) == "0"
+        if status not in (0, 429) and status < 500:
+            return False
+        if attempt < 2:
+            time.sleep(RETRY_PAUSE)
+    return None
 
 
 def _hold_for_review(pending, reason):
@@ -164,8 +193,11 @@ def handle_callback(token, payload):
     if not pending or pending.status != "pending":
         return
     result = (payload.get("Body") or {}).get("stkCallback") or {}
-    if str(result.get("CheckoutRequestID")) != str(pending.checkout_request_id):
+    reported = str(result.get("CheckoutRequestID") or "")
+    if not reported or (pending.checkout_request_id and reported != str(pending.checkout_request_id)):
         return
+    # A prompt Safaricom never answered has no id yet: the callback, which carries the secret token, supplies it.
+    pending.checkout_request_id = pending.checkout_request_id or reported
     if str(result.get("ResultCode")) != "0":
         pending.status = "failed"
         pending.result_desc = str(result.get("ResultDesc") or "Not paid")[:200]
@@ -183,7 +215,10 @@ def handle_callback(token, payload):
         return _hold_for_review(pending, "amount or receipt didn't match")
     if MpesaRequest.query.filter(MpesaRequest.receipt == receipt).first():
         return _hold_for_review(pending, "receipt already used")
-    if not setting or not _confirmed_by_safaricom(setting, pending.checkout_request_id):
+    confirmed = _confirmed_by_safaricom(setting, pending.checkout_request_id) if setting else False
+    if confirmed is None:
+        return _hold_for_review(pending, "Safaricom couldn't be asked just now")
+    if not confirmed:
         return _hold_for_review(pending, "Safaricom didn't confirm it")
     invoice = Invoice.query.filter_by(id=pending.invoice_id).with_for_update().first()
     balance = totals(invoice)["total_cents"] - payment_sums([invoice.id]).get(invoice.id, 0)

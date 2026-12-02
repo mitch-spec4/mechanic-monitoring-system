@@ -18,12 +18,15 @@ class Safaricom:
         self.calls = []
         self.confirms = True  # what the STK query says
         self.accepts = True
+        self.silent = False  # no answer to the prompt, as when Safaricom times out
 
     def __call__(self, method, url, body=None, headers=None):
         self.calls.append((method, url, body, headers or {}))
         if "oauth" in url:
             return 200, {"access_token": "tok-123", "expires_in": "3599"}
         if "processrequest" in url:
+            if self.silent:
+                return 0, {}
             if not self.accepts:
                 return 400, {"errorMessage": "Bad Request - Invalid PhoneNumber"}
             return 200, {"MerchantRequestID": "m-1", "CheckoutRequestID": f"ws_CO_{len(self.calls)}", "ResponseCode": "0"}
@@ -39,6 +42,8 @@ class Safaricom:
 def safaricom(monkeypatch, app):
     fake = Safaricom()
     monkeypatch.setattr(mpesa, "http_json", fake)
+    monkeypatch.setattr(mpesa, "RETRY_PAUSE", 0)
+    mpesa._tokens.clear()
     app.config["APP_URL"] = "https://pay.example.test"
     return fake
 
@@ -230,3 +235,70 @@ def test_the_site_must_have_an_https_address(client, auth, data, invoice, safari
     switch_on(client, auth)
     app.config["APP_URL"] = "http://localhost"
     assert pay(client, auth, invoice).status_code == 409
+
+
+def test_a_prompt_safaricom_never_answered_can_still_be_credited_by_its_callback(client, auth, data, invoice, safaricom):
+    safaricom.silent = True
+    switch_on(client, auth)
+    response = pay(client, auth, invoice)
+    assert response.status_code == 202 and response.get_json()["request"]["status"] == "pending"
+    pending = MpesaRequest.query.one()
+    assert pending.checkout_request_id is None and pending.status == "pending"
+    token_url = "/api/mpesa/callback/" + "x"  # a wrong token does nothing
+    callback(client, token_url, "ws_CO_late")
+    assert MpesaRequest.query.one().status == "pending" and InvoicePayment.query.count() == 0
+    # The real callback arrives later with the checkout id Safaricom never gave us.
+    real_token = safaricom.pushes()[-1][2]["CallBackURL"].replace("https://pay.example.test", "")
+    callback(client, real_token, "ws_CO_late")
+    assert InvoicePayment.query.one().reference == "QKA1B2C3D4" and MpesaRequest.query.one().status == "paid"
+
+
+def test_what_safaricom_really_answers_is_understood(client, auth, data, invoice, safaricom, monkeypatch):
+    """The shapes below were captured from Safaricom's sandbox: a prompt accepted, then asked about
+    for a phone that couldn't be reached (a result code of 1037, as text, is not a payment)."""
+    real = {
+        "processrequest": (200, {"MerchantRequestID": "135b-4679-8ea6-1c3dca88c6a42960709", "CheckoutRequestID": "ws_CO_021220261218538708374149", "ResponseCode": "0", "ResponseDescription": "Success. Request accepted for processing", "CustomerMessage": "Success. Request accepted for processing"}),
+        "stkpushquery": (200, {"ResponseCode": "0", "ResponseDescription": "The service request has been accepted successfully", "MerchantRequestID": "135b-4679-8ea6-1c3dca88c6a42960709", "CheckoutRequestID": "ws_CO_021220261218538708374149", "ResultCode": "1037", "ResultDesc": "DS timeout user cannot be reached."}),
+    }
+    monkeypatch.setattr(mpesa, "http_json", lambda method, url, body=None, headers=None: (200, {"access_token": "t"}) if "oauth" in url else next(v for k, v in real.items() if k in url))
+    switch_on(client, auth)
+    assert pay(client, auth, invoice).status_code == 202
+    pending = MpesaRequest.query.one()
+    assert pending.checkout_request_id == "ws_CO_021220261218538708374149"
+    assert mpesa._confirmed_by_safaricom(mpesa.setting_for(data["acme"]), pending.checkout_request_id) is False
+
+
+def test_the_token_is_kept_between_prompts(client, auth, data, invoice, safaricom):
+    switch_on(client, auth)
+    pay(client, auth, invoice, amount=100)
+    age_requests()
+    pay(client, auth, invoice, amount=100)
+    assert len([c for c in safaricom.calls if "oauth" in c[1]]) == 1 and len(safaricom.pushes()) == 2
+
+
+def test_a_busy_gateway_is_told_plainly_and_nothing_is_started(client, auth, data, invoice, safaricom, monkeypatch):
+    real = safaricom.__call__
+    monkeypatch.setattr(mpesa, "http_json", lambda method, url, body=None, headers=None: (429, {"fault": {"faultstring": "Spike arrest violation"}}) if "processrequest" in url else real(method, url, body, headers))
+    switch_on(client, auth)
+    refused = pay(client, auth, invoice)
+    assert refused.status_code == 503 and "busy" in refused.get_json()["error"]
+    assert MpesaRequest.query.one().status == "failed" and InvoicePayment.query.count() == 0
+
+
+def test_a_busy_gateway_when_checking_a_payment_is_asked_again_then_held(client, auth, data, invoice, safaricom, monkeypatch):
+    _p, _push, url = prompted(client, auth, invoice, safaricom)
+    checkout = MpesaRequest.query.one().checkout_request_id
+    answers = [(429, {}), (0, {}), (200, {"ResponseCode": "0", "ResultCode": "0"})]
+    original = mpesa.http_json
+    monkeypatch.setattr(mpesa, "http_json", lambda method, url, body=None, headers=None: answers.pop(0) if "stkpushquery" in url else original(method, url, body, headers))
+    callback(client, url, checkout)
+    assert InvoicePayment.query.count() == 1 and MpesaRequest.query.one().status == "paid"  # the third answer was yes
+
+
+def test_when_safaricom_cannot_be_asked_at_all_the_payment_is_held_for_review(client, auth, data, invoice, safaricom, monkeypatch):
+    _p, _push, url = prompted(client, auth, invoice, safaricom)
+    checkout = MpesaRequest.query.one().checkout_request_id
+    original = mpesa.http_json
+    monkeypatch.setattr(mpesa, "http_json", lambda method, url, body=None, headers=None: (429, {}) if "stkpushquery" in url else original(method, url, body, headers))
+    callback(client, url, checkout)
+    assert MpesaRequest.query.one().status == "needs_review" and InvoicePayment.query.count() == 0
