@@ -164,3 +164,30 @@ def test_a_request_body_over_the_ceiling_is_refused(app, client):
     response = client.post("/api/auth/login", json={"email": "a@b.test", "password": "x" * 5000})
     assert response.status_code == 413
     assert "Traceback" not in response.get_data(as_text=True)
+
+
+@pytest.mark.parametrize(
+    "method, url, body, who, setting",
+    [
+        ("post", "/api/jobs/{job}/files", {"kind": "before", "content_type": "image/jpeg", "size": 10}, "mech@acme.test", "UPLOAD_RATE_LIMIT"),
+        ("post", "/api/machines/{machine}/documents", {"content_type": "application/pdf", "size": 10, "name": "x.pdf"}, "boss@acme.test", "UPLOAD_RATE_LIMIT"),
+        ("put", "/api/company/logo", {"logo": "x"}, "boss@acme.test", "UPLOAD_RATE_LIMIT"),
+        ("get", "/api/jobs/{job}/report.pdf", None, "boss@acme.test", "PDF_RATE_LIMIT"),
+        ("get", "/api/insights/export.pdf", None, "boss@acme.test", "PDF_RATE_LIMIT"),
+        ("post", "/api/messages/{customer}", {"body": "hi"}, "boss@acme.test", "MESSAGE_RATE_LIMIT"),
+        ("post", "/api/customers/requests", {"subject": "x"}, "cust@acme.test", "REQUEST_RATE_LIMIT"),
+        ("post", "/api/customers/invite", {"email": "new@x.test", "role": "customer"}, "boss@acme.test", "INVITE_RATE_LIMIT"),
+    ],
+)
+def test_costly_routes_are_capped_per_person(app, client, auth, data, method, url, body, who, setting):
+    """Whatever else happens to the first request, the second within the limit is refused with 429."""
+    app.config.update(RATELIMIT_ENABLED=True, **{setting: "1 per minute"})
+    url = url.format(job=data["job"], machine=data["machine"], customer=data["acme_customer"])
+    headers = auth(who)
+    first = getattr(client, method)(url, json=body, headers=headers)
+    assert first.status_code != 429
+    assert getattr(client, method)(url, json=body, headers=headers).status_code == 429
+    # Another person has their own allowance.
+    other = auth("boss2@acme.test" if who.startswith("boss") else who)
+    if other is not headers and who.startswith("boss"):
+        assert getattr(client, method)(url, json=body, headers=other).status_code != 429

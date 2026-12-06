@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertOctagon,
   ArrowLeft,
+  Sparkles,
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
@@ -59,6 +60,7 @@ import { SkillTags } from "../components/ServiceCatalog";
 import JobFormsCard from "../components/JobFormsCard";
 import { CrewEditor, MentionNoteForm, crewNames } from "../components/Crew";
 import { JobMeters } from "../components/Meters";
+import { JobAssistant } from "../components/Assistant";
 import { JobFailureCard } from "../components/Reliability";
 import { SuggestionsCard } from "../components/Scheduling";
 import { CustomFieldsCard, CustomStatusPicker } from "../components/CustomFields";
@@ -669,6 +671,12 @@ export default function JobPage({ jobId, user, onBack, onOpenMachine }: Props) {
         {!isCustomer && (job.meters?.length ?? 0) > 0 && (canEdit || user.role === "boss") && (
           <Card title={t("Meter readings")} icon={<Gauge size={16} />}>
             <JobMeters meters={job.meters ?? []} jobId={job.id} onSaved={load} />
+          </Card>
+        )}
+
+        {user.assistant && !isCustomer && (
+          <Card title={t("Assistant")} icon={<Sparkles size={16} />}>
+            <JobAssistant jobId={job.id} />
           </Card>
         )}
 

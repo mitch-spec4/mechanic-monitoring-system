@@ -90,6 +90,10 @@ export type User = {
   customer_id: number | null;
   /** A branch manager's branch; empty for an owner (and everyone else). */
   branch_id?: number | null;
+  /** Whether optional emails (reminders, chat messages) are sent to this person. */
+  email_notices?: boolean;
+  /** Whether the AI assistant is switched on for the company (and the server has a key for it). */
+  assistant?: boolean;
   /** One of the platform's owners (set only by a server command): sees the Platform page. */
   is_platform_admin?: boolean;
   /** Customers: they asked not to get text messages. */
@@ -205,9 +209,27 @@ export function setReader(next: Reader | null) {
 
 /** `announce: false` skips the data-changed event, for a request that swaps the whole session
  * (switching people in the demo): the outgoing screen must not refetch with the new session. */
+// Two screens asking for the same thing at the same moment share one request.
+// Any change starts a new generation, so a read made after it never shares a read made before it.
+const inFlight = new Map<string, Promise<unknown>>();
+let generation = 0;
+// Registered when this file loads, before any screen's own listener, so a screen reloading after a
+// change (including one queued offline) always starts a fresh read.
+if (typeof window !== "undefined") window.addEventListener(DATA_CHANGED_EVENT, () => (generation += 1));
+
 export async function api<T>(path: string, options: RequestInit = {}, announce = true): Promise<T> {
-  if ((options.method || "GET").toUpperCase() === "GET" && reader) return reader(path, () => request<T>(path, options, announce));
-  return request<T>(path, options, announce);
+  if ((options.method || "GET").toUpperCase() !== "GET") {
+    generation += 1;
+    return request<T>(path, options, announce);
+  }
+  const run = () => (reader ? reader(path, () => request<T>(path, options, announce)) : request<T>(path, options, announce));
+  if (options.signal) return run();
+  const key = `${generation} ${options.cache ?? ""} ${path}`;
+  const running = inFlight.get(key) as Promise<T> | undefined;
+  if (running) return running;
+  const started = run().finally(() => inFlight.delete(key));
+  inFlight.set(key, started);
+  return started;
 }
 
 async function request<T>(path: string, options: RequestInit, announce: boolean): Promise<T> {
@@ -277,6 +299,7 @@ export const verifyEmail = (token: string) => post<Message & { email: string }>(
 export const resendVerification = () => post<Message & { sent: boolean }>("/auth/resend-verification", {});
 export const me = () => api<Signed>("/users/me");
 export const saveLanguage = (language: string) => patch<Signed>("/users/me", { language });
+export const saveEmailNotices = (emailNotices: boolean) => patch<Signed>("/users/me", { email_notices: emailNotices });
 
 // Company settings (managers): time zone, currency, units, the company's language and booking
 /** When customers can book visits: ISO weekdays (1 = Monday), opening hours, lengths in minutes. */
@@ -417,6 +440,9 @@ export const deleteJob = (id: number) => remove(`/jobs/${id}`);
 export const removePerson = (id: number) => remove<{ ok: boolean; kept: boolean }>(`/users/${id}`);
 export const deleteCustomer = (id: number) => remove(`/customers/${id}`);
 export const deleteMachine = (id: number) => remove(`/machines/${id}`);
+export type Contact = { id: number; name: string; email: string; permissions: { billing: boolean; approve: boolean; request: boolean } };
+export const customerContacts = (customerId: number) => api<{ contacts: Contact[] }>(`/customers/${customerId}/contacts`);
+export const setContactPermissions = (userId: number, data: Partial<Contact["permissions"]>) => put<{ contact: Contact }>(`/customers/contacts/${userId}/permissions`, data);
 export const invite = (data: Payload) => post<{ code: string; expires_at: string; emailed: boolean }>("/customers/invite", data);
 export const createMachine = (data: Payload) => post<{ id: number; machine: Machine }>("/machines", data);
 export const createRequest = (data: Payload) => post<{ id: number }>("/customers/requests", data);
@@ -546,6 +572,7 @@ export const addCustomField = (data: Omit<CustomFieldDef, "id" | "active" | "pos
 export const updateCustomField = (id: number, data: Partial<Pick<CustomFieldDef, "label" | "options" | "customer_visible" | "active">>) =>
   patch<CustomConfig>(`/custom/fields/${id}`, data);
 export const addCustomStatus = (data: { name: string; core_status: string }) => post<CustomConfig>("/custom/statuses", data);
+export const addUsualStatuses = () => post<CustomConfig>("/custom/statuses/usual", {});
 export const updateCustomStatus = (id: number, data: { name?: string; active?: boolean }) => patch<CustomConfig>(`/custom/statuses/${id}`, data);
 /** Custom field values: {"<field id>": value or null to clear}. */
 export const saveCustom = (path: string, custom: Record<string, string | null>) => api<unknown>(path, { method: "PATCH", body: JSON.stringify({ custom }) });
@@ -558,6 +585,10 @@ export const deleteBranch = (id: number) => remove<{ branches: BranchSummary[] }
 export const assignToBranch = (id: number, data: { kind: "technician" | "manager" | "customer" | "equipment" | "job"; id: number; owner?: boolean }) =>
   post<{ branches: BranchSummary[] }>(`/branches/${id}/assign`, data);
 export const compareBranches = (start: string, end: string) => api<{ range: { start: string; end: string }; branches: BranchComparison[] }>(`/branches/compare?${range(start, end)}`);
+export type AssistantSettings = { configured: boolean; enabled: boolean; used: number; cap: number };
+export const assistantSettings = () => api<{ assistant: AssistantSettings }>("/assistant");
+export const saveAssistant = (enabled: boolean) => patch<{ assistant: AssistantSettings }>("/assistant", { enabled });
+export const askAssistant = (jobId: number, question: string) => post<{ answer: string; cached: boolean }>(`/assistant/jobs/${jobId}`, { question });
 export const smsUsage = () => api<{ sms: SmsUsage }>("/sms");
 export const saveSms = (enabled: boolean) => patch<{ sms: SmsUsage }>("/sms", { enabled });
 export const smsOptOut = (optOut: boolean) => patch<{ opt_out: boolean }>("/sms/opt-out", { opt_out: optOut });
@@ -669,6 +700,7 @@ export type PlatformCompany = {
 export const platformOverview = () => api<{ overview: PlatformOverview }>("/platform/overview");
 export const platformCompanies = (page: number, q = "") => api<{ companies: PlatformCompany[]; page: number; pages: number; total: number }>(`/platform/companies?page=${page}${q ? `&q=${encodeURIComponent(q)}` : ""}`);
 export const suspendCompany = (id: number, reason: string) => post<{ company: PlatformCompany }>(`/platform/companies/${id}/suspend`, { reason });
+export const setCompanyPlan = (id: number, data: { plan?: string; extra_mechanics?: number; trial_days?: number }) => post<{ company: PlatformCompany }>(`/platform/companies/${id}/plan`, data);
 export const reactivateCompany = (id: number) => post<{ company: PlatformCompany }>(`/platform/companies/${id}/reactivate`, {});
 
 // M-Pesa (a company's own Daraja details, and paying an invoice with a prompt on the phone)

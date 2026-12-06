@@ -16,7 +16,7 @@ from app.services.reliability import KINDS, codes_out, downtime_out, ensure_code
 from app.services.reliability_export import to_pdf, to_xlsx
 from app.services.sync import happened_at
 from app.services.worksheet import record_event
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, limited, roles
 from app.utils.validation import ValidationError, choice, integer, iso_date, json_body, text
 from app.i18n import _, speaking
 
@@ -259,6 +259,7 @@ def reliability():
 
 @bp.get("/reliability/export.<kind>")
 @roles("boss")
+@limited("pdf", "PDF_RATE_LIMIT")
 def export(kind):
     if kind not in FORMATS:
         raise ValidationError(_("Not found."), 404)

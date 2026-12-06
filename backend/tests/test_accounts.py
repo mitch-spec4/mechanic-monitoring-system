@@ -236,3 +236,19 @@ def test_email_settings_are_checked_at_startup():
         init_email(SimpleNamespace(config=config, extensions={}))
     with pytest.raises(RuntimeError, match="EMAIL_BACKEND"):
         init_email(SimpleNamespace(config={**config, "EMAIL_BACKEND": "carrier-pigeon"}, extensions={}))
+
+
+def test_optional_emails_stop_when_someone_switches_them_off_but_account_emails_do_not(client, auth, data, outbox):
+    from app import db
+    from app.models.user import User
+    from app.services.email import send_email
+
+    me = auth("mech@acme.test")
+    assert client.patch("/api/users/me", json={"email_notices": "no"}, headers=me).status_code == 400
+    assert send_email("mech@acme.test", "Reminder", "x", optional=True) is True  # on by default
+    assert client.patch("/api/users/me", json={"email_notices": False}, headers=me).get_json()["user"]["email_notices"] is False
+    sent_before = len(outbox)
+    assert send_email("mech@acme.test", "Reminder", "x", optional=True) is False
+    assert len(outbox) == sent_before
+    assert send_email("mech@acme.test", "Your sign-in code", "x") is True  # account emails always go
+    assert db.session.get(User, data["mechanic"]).email_notices is False

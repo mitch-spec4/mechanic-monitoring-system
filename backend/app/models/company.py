@@ -41,6 +41,8 @@ class Company(db.Model):
     review_link = db.Column(db.String(500))
     # Text messages to customers (booking reminders, "on the way", service due), when switched on.
     sms_enabled = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    # The AI assistant on jobs (app/services/assistant.py): off until a manager switches it on.
+    ai_enabled = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
     # Quotations and invoices: the tax added to them (the owner decides the rate and what to call it), what
     # they say about terms and how to pay, and the next number of each.
     tax_percent = db.Column(db.Numeric(5, 2), nullable=False, default=0, server_default="0")

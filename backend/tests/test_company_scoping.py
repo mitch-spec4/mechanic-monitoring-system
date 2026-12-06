@@ -65,6 +65,7 @@ NOT_ID_SCOPED = {
     "/api/billing/webhooks/<name>",  # test_billing: a provider's signed webhooks, no record
     "/api/platform/companies/<int:company_id>/suspend",  # test_platform: the platform owners act across companies on purpose
     "/api/platform/companies/<int:company_id>/reactivate",
+    "/api/platform/companies/<int:company_id>/plan",
     "/api/mpesa/callback/<token>",  # test_mpesa: Safaricom's callbacks, no signed-in user; the token is the secret
     "/static/<path:filename>",
 }
@@ -166,6 +167,7 @@ def acme_records(data):
         "invoice_payment": invoice_payment.id,
         "mpesa_request": mpesa_request.id,
         "time_off": time_off.id,
+        "customer_user": data["customer"],
     }
 
 
@@ -279,6 +281,9 @@ def attempts(ids):
         ("POST", f"/api/mpesa/invoices/{ids['invoice']}/pay", {"phone": "0712345678", "amount": 10}),
         ("GET", f"/api/mpesa/requests/{ids['mpesa_request']}", None),
         ("DELETE", f"/api/time-off/{ids['time_off']}", None),
+        ("GET", f"/api/customers/{ids['cid']}/contacts", None),
+        ("PUT", f"/api/customers/contacts/{ids['customer_user']}/permissions", {"billing": False}),
+        ("POST", f"/api/assistant/jobs/{jid}", {"question": "What should I check?"}),
     ]
 
 

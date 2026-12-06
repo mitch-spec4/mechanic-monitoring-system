@@ -1,5 +1,6 @@
 """Text messages to customers: the switch, opt-out, numbers, the monthly cap, and the providers.
 The log backend is used throughout: nothing is ever sent or paid for in tests."""
+import io
 import json
 from datetime import timedelta
 
@@ -173,3 +174,67 @@ def test_demo_companies_never_text(client, auth, data, texting):
     db.session.commit()
     message = sms.text_customer(data["acme_customer"], "on_the_way", "{company}: hi")
     assert (message.status, message.detail) == ("skipped", "Demo company") and len(texting) == 0
+
+
+class _Reply:
+    def __init__(self, body=b""):
+        self.body = body
+
+    def read(self):
+        return self.body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+def test_whatsapp_sends_the_text_as_an_approved_template(monkeypatch):
+    sent = {}
+
+    def fake_urlopen(request, timeout):
+        sent.update(url=request.full_url, auth=request.get_header("Authorization"), body=json.loads(request.data))
+        return _Reply(json.dumps({"messages": [{"id": "wamid.1"}]}).encode())
+
+    monkeypatch.setattr(sms.urllib.request, "urlopen", fake_urlopen)
+    sender = sms.WhatsAppSender({"WHATSAPP_TOKEN": "tok", "WHATSAPP_PHONE_ID": "1234", "WHATSAPP_TEMPLATE": "service_update", "WHATSAPP_LANGUAGE": "en"})
+    assert sender.send("+254712345678", "Acme: Amina is on the way\nfor Pump service") == "wamid.1"
+    assert sent["url"] == "https://graph.facebook.com/v21.0/1234/messages" and sent["auth"] == "Bearer tok"
+    assert sent["body"]["to"] == "254712345678" and sent["body"]["type"] == "template"
+    assert sent["body"]["template"]["name"] == "service_update"
+    assert sent["body"]["template"]["components"][0]["parameters"][0]["text"] == "Acme: Amina is on the way for Pump service"  # one line
+
+
+def test_whatsapp_retries_a_server_error_once_but_not_a_refusal(monkeypatch):
+    monkeypatch.setattr(sms, "RETRY_PAUSE", 0)
+    config = {"WHATSAPP_TOKEN": "tok", "WHATSAPP_PHONE_ID": "1", "WHATSAPP_TEMPLATE": "t"}
+    calls = []
+
+    def flaky(request, timeout):
+        calls.append(1)
+        if len(calls) == 1:
+            raise sms.urllib.error.HTTPError(request.full_url, 503, "down", {}, None)
+        return _Reply(json.dumps({"messages": [{"id": "ok"}]}).encode())
+
+    monkeypatch.setattr(sms.urllib.request, "urlopen", flaky)
+    assert sms.WhatsAppSender(config).send("+254712345678", "Hi") == "ok" and len(calls) == 2
+    calls.clear()
+
+    def refused(request, timeout):
+        calls.append(1)
+        raise sms.urllib.error.HTTPError(request.full_url, 400, "bad", {}, io.BytesIO(b'{"error":"template not approved"}'))
+
+    monkeypatch.setattr(sms.urllib.request, "urlopen", refused)
+    with pytest.raises(RuntimeError, match="refused it \\(400\\)"):
+        sms.WhatsAppSender(config).send("+254712345678", "Hi")
+    assert len(calls) == 1
+
+
+def test_whatsapp_needs_its_settings(monkeypatch):
+    from app import create_app
+
+    monkeypatch.setenv("SMS_BACKEND", "whatsapp")
+    monkeypatch.delenv("WHATSAPP_TOKEN", raising=False)
+    with pytest.raises(RuntimeError, match="WHATSAPP_TOKEN"):
+        create_app({"SQLALCHEMY_DATABASE_URI": "sqlite://", "TESTING": True})

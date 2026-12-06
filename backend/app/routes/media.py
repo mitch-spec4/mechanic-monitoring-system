@@ -11,10 +11,11 @@ from app.services.billing import check_storage, require_feature
 from app.services.data_export import file_for_link
 from app.services.forms import forms_for_job, latest_version
 from app.services.report_pdf import build_report
+from app.services import malware
 from app.services.storage import StorageError, looks_like, read_upload_token, storage
 from app.services.sync import happened_at, request_key
 from app.services.worksheet import record_event
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, limited, roles
 from app.utils.validation import ValidationError, choice, integer, json_body, text
 from app.i18n import N_, _
 
@@ -58,6 +59,7 @@ def new_key(job, extension):
 
 @bp.post("/jobs/<int:jid>/files")
 @roles("mechanic")
+@limited("upload", "UPLOAD_RATE_LIMIT")
 def request_upload(jid):
     """Step 1: reserve a file and get where to upload it (the bucket, or this app)."""
     user = current_user()
@@ -151,6 +153,19 @@ def confirm_upload(fid):
         db.session.delete(record)
         db.session.commit()
         raise ValidationError(_("This file isn't the kind of file it was said to be."), 400)
+    if record.kind != "video" and malware.enabled():
+        try:
+            clean = malware.scan(storage().read(record.storage_key))
+        except ValidationError:
+            storage().delete(record.storage_key)
+            db.session.delete(record)
+            db.session.commit()
+            raise
+        if not clean:
+            storage().delete(record.storage_key)
+            db.session.delete(record)
+            db.session.commit()
+            raise ValidationError(_("This file was refused: the virus scanner found something in it."), 400)
     try:
         # Checked again here: uploads started together all passed the check when they were reserved.
         check_storage(record.company_id, size, lock=True)
@@ -233,6 +248,7 @@ def serve_file(record, attachment):
 
 @bp.get("/jobs/<int:jid>/report.pdf")
 @roles("boss", "mechanic", "customer")
+@limited("pdf", "PDF_RATE_LIMIT")
 def job_report(jid):
     """The customer-facing PDF report of a completed job."""
     job = load_job(jid)

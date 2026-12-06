@@ -13,6 +13,7 @@ companies never send.
 import base64
 import json
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -30,6 +31,8 @@ from app.models.user import User
 from app.services.billing import has_feature, subscription_for
 from app.services.plans import PLANS
 from app.i18n import _, local_time, speaking
+
+RETRY_PAUSE = 2  # seconds before a server error is tried once more
 
 BACKENDS = ("log", "africastalking", "twilio")
 # Country codes for numbers written the local way (0712 345678), by the company's currency.
@@ -95,12 +98,60 @@ class TwilioSender:
             return json.loads(response.read() or b"{}").get("sid", "")
 
 
+class WhatsAppSender:
+    """WhatsApp Business Cloud API. Messages a business starts must use a template your Meta account has
+    approved, with one body variable ({{1}}) that receives the whole text; WHATSAPP_TEMPLATE names it."""
+
+    name = "whatsapp"
+
+    def __init__(self, config):
+        self.token = config["WHATSAPP_TOKEN"]
+        self.phone_id = config["WHATSAPP_PHONE_ID"]
+        self.template = config["WHATSAPP_TEMPLATE"]
+        self.language = config.get("WHATSAPP_LANGUAGE") or "en"
+
+    def send(self, to, body):
+        # A template variable can't hold line breaks, tabs or long runs of spaces.
+        text = " ".join(body.split())[:1000]
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": to.lstrip("+"),
+            "type": "template",
+            "template": {"name": self.template, "language": {"code": self.language}, "components": [{"type": "body", "parameters": [{"type": "text", "text": text}]}]},
+        }
+        request = urllib.request.Request(
+            f"https://graph.facebook.com/v21.0/{urllib.parse.quote(self.phone_id)}/messages",
+            data=json.dumps(payload).encode(),
+            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"},
+        )
+        for attempt in (0, 1):
+            try:
+                with urllib.request.urlopen(request, timeout=15) as response:
+                    answer = json.loads(response.read() or b"{}")
+                break
+            except urllib.error.HTTPError as error:
+                # A refusal (bad number, template not approved) is final; a server error is tried once more.
+                if error.code < 500 or attempt:
+                    detail = error.read()[:200].decode("utf-8", "replace")
+                    raise RuntimeError(f"WhatsApp refused it ({error.code}): {detail}") from None
+            except (urllib.error.URLError, TimeoutError):
+                if attempt:
+                    raise
+            time.sleep(RETRY_PAUSE)
+        messages = answer.get("messages") or []
+        if not messages:
+            raise RuntimeError(f"WhatsApp gave no message id: {str(answer)[:200]}")
+        return messages[0].get("id", "")
+
+
 def init_sms(app):
     backend = app.config["SMS_BACKEND"]
     if backend == "africastalking":
         app.extensions["sms"] = AfricasTalkingSender(app.config)
     elif backend == "twilio":
         app.extensions["sms"] = TwilioSender(app.config)
+    elif backend == "whatsapp":
+        app.extensions["sms"] = WhatsAppSender(app.config)
     else:
         app.extensions["sms"] = LogSender()
 

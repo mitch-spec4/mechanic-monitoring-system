@@ -76,9 +76,14 @@ def me():
 @bp.patch("/me")
 @roles("boss", "mechanic", "customer", before_two_factor=True)
 def update_me():
-    """Each person picks the language they read the app, emails and notifications in."""
+    """Each person picks the language they read the app, emails and notifications in, and whether optional emails (reminders, chat messages) come at all."""
     user = current_user()
-    user.language = choice(json_body(), "language", tuple(LANGUAGES), "Language", default=user.language)
+    data = json_body()
+    user.language = choice(data, "language", tuple(LANGUAGES), "Language", default=user.language)
+    if "email_notices" in data:
+        if not isinstance(data["email_notices"], bool):
+            raise ValidationError(_("{label} must be true or false", label=_("Email notices")))
+        user.email_notices = data["email_notices"]
     db.session.commit()
     return jsonify(user=user_payload(user))
 

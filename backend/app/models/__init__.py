@@ -28,3 +28,4 @@ from app.models.integrations import ApiKey, WebhookDelivery, WebhookEndpoint
 from app.models.invoicing import Invoice, InvoicePayment, Quote
 from app.models.mpesa import MpesaRequest, MpesaSetting
 from app.models.timeoff import TimeOff
+from app.models.ai import AiUsage

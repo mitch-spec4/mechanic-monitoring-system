@@ -99,9 +99,16 @@ def layout(heading, paragraphs, button=None, footer=""):
     )
 
 
-def send_email(to, subject, text, html=None, company_id=None):
-    """Send one email. Returns True if it went out, False if it was skipped (demo company) or failed;
-    a failure is logged instead of breaking the request that sent it."""
+def send_email(to, subject, text, html=None, company_id=None, optional=False):
+    """Send one email. Returns True if it went out, False if it was skipped (a demo company, or an
+    optional email to someone who switched those off) or failed; a failure is logged instead of
+    breaking the request that sent it."""
+    if optional:
+        from app.models.user import User
+
+        person = User.query.filter_by(email=to).first()
+        if person and not person.email_notices:
+            return False
     if company_id is not None:
         company = db.session.get(Company, company_id)
         if company and company.is_demo:

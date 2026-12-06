@@ -19,9 +19,9 @@ from app.routes.services import out as record_out
 from app.services.accounts import forget_sign_in, send_invitation
 from app.services.billing import check_mechanic_limit, require_active
 from app.services.machine_work import with_work
-from app.utils.auth import current_user, roles
+from app.utils.auth import CUSTOMER_PERMISSIONS, current_user, limited, roles
 from app.utils.time import utcnow
-from app.utils.validation import ValidationError, json_body, text
+from app.utils.validation import ValidationError, integer, json_body, text
 from app.utils.validation import email as read_email
 from app.i18n import _
 from app.services import audit
@@ -110,8 +110,43 @@ def me():
     return jsonify(customer=customer_out(customer))
 
 
+def contact_out(person):
+    allowed = person.customer_permissions or {}
+    return {"id": person.id, "name": person.name, "email": person.email, "permissions": {key: bool(allowed.get(key, True)) for key in CUSTOMER_PERMISSIONS}}
+
+
+@bp.get("/<int:cid>/contacts")
+@roles("boss")
+def contacts(cid):
+    """The people who can sign in for this customer, and what each may do."""
+    user = current_user()
+    customer = Customer.query.filter_by(id=cid, company_id=user.company_id).first_or_404()
+    people = User.query.filter_by(customer_id=customer.id, role="customer", removed_at=None).order_by(User.id).all()
+    return jsonify(contacts=[contact_out(person) for person in people])
+
+
+@bp.put("/contacts/<int:uid>/permissions")
+@roles("boss")
+def set_permissions(uid):
+    """Switch a contact's abilities on or off: billing (see and pay quotes and invoices), approve (answer quotes), request (ask for service)."""
+    user = current_user()
+    person = User.query.filter_by(id=uid, company_id=user.company_id, role="customer", removed_at=None).first_or_404()
+    data = json_body()
+    allowed = dict(person.customer_permissions or {})
+    for key in CUSTOMER_PERMISSIONS:
+        if key in data:
+            if not isinstance(data[key], bool):
+                raise ValidationError(_("{label} must be true or false", label=key))
+            allowed[key] = data[key]
+    person.customer_permissions = allowed
+    audit.record("permissions_changed", user=user, detail=person.email)
+    db.session.commit()
+    return jsonify(contact=contact_out(person))
+
+
 @bp.post("/invite")
 @roles("boss")
+@limited("invite", "INVITE_RATE_LIMIT")
 def invite():
     user = current_user()
     data = json_body()
@@ -135,8 +170,17 @@ def invite():
     if role == "mechanic":
         check_mechanic_limit(user.company_id)
 
+    existing = None
+    if data.get("customer_id"):
+        # Another contact for a customer the company already has (a customer's own people, not a new customer).
+        if role != "customer":
+            raise ValidationError(_("Only a customer can have another contact"))
+        existing = Customer.query.filter_by(id=integer(data, "customer_id", "Customer"), company_id=user.company_id).first()
+        if not existing:
+            raise ValidationError(_("Customer not found"), 404)
     code = "DK-" + secrets.token_hex(5).upper()
     invitation = Invitation(
+        customer_id=existing.id if existing else None,
         code=code,
         company_id=user.company_id,
         customer_name=name,

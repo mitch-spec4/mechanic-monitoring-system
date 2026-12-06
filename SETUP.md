@@ -420,15 +420,43 @@ Customers can opt out under their **Settings**; managers can also do it for them
 **Providers.** Behind one interface, chosen by `SMS_BACKEND`:
 
 | `API_RATE_LIMIT` | `120 per minute;5000 per day` | Public API requests per API key |
+| `UPLOAD_RATE_LIMIT`, `PDF_RATE_LIMIT`, `MESSAGE_RATE_LIMIT`, `REQUEST_RATE_LIMIT`, `INVITE_RATE_LIMIT` | `30 per minute;600 per day`, `20 per minute;400 per day`, `30 per minute;1000 per day`, `10 per hour;40 per day`, `20 per hour;100 per day` | Per signed-in person |
 | `SMS_BACKEND` | Needs | Notes |
 | --- | --- | --- |
 | `log` (default) | nothing | Written to the server log; nothing is sent or paid for. Development, tests and staging. |
 | `africastalking` | `SMS_USERNAME`, `SMS_API_KEY`, optional `SMS_SENDER` (your sender ID) | Africa's Talking, for East and West Africa. |
 | `twilio` | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `SMS_SENDER` (the from number) | Twilio. |
+| `whatsapp` | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `WHATSAPP_TEMPLATE` (an approved template with one body variable), optional `WHATSAPP_LANGUAGE` | WhatsApp Business Cloud API. Only template messages are sent. **Not tested against Meta**: the tests use a stand-in. |
 
 The app refuses to start if a provider is chosen without its keys. Texts cost money with either provider: pick one that covers your countries, decide how to price SMS for your customers, and keep the plan caps in `app/services/plans.py` in line with that. Replies such as STOP aren't read by the app; opt-outs are made in the app.
 
 **Also:** the data export has `text_messages.csv`; deleting a company deletes them.
+
+## AI assistant
+
+Off by default. To use it set `ANTHROPIC_API_KEY` on the server (a key from the Anthropic Console, with a spend limit set there), then a manager switches it on under **Settings → Assistant**. Technicians and managers then get an **Assistant** card on each job: they ask a short question and get a short answer based on the job, its equipment and the equipment's last three services. The job's text is sent to Anthropic to answer it, so say so in your privacy notice.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | empty (feature off) | Server-side only; never sent to the browser |
+| `AI_MODEL` | `claude-haiku-5-5` | The cheapest current model; change it to trade cost for quality |
+| `AI_MAX_QUESTION_CHARS` / `AI_MAX_OUTPUT_TOKENS` | `500` / `500` | Size of a question and of an answer |
+| `AI_RATE_LIMIT` | `5 per minute;30 per day` | Per signed-in person |
+| `AI_COMPANY_MONTHLY_CAP` / `AI_SITE_MONTHLY_CAP` | `300` / `5000` | Questions a month that call the model, per company and for the site |
+
+The same question about an unchanged job within 7 days is answered from the log and costs nothing. Answers are shown as plain text with a note that an AI can be wrong. **Not tested against the real API**: the tests replace it with a stand-in.
+
+## Virus scanning of uploads
+
+Uploads are always checked for the right file type by their first bytes. To also scan them with ClamAV, run a `clamd` and set `CLAMAV_HOST` (and `CLAMAV_PORT`, default 3310): each upload is then streamed to it and refused if it finds something, or if the scanner can't be reached. Empty means no scan. **Not tested against a real clamd**: the tests use a stand-in.
+
+## Customers with several contacts
+
+A manager can invite more people from the same customer (**Customer → Contacts**) and choose for each whether they can see and pay quotes and invoices, approve quotes, and ask for service. They all see the customer's equipment, jobs and messages.
+
+## Email notices
+
+Each person can turn off reminders and chat-message emails under **Settings → Email notices**. Emails about their account and security (sign-in codes, password resets, invitations) are always sent.
 
 ## Calendar feeds, API and webhooks
 

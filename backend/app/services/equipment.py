@@ -203,7 +203,7 @@ def tell(user, company, heading, message, path, /, **values):
         written = {key: written_date(value) if isinstance(value, date) else value for key, value in values.items()}
         notify(user.id, heading, message, "maintenance", (), **written)
         paragraphs = [_(message, **written)]
-        send_email(user.email, _(heading), "\n\n".join([*paragraphs, link]), layout(_(heading), paragraphs, (_("Open the equipment"), link)), company_id=company.id)
+        send_email(user.email, _(heading), "\n\n".join([*paragraphs, link]), layout(_(heading), paragraphs, (_("Open the equipment"), link)), company_id=company.id, optional=True)
 
 
 def send_due_reminders(now=None):

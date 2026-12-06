@@ -7,6 +7,7 @@ import {
   removeLogo,
   uploadLogo,
   saveCompanySettings,
+  saveEmailNotices,
   saveLanguage,
   type BookingSettings,
   type FeedbackSettings,
@@ -32,6 +33,7 @@ import { FailureCodeSettings } from "./Reliability";
 import { SkillsEditor } from "./Scheduling";
 import { CustomSettings } from "./CustomFields";
 import { SmsOptOut, SmsSettings } from "./Sms";
+import { AssistantSettings } from "./Assistant";
 import { CalendarLink } from "./Integrations";
 import { can } from "../lib/plan";
 
@@ -76,6 +78,25 @@ export default function SettingsPanel({ user, onUserChanged }: Props) {
           }}
         />
       </section>
+      <section className="settingsSection" aria-labelledby="settings-email">
+        <h3 id="settings-email">{t("Email notices")}</h3>
+        <p className="muted">{t("Reminders and chat messages by email. Emails about your account and security are always sent.")}</p>
+        <label className="checkRow">
+          <input
+            type="checkbox"
+            checked={user.email_notices !== false}
+            onChange={async (event) => {
+              try {
+                const data = await saveEmailNotices(event.target.checked);
+                onUserChanged({ ...user, ...data.user });
+              } catch (problem) {
+                toast(errorMessage(problem), "error");
+              }
+            }}
+          />{" "}
+          {t("Send me reminders and messages by email")}
+        </label>
+      </section>
       <AppearancePicker />
       {user.role === "boss" && <CompanySettingsForm user={user} onUserChanged={onUserChanged} />}
       {user.role === "boss" && <LogoSettings />}
@@ -84,6 +105,7 @@ export default function SettingsPanel({ user, onUserChanged }: Props) {
       {user.role === "boss" && can(user, "reliability") && <FailureCodeSettings />}
       {user.role === "boss" && can(user, "custom_fields") && <CustomSettings />}
       {user.role === "boss" && can(user, "sms") && <SmsSettings />}
+      {user.role === "boss" && <AssistantSettings />}
       {user.role === "customer" && can(user, "sms") && <SmsOptOut user={user} />}
       {user.role === "boss" && <ServiceCatalog />}
       {user.role === "mechanic" && <LocationSettings />}

@@ -9,7 +9,7 @@ from app.models.company import Company
 from app.services import audit, mpesa, rate_limit, two_factor
 from app.services.invoicing import payment_sums, totals
 from app.services.sms import phone_number
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, require_permission, roles
 from app.utils.validation import ValidationError, choice, integer, json_body, text
 
 bp = Blueprint("mpesa", __name__)
@@ -79,6 +79,7 @@ def request_out(pending):
 def pay(invoice_id):
     """Send an M-Pesa prompt to a phone for some or all of what an invoice still owes."""
     user = current_user()
+    require_permission(user, "billing")
     invoice = Invoice.query.filter_by(id=invoice_id, company_id=user.company_id, status="Issued").first()
     if not invoice or (user.role == "customer" and invoice.customer_id != user.customer_id):
         raise ValidationError(_("Not found"), 404)
@@ -104,6 +105,7 @@ def pay(invoice_id):
 @roles("boss", "customer")
 def status(request_id):
     user = current_user()
+    require_permission(user, "billing")
     pending = MpesaRequest.query.filter_by(id=request_id, company_id=user.company_id).first()
     invoice = db.session.get(Invoice, pending.invoice_id) if pending else None
     if not pending or not invoice or (user.role == "customer" and invoice.customer_id != user.customer_id):

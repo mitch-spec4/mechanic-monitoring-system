@@ -845,3 +845,15 @@
   align-items: center;
   gap: 6px;
 }
+
+.assistantForm {
+  display: grid;
+  gap: 10px;
+}
+.assistantAnswer {
+  margin: 0;
+  white-space: pre-wrap;
+  padding: 10px 12px;
+  background: var(--surface-2, #f4f6f8);
+  border-radius: var(--radius);
+}

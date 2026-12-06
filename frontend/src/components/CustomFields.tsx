@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Plus, SlidersHorizontal, Tags } from "lucide-react";
-import { addCustomField, addCustomStatus, customConfig, updateCustomField, updateCustomStatus } from "../services/api";
+import { addCustomField, addCustomStatus, addUsualStatuses, customConfig, updateCustomField, updateCustomStatus } from "../services/api";
 import type { CustomConfig, CustomEntity, CustomFieldValue, CustomKind, JobDetail } from "../services/types";
 import { errorMessage, formatDate } from "../lib/format";
 import { mark, t } from "../i18n";
@@ -308,6 +308,10 @@ export function CustomSettings() {
 
           <div className="codeGroup">
             <h4>{t("Custom statuses")}</h4>
+            <button className="secondary" type="button" onClick={() => change(addUsualStatuses)}>
+              {t("Add the usual stages")}
+            </button>
+            <p className="muted">{t("Pending approval, Waiting for customer, Waiting for external service. Rename or switch off any of them afterwards.")}</p>
             <ul className="codeList">
               {config.statuses.map((status) => (
                 <li key={status.id} className={status.active ? "" : "inactive"}>

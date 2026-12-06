@@ -21,9 +21,10 @@ from app.models.crew import EquipmentNote
 from app.services.crew import on_job, read_mentions, technician_jobs
 from app.services.notifications import notify
 from app.services.billing import check_storage, has_feature, require_feature
+from app.services import malware
 from app.services.storage import looks_like, storage
 from app.services.sync import happened_at
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, limited, roles
 from app.utils.validation import ValidationError, choice, coordinates, integer, iso_date, json_body, text
 from app.i18n import N_, _
 
@@ -247,6 +248,7 @@ def machine_detail(mid):
 
 @bp.post("/machines/<int:mid>/documents")
 @roles("boss", "mechanic", "customer")
+@limited("upload", "UPLOAD_RATE_LIMIT")
 def request_document_upload(mid):
     """Reserve a document and get where to upload it (the bucket, or this app), as photos do."""
     user = current_user()
@@ -296,6 +298,8 @@ def confirm_document(mid, fid):
                 raise ValidationError(_("The file is larger than the limit"), 413)
             if not looks_like(record.content_type, storage().head(record.storage_key)):
                 raise ValidationError(_("This file isn't the kind of file it was said to be."), 400)
+            if malware.enabled() and not malware.scan(storage().read(record.storage_key)):
+                raise ValidationError(_("This file was refused: the virus scanner found something in it."), 400)
             check_storage(record.company_id, size, lock=True)
         except ValidationError:
             storage().delete(record.storage_key)

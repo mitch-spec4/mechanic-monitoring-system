@@ -153,6 +153,28 @@ def add_status():
     return jsonify(**everything(user.company_id)), 201
 
 
+# The stages most service companies want: a job waiting on approval, on the customer, or on someone else.
+USUAL_STAGES = (("Pending approval", "Pending"), ("Waiting for customer", "Paused"), ("Waiting for external service", "Paused"))
+
+
+@bp.post("/statuses/usual")
+@roles("boss")
+def add_usual_statuses():
+    """Adds the usual stages that aren't on the list yet (and stays under the limit)."""
+    user = current_user()
+    require_feature(user.company_id, "custom_fields")
+    have = {status.name.lower() for status in CustomStatus.query.filter_by(company_id=user.company_id)}
+    room = MAX_STATUSES - len(have)
+    last = db.session.query(db.func.max(CustomStatus.position)).filter_by(company_id=user.company_id).scalar() or 0
+    for name, core in USUAL_STAGES:
+        if name.lower() in have or room <= 0:
+            continue
+        last, room = last + 1, room - 1
+        db.session.add(CustomStatus(company_id=user.company_id, name=name, core_status=core, position=last))
+    db.session.commit()
+    return jsonify(**everything(user.company_id))
+
+
 @bp.patch("/statuses/<int:sid>")
 @roles("boss")
 def update_status(sid):
