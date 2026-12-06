@@ -6,13 +6,13 @@
   gap: 12px;
   margin-bottom: 11px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 1px solid #e1e8f0;
-  background: linear-gradient(180deg, #fff, #fbfcfe);
+  background: var(--surface);
 }
 .clockCard.on {
   border-color: #bfe6cf;
-  background: linear-gradient(180deg, #f6fdf9, #fff);
+  background: var(--surface-2);
 }
 .clockIcon {
   display: grid;
@@ -82,7 +82,6 @@
   color: #15803d;
   font-size: 11px;
   font-weight: 800;
-  box-shadow: 0 4px 14px #1720330d;
 }
 .locationPill.blocked {
   border-color: #f6d79b;
@@ -103,7 +102,6 @@
   border-radius: 50%;
   border: 2px solid #16a34a;
   opacity: 0;
-  animation: location-ping 1.8s ease-out infinite;
 }
 @keyframes location-ping {
   0% {

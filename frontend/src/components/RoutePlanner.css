@@ -53,7 +53,7 @@
 }
 .routeMap {
   min-height: 420px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 1px solid #e1e8f0;
   overflow: hidden;
   z-index: 0;

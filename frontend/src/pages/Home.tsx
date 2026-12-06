@@ -175,7 +175,7 @@ function DashboardPreview() {
             <div>▤ {t("Service history")}</div>
           </div>
           <div className="dashMain">
-            <h3>{t("Good morning, Manager")} 👋</h3>
+            <h3>{t("Good morning, Manager")}</h3>
             <div className="pvStats">
               <div>
                 <small>{t("Active jobs").toUpperCase()}</small>

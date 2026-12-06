@@ -17,7 +17,6 @@
   color: #1264b9;
   font-size: 11px;
   font-weight: 800;
-  box-shadow: 0 4px 14px #1720330d;
   cursor: pointer;
 }
 .syncPill.synced {
@@ -177,9 +176,9 @@
   gap: 12px;
   margin-bottom: 11px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 1px solid #cfe0f3;
-  background: linear-gradient(180deg, #f6faff, #fff);
+  background: var(--surface-2);
 }
 .installIcon {
   display: grid;

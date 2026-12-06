@@ -157,7 +157,6 @@
 }
 .appMain .panel {
   border-radius: 5px;
-  box-shadow: 0 1px 2px #15304a0a;
 }
 .appMain .panelHead h2 {
   font-size: 11px;
@@ -470,7 +469,7 @@
 }
 .machineImage {
   height: 75px;
-  background: linear-gradient(145deg, #334858, #e0a328);
+  background: #334858;
   display: grid;
   place-items: center;
   color: #f6c248;
@@ -596,12 +595,7 @@
 .photoStrip div {
   height: 55px;
   flex: 1;
-  background: linear-gradient(
-    135deg,
-    #263e54 0 42%,
-    #d18a35 43% 65%,
-    #aeb8b8 66%
-  );
+  background: #334858;
   border-radius: 3px;
 }
 .outlineAction {

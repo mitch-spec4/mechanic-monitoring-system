@@ -44,7 +44,7 @@ button {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #071a31, #1265a8);
+  background: #08213d;
 }
 .login form,
 .login .loginCard {
@@ -52,7 +52,7 @@ button {
   width: 410px;
   max-width: 92vw;
   padding: 36px;
-  border-radius: 18px;
+  border-radius: var(--radius);
   box-shadow: 0 25px 80px #0004;
   display: grid;
   gap: 14px;
@@ -319,7 +319,7 @@ header {
   font-size: 10px;
   background: #eef7ef;
   color: #227e3d;
-  border-radius: 20px;
+  border-radius: var(--radius);
   padding: 5px 8px;
 }
 .job,
@@ -391,7 +391,7 @@ header {
 .status {
   font-size: 8px;
   padding: 4px 6px;
-  border-radius: 20px;
+  border-radius: var(--radius);
   background: #edf2f7;
   color: #68778b;
 }
@@ -673,7 +673,7 @@ header {
   width: 40px;
   height: 40px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #0969d7, #1e7af5);
+  background: #0969d7;
   color: white;
   display: flex;
   align-items: center;
@@ -1420,7 +1420,7 @@ body {
   gap: 10px;
   padding: 18px;
   border: 1px solid #e1e8f0;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: #fff;
 }
 .settingsSection h3 {
@@ -1777,7 +1777,7 @@ body {
   margin-bottom: 16px;
   padding: 12px 16px;
   border: 1px solid #f3c0c0;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: #fff1f1;
   color: #8f1d1d;
   font-size: 14px;
@@ -1803,7 +1803,7 @@ body {
   padding-block: 14px;
   padding-inline: 16px 44px;
   border: 1px solid #c9dcf2;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: #fff;
   color: #172033;
   box-shadow: 0 24px 60px -20px #0b1f3a73;
