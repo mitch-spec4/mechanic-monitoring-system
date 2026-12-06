@@ -107,3 +107,26 @@ def test_the_server_command_is_the_only_way_to_become_an_owner(app, client, auth
 def test_the_user_payload_says_whether_someone_is_an_owner(client, data, owner):
     assert login(client, "boss@acme.test").get_json()["user"]["is_platform_admin"] is True
     assert login(client, "boss2@acme.test").get_json()["user"]["is_platform_admin"] is False
+
+
+def test_owners_can_change_a_plan_or_give_trial_days(client, auth, data, owner):
+    from app.models.billing import Subscription
+
+    admin = auth("boss@acme.test")
+    url = f"/api/platform/companies/{data['other']}/plan"
+    assert client.post(url, json={}, headers=admin).status_code == 400
+    assert client.post(url, json={"plan": "nonsense"}, headers=admin).status_code == 400
+    assert client.post(url, json={"plan": "professional", "extra_mechanics": 2}, headers=admin).get_json()["company"]["plan"] == "professional"
+    row = Subscription.query.filter_by(company_id=data["other"]).one()
+    assert (row.plan, row.extra_mechanics) == ("professional", 2)
+    # Trial days: from today; a company with a paid plan keeps it.
+    done = client.post(url, json={"trial_days": 10}, headers=admin)
+    assert done.status_code == 200 and done.get_json()["company"]["plan_state"] == "trialing"
+    row.status, row.current_period_end = "active", None
+    db.session.commit()
+    assert client.post(url, json={"trial_days": 10}, headers=admin).status_code == 409
+    # A plan too small for the team is refused (Other Co has one technician, so Starter fits; 0 extra is fine).
+    assert client.post(url, json={"plan": "starter", "extra_mechanics": 0}, headers=admin).status_code == 200
+    assert AuditEvent.query.filter_by(company_id=data["other"], action="plan_changed").count() >= 3
+    for who in ("boss@other.test", "mech@acme.test"):
+        assert client.post(url, json={"plan": "starter"}, headers=auth(who)).status_code == 403

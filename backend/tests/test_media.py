@@ -386,3 +386,66 @@ def test_what_the_signatures_say(app):
     assert looks_like("video/mp4", b"\x00\x00\x00\x18ftypmp42") and not looks_like("video/mp4", b"RIFF....WEBP")
     assert looks_like("application/pdf", b"%PDF-1.7") and not looks_like("application/pdf", b"MZ")
     assert looks_like("text/plain", b"anything")
+
+
+class FakeClamd:
+    """Answers like clamd's INSTREAM: OK, or FOUND when the bytes contain EICAR."""
+
+    def __init__(self):
+        import socket
+        import threading
+
+        self.server = socket.socket()
+        self.server.bind(("127.0.0.1", 0))
+        self.server.listen(5)
+        self.port = self.server.getsockname()[1]
+        self.reply = None
+        threading.Thread(target=self.serve, daemon=True).start()
+
+    def serve(self):
+        import struct
+
+        while True:
+            try:
+                connection, _ = self.server.accept()
+            except OSError:
+                return
+            with connection:
+                if connection.recv(10) != b"zINSTREAM\0":
+                    continue
+                data = b""
+                while True:
+                    header = b""
+                    while len(header) < 4:
+                        header += connection.recv(4 - len(header))
+                    (size,) = struct.unpack("!I", header)
+                    if size == 0:
+                        break
+                    while size:
+                        piece = connection.recv(min(size, 65536))
+                        data += piece
+                        size -= len(piece)
+                connection.sendall(self.reply or (b"stream: Eicar-Signature FOUND\0" if b"EICAR" in data else b"stream: OK\0"))
+
+
+def test_the_virus_scan_when_it_is_on(client, data, auth, app):
+    from app.models.media import JobFile
+
+    start(client, auth, data)
+    clamd = FakeClamd()
+    app.config.update(CLAMAV_HOST="127.0.0.1", CLAMAV_PORT=clamd.port)
+    assert upload(client, auth, data["job"])["files"]  # a clean photo passes
+    infected = jpeg() + b"EICAR-STANDARD-ANTIVIRUS-TEST-FILE"
+    reserved = request_upload(client, auth, data["job"], size=len(infected))
+    target = reserved.get_json()["upload"]
+    client.put(target["url"], data=infected, headers=target["headers"])
+    refused = client.post(f"/api/files/{reserved.get_json()['file_id']}/confirm", headers=mech(auth))
+    assert refused.status_code == 400 and "virus" in refused.get_json()["error"]
+    assert JobFile.query.filter_by(job_id=data["job"]).count() == 1  # the infected one was removed
+    # Scanner unreachable or confused: the file is refused, not let through.
+    app.config["CLAMAV_PORT"] = 1
+    reserved = request_upload(client, auth, data["job"], size=len(jpeg()))
+    target = reserved.get_json()["upload"]
+    client.put(target["url"], data=jpeg(), headers=target["headers"])
+    assert client.post(f"/api/files/{reserved.get_json()['file_id']}/confirm", headers=mech(auth)).status_code == 503
+    assert JobFile.query.filter_by(job_id=data["job"]).count() == 1

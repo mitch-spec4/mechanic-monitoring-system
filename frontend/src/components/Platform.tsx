@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { platformCompanies, platformOverview, reactivateCompany, suspendCompany, type PlatformCompany, type PlatformOverview } from "../services/api";
+import { platformCompanies, platformOverview, reactivateCompany, setCompanyPlan, suspendCompany, type PlatformCompany, type PlatformOverview } from "../services/api";
 import { errorMessage, formatBytes, formatMoney } from "../lib/format";
 import { t } from "../i18n";
 import { toast } from "./Feedback";
@@ -27,6 +27,8 @@ export default function Platform() {
   const [error, setError] = useState("");
   const [asking, setAsking] = useState<PlatformCompany | null>(null);
   const [reason, setReason] = useState("");
+  const [planning, setPlanning] = useState<PlatformCompany | null>(null);
+  const [plan, setPlan] = useState({ plan: "", extra: "", days: "" });
 
   const load = useCallback(() => {
     Promise.all([platformOverview(), platformCompanies(page, q)])
@@ -51,6 +53,23 @@ export default function Platform() {
       toast(t("Company suspended"));
       setAsking(null);
       setReason("");
+      load();
+    } catch (problem) {
+      toast(errorMessage(problem), "error");
+    }
+  };
+  const changePlan = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!planning) return;
+    try {
+      await setCompanyPlan(planning.id, {
+        ...(plan.plan ? { plan: plan.plan } : {}),
+        ...(plan.extra !== "" ? { extra_mechanics: Number(plan.extra) } : {}),
+        ...(plan.days !== "" ? { trial_days: Number(plan.days) } : {}),
+      });
+      toast(t("Plan updated"));
+      setPlanning(null);
+      setPlan({ plan: "", extra: "", days: "" });
       load();
     } catch (problem) {
       toast(errorMessage(problem), "error");
@@ -101,6 +120,9 @@ export default function Platform() {
                 {company.suspended ? `${t("Suspended")}: ${company.suspended_reason ?? ""}` : company.deletion_due ? t("Waiting to be deleted") : t("Active")}
               </small>
             </div>
+            <button className="secondary" onClick={() => setPlanning(company)}>
+              {t("Change plan")}
+            </button>
             {company.suspended ? (
               <button className="secondary" onClick={() => reactivate(company)}>
                 {t("Reactivate")}
@@ -123,6 +145,31 @@ export default function Platform() {
             {t("Next")}
           </button>
         </div>
+      )}
+      {planning && (
+        <form className="form platformAsk" onSubmit={changePlan}>
+          <h3>{t("Change the plan of {name}", { name: planning.name })}</h3>
+          <Field label={t("Plan")} optional>
+            <select value={plan.plan} onChange={(event) => setPlan({ ...plan, plan: event.target.value })}>
+              <option value="">{t("Keep as it is")}</option>
+              <option value="starter">{t("Starter")}</option>
+              <option value="professional">{t("Professional")}</option>
+              <option value="business">{t("Business")}</option>
+            </select>
+          </Field>
+          <Field label={t("Extra technicians")} optional>
+            <input value={plan.extra} onChange={(event) => setPlan({ ...plan, extra: event.target.value })} inputMode="numeric" />
+          </Field>
+          <Field label={t("Add trial days")} optional hint={t("A company with a paid plan can't be given trial days.")}>
+            <input value={plan.days} onChange={(event) => setPlan({ ...plan, days: event.target.value })} inputMode="numeric" />
+          </Field>
+          <div className="docActions">
+            <button className="primary-sm">{t("Save")}</button>
+            <button type="button" className="secondary" onClick={() => setPlanning(null)}>
+              {t("Cancel")}
+            </button>
+          </div>
+        </form>
       )}
       {asking && (
         <form className="form platformAsk" onSubmit={suspend}>

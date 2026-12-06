@@ -5,8 +5,11 @@ from flask_jwt_extended import get_jwt, get_jwt_identity, verify_jwt_in_request
 
 from app import db
 from app.models.user import User
-from app.services import two_factor
+from app.services import rate_limit, two_factor
 from app.i18n import _
+from app.utils.validation import ValidationError
+
+CUSTOMER_PERMISSIONS = ("billing", "approve", "request")
 
 
 def SUSPENDED_MESSAGE():
@@ -34,6 +37,31 @@ def platform_admin(fn):
         return fn(*args, **kwargs)
 
     return wrapped
+
+
+def require_permission(user, key):
+    """A customer's contact may be limited by the service company: see and pay quotes and invoices
+    (billing), approve quotes (approve), ask for service (request). Everyone else is unaffected."""
+    if user.role == "customer" and not (user.customer_permissions or {}).get(key, True):
+        raise ValidationError(_("You don't have permission for this. Ask the service company to allow it."), 403)
+
+
+def limited(bucket, setting):
+    """Under @roles: a cap per signed-in person on something costly (uploads, PDFs, mail). The
+    limits are settings with defaults, so a deployment can tighten or relax them; over the cap the
+    answer is 429. Counted before the work is done, so a failing request counts too."""
+
+    def deco(fn):
+        @wraps(fn)
+        def wrapped(*args, **kwargs):
+            key = f"{bucket}:{g.user.id}"
+            rate_limit.check(key, setting=setting)
+            rate_limit.record(key)
+            return fn(*args, **kwargs)
+
+        return wrapped
+
+    return deco
 
 
 def roles(*allowed, before_two_factor=False):

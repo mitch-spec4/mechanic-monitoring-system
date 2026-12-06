@@ -14,6 +14,8 @@ class User(db.Model):
     # `flask make-platform-admin` sets it: no page, route or company manager can.
     is_platform_admin = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
     customer_id = db.Column(db.Integer, db.ForeignKey("customer.id"), nullable=True, index=True)
+    # A customer's contact: what they may do, {billing, approve, request}. A missing key means allowed.
+    customer_permissions = db.Column(db.JSON)
     # Bumped on password change/reset so every existing session stops working.
     token_version = db.Column(db.Integer, nullable=False, default=0, server_default="0")
     # When a mechanic agreed to location sharing while clocked in (None: not agreed or withdrawn).
@@ -22,6 +24,8 @@ class User(db.Model):
     email_verified_at = db.Column(db.DateTime)
     # The language this person reads the app, emails and notifications in (see app/i18n).
     language = db.Column(db.String(5), nullable=False, default="en", server_default="en")
+    # Whether optional emails (reminders, chat messages) are sent to this person. Account and security emails always are.
+    email_notices = db.Column(db.Boolean, nullable=False, default=True, server_default="1")
     # Technicians: what an hour of their time costs the company, in cents (job costing; managers only).
     pay_rate_cents = db.Column(db.Integer)
     # Two-step sign-in with an authenticator app (see app/services/two_factor.py). The secret is

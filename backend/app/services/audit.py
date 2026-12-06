@@ -54,6 +54,7 @@ ACTIONS = {
     "company_suspended",
     "company_reactivated",
     "mpesa_settings_changed",
+    "permissions_changed",
 }
 
 

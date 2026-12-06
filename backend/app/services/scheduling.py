@@ -209,7 +209,7 @@ def send_expiry_reminders(now=None):
             when = written_date(skill.expires_on)
             notify(person.id, title, mine, "skill", skill=skill.name, date=when)
             line = _(mine, skill=skill.name, date=when)
-            send_email(person.email, _(title), f"{line}\n\n{app_link('/')}", layout(_(title), [line]), company_id=company.id)
+            send_email(person.email, _(title), f"{line}\n\n{app_link('/')}", layout(_(title), [line]), company_id=company.id, optional=True)
         for boss in User.query.filter_by(company_id=company.id, role="boss", removed_at=None).all():
             with speaking(boss.language):
                 notify(boss.id, title, theirs, "skill", name=person.name, skill=skill.name, date=written_date(skill.expires_on))

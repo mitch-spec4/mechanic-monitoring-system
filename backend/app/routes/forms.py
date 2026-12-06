@@ -18,7 +18,7 @@ from app.services.form_pdf import build_certificate
 from app.services.storage import storage
 from app.services.sync import happened_at
 from app.services.worksheet import record_event
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, limited, roles
 from app.utils.validation import ValidationError, json_body, text
 from app.i18n import _
 
@@ -257,6 +257,7 @@ def save_answers(jid, fid):
 
 @bp.get("/jobs/<int:jid>/forms/<int:fid>/certificate.pdf")
 @roles("boss", "mechanic", "customer")
+@limited("pdf", "PDF_RATE_LIMIT")
 def certificate(jid, fid):
     user = current_user()
     job = load_job(jid)

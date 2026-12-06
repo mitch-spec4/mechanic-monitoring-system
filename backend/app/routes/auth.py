@@ -1,6 +1,6 @@
 import hashlib
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import (
     create_access_token,
     create_refresh_token,
@@ -46,6 +46,9 @@ def user_payload(user):
         # A visitor's private demo company: when it will be deleted.
         "demo_until": company.demo_expires_at.isoformat() if company and company.is_demo else None,
         "language": user.language,
+        "email_notices": user.email_notices,
+        # Whether the AI assistant is on for this company (and the server has a key for it).
+        "assistant": bool(company and company.ai_enabled and current_app.config["ANTHROPIC_API_KEY"]),
         # Times are shown in the company's time zone, so everyone on the team sees the same times.
         "timezone": company.timezone if company else "Africa/Nairobi",
         "units": company.units if company else "metric",
@@ -275,7 +278,9 @@ def accept_invitation():
         return jsonify(error=_("An account with this email already exists. Sign in instead.")), 409
 
     customer_id = None
-    if invitation.role == "customer":
+    if invitation.role == "customer" and invitation.customer_id:
+        customer_id = invitation.customer_id
+    elif invitation.role == "customer":
         customer = Customer(name=name, email=email, company_id=invitation.company_id, branch_id=invitation.branch_id)
         db.session.add(customer)
         db.session.flush()

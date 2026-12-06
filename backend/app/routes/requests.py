@@ -23,7 +23,7 @@ from app.services.catalog import find_service, service_job_type, service_summary
 from app.services.equipment import site_label
 from app.services.notifications import notify, notify_bosses
 from app.services.worksheet import record_event
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, limited, require_permission, roles
 from app.utils.pages import listing, searched, wanted
 from app.utils.validation import ValidationError, choice, integer, json_body, text
 from app.i18n import N_, _
@@ -121,8 +121,10 @@ def requests_list():
 
 @bp.post("")
 @roles("customer")
+@limited("request", "REQUEST_RATE_LIMIT")
 def create_request():
     user = current_user()
+    require_permission(user, "request")
     data = json_body()
     machine_id = integer(data, "machine_id", "Equipment", required=True)
     machine = Machine.query.filter_by(id=machine_id, customer_id=user.customer_id, company_id=user.company_id).first()

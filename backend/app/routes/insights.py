@@ -11,7 +11,7 @@ from app.services.billing import has_feature, require_feature
 from app.services.equipment import company_today
 from app.services.insights import MAX_DAYS, insights
 from app.services.insights_export import to_pdf, to_xlsx
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, limited, roles
 from app.utils.validation import ValidationError, iso_date
 from app.i18n import _, speaking
 
@@ -51,6 +51,7 @@ def overview():
 
 @bp.get("/export.<kind>")
 @roles("boss")
+@limited("pdf", "PDF_RATE_LIMIT")
 def export(kind):
     if kind not in FORMATS:
         raise ValidationError(_("Not found."), 404)

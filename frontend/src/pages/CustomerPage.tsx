@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, ClipboardList, FileText, Mail, MapPin, Pencil, Phone, Plus, Repeat, Trash2, Wrench } from "lucide-react";
 import { createSite, customerDetail, deleteSite, saveCustom, updateSite } from "../services/api";
 import { CustomFieldsCard } from "../components/CustomFields";
+import CustomerContacts from "../components/CustomerContacts";
 import type { CustomerDetail, EquipmentSummary, Machine, Position, Site } from "../services/types";
 import { CreateJobModal } from "../components/JobForms";
 import { AddMachine, EditMachine } from "../components/MachineForms";
@@ -149,6 +150,8 @@ export default function CustomerPage({ customerId, onBack, onOpenJob, onOpenMach
             </ul>
           )}
         </section>
+
+        <CustomerContacts customerId={customer.id} />
 
         <section className="jobCard wide">
           <div className="jobCardHead">

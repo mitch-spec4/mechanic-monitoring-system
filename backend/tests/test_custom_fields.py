@@ -157,3 +157,14 @@ def test_completing_still_works_with_custom_fields(client, auth, data, business)
     client.patch(f"/api/jobs/{data['job']}/entries/{entry['id']}", headers=mech(auth), json={"work_done": "Done"})
     assert client.patch(f"/api/jobs/{data['job']}", headers=mech(auth), json={"status": "Completed", **SIGNED}).status_code == 200
     assert CustomField.query.count() == 1
+
+
+def test_the_usual_stages_can_be_added_once(client, auth, data):
+    headers = auth("boss@acme.test")
+    first = client.post("/api/custom/statuses/usual", headers=headers)
+    assert first.status_code == 200
+    names = {(row["name"], row["core_status"]) for row in first.get_json()["statuses"]}
+    assert {("Pending approval", "Pending"), ("Waiting for customer", "Paused"), ("Waiting for external service", "Paused")} <= names
+    again = client.post("/api/custom/statuses/usual", headers=headers).get_json()["statuses"]
+    assert len(again) == len(first.get_json()["statuses"])
+    assert client.post("/api/custom/statuses/usual", headers=auth("mech@acme.test")).status_code == 403

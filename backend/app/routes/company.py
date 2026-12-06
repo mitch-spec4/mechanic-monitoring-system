@@ -24,7 +24,7 @@ from app.services.booking import minutes_of
 from app.services.data_export import build_export
 from app.services.storage import storage
 from app.i18n import LANGUAGES, N_, _
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, limited, roles
 from app.utils.time import utcnow
 from app.utils.validation import ValidationError, choice, coordinates, integer, json_body, text
 
@@ -297,6 +297,7 @@ MAX_LOGO_PIXELS = 4000 * 4000
 
 @bp.put("/logo")
 @roles("boss")
+@limited("upload", "UPLOAD_RATE_LIMIT")
 def upload_logo():
     """The company's logo, as a PNG or JPEG data URL of up to 1 MB."""
     company = db.get_or_404(Company, current_user().company_id)

@@ -17,7 +17,7 @@ from app.models.job import Job
 from app.models.user import User
 from app.services import audit, invoicing, mpesa
 from app.services.notifications import notify, notify_bosses
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, limited, require_permission, roles
 from app.utils.pages import listing, only
 from app.utils.time import utcnow
 from app.utils.validation import ValidationError, choice, integer, iso_date, json_body, money, text
@@ -106,6 +106,7 @@ def check_job_and_customer(data, company_id):
 
 def load(model, doc_id, user, *, customer_sees=()):
     """A document of the user's company; a customer only gets their own, in the states they may see."""
+    require_permission(user, "billing")
     document = model.query.filter_by(id=doc_id, company_id=user.company_id).first()
     if not document:
         not_found()
@@ -156,6 +157,7 @@ def quote_out(quote, company=None):
 @roles("boss", "customer")
 def list_quotes():
     user = current_user()
+    require_permission(user, "billing")
     query = Quote.query.filter_by(company_id=user.company_id)
     if user.role == "customer":
         query = query.filter(Quote.customer_id == user.customer_id, Quote.status.in_(QUOTE_VISIBLE))
@@ -236,6 +238,7 @@ def send_quote(quote_id):
 @roles("boss", "customer")
 def decide_quote(quote_id):
     user = current_user()
+    require_permission(user, "approve")
     quote = load(Quote, quote_id, user, customer_sees=QUOTE_VISIBLE)
     if quote.status != "Sent":
         raise ValidationError(_("This quote has already been answered."), 409)
@@ -259,6 +262,7 @@ def decide_quote(quote_id):
 
 @bp.get("/quotes/<int:quote_id>/pdf")
 @roles("boss", "customer")
+@limited("pdf", "PDF_RATE_LIMIT")
 def quote_document(quote_id):
     quote = load(Quote, quote_id, current_user(), customer_sees=QUOTE_VISIBLE)
     return pdf_response(invoicing.quote_pdf(quote), quote.number)
@@ -342,6 +346,7 @@ def payment_out(payment, reversed_already):
 @roles("boss", "customer")
 def list_invoices():
     user = current_user()
+    require_permission(user, "billing")
     query = Invoice.query.filter_by(company_id=user.company_id)
     if user.role == "customer":
         query = query.filter(Invoice.customer_id == user.customer_id, Invoice.status.in_(INVOICE_VISIBLE))
@@ -442,6 +447,7 @@ def void_invoice(invoice_id):
 
 @bp.get("/invoices/<int:invoice_id>/pdf")
 @roles("boss", "customer")
+@limited("pdf", "PDF_RATE_LIMIT")
 def invoice_document(invoice_id):
     invoice = load(Invoice, invoice_id, current_user(), customer_sees=INVOICE_VISIBLE)
     return pdf_response(invoicing.invoice_pdf(invoice), invoice.number or "draft")
@@ -505,8 +511,10 @@ def reverse_payment(payment_id):
 
 @bp.get("/payments/<int:payment_id>/receipt")
 @roles("boss", "customer")
+@limited("pdf", "PDF_RATE_LIMIT")
 def receipt(payment_id):
     user = current_user()
+    require_permission(user, "billing")
     payment = InvoicePayment.query.filter_by(id=payment_id, company_id=user.company_id, kind="payment").first()
     if not payment:
         not_found()

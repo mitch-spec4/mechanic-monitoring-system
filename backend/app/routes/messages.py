@@ -14,7 +14,7 @@ from app.models.request import CustomerMessage
 from app.models.user import User
 from app.services.email import app_link, layout, send_email
 from app.services.notifications import notify, notify_bosses
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, limited, roles
 from app.utils.time import utcnow
 from app.utils.validation import json_body, text
 from app.i18n import N_, _, speaking
@@ -111,6 +111,7 @@ def my_thread():
 
 @bp.post("/mine")
 @roles("customer")
+@limited("message", "MESSAGE_RATE_LIMIT")
 def send_to_company():
     user = current_user()
     message = add_message(user.company_id, user.customer_id, user)
@@ -130,6 +131,7 @@ def customer_thread(cid):
 
 @bp.post("/<int:cid>")
 @roles("boss")
+@limited("message", "MESSAGE_RATE_LIMIT")
 def send_to_customer(cid):
     user = current_user()
     customer = Customer.query.filter_by(id=cid, company_id=user.company_id).first_or_404()
@@ -151,6 +153,7 @@ def send_to_customer(cid):
                 "\n\n".join([*paragraphs, _("Reply in MechanicPro: {link}", link=link)]),
                 layout(subject, paragraphs, (_("Reply"), link)),
                 company_id=user.company_id,
+                optional=True,
             )
     db.session.commit()
     return jsonify(message=message_out(message, user, {user.id: user.name})), 201

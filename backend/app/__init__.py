@@ -80,9 +80,9 @@ def build_config():
     test_outbox = os.getenv("TEST_OUTBOX") == "1"
     # Text messages: "log" (the default) never sends or costs anything.
     sms_backend = os.getenv("SMS_BACKEND", "log").strip().lower()
-    sms_needs = {"africastalking": ("SMS_USERNAME", "SMS_API_KEY"), "twilio": ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "SMS_SENDER")}
+    sms_needs = {"africastalking": ("SMS_USERNAME", "SMS_API_KEY"), "twilio": ("TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "SMS_SENDER"), "whatsapp": ("WHATSAPP_TOKEN", "WHATSAPP_PHONE_ID", "WHATSAPP_TEMPLATE")}
     if sms_backend not in ("log", *sms_needs):
-        raise RuntimeError(f"SMS_BACKEND must be log, africastalking or twilio, not {sms_backend!r}")
+        raise RuntimeError(f"SMS_BACKEND must be log, africastalking, twilio or whatsapp, not {sms_backend!r}")
     missing_sms = [name for name in sms_needs.get(sms_backend, ()) if not os.getenv(name, "").strip()]
     if missing_sms:
         raise RuntimeError(f"SMS_BACKEND={sms_backend} needs {', '.join(missing_sms)} (see SETUP.md, Text messages)")
@@ -169,6 +169,11 @@ def build_config():
         "SMS_USERNAME": os.getenv("SMS_USERNAME", "").strip(),
         "SMS_API_KEY": os.getenv("SMS_API_KEY", "").strip(),
         "SMS_SENDER": os.getenv("SMS_SENDER", "").strip(),
+        # WhatsApp Business Cloud API (the same customer messages, sent as an approved template).
+        "WHATSAPP_TOKEN": os.getenv("WHATSAPP_TOKEN", "").strip(),
+        "WHATSAPP_PHONE_ID": os.getenv("WHATSAPP_PHONE_ID", "").strip(),
+        "WHATSAPP_TEMPLATE": os.getenv("WHATSAPP_TEMPLATE", "").strip(),
+        "WHATSAPP_LANGUAGE": os.getenv("WHATSAPP_LANGUAGE", "en").strip(),
         "TWILIO_ACCOUNT_SID": os.getenv("TWILIO_ACCOUNT_SID", "").strip(),
         "TWILIO_AUTH_TOKEN": os.getenv("TWILIO_AUTH_TOKEN", "").strip(),
         # Lets the browser tests read the emails the app "sent" in log mode. Refused in production.
@@ -186,6 +191,24 @@ def build_config():
         "S3_ACCESS_KEY_ID": os.getenv("S3_ACCESS_KEY_ID", ""),
         "S3_SECRET_ACCESS_KEY": os.getenv("S3_SECRET_ACCESS_KEY", ""),
         # M-Pesa prompts: per person and per company (each one makes a customer's phone ring), and callbacks per address.
+        # An optional virus scanner (ClamAV's clamd). Empty: files are checked by type only.
+        "CLAMAV_HOST": os.getenv("CLAMAV_HOST", "").strip(),
+        "CLAMAV_PORT": int(os.getenv("CLAMAV_PORT", "3310")),
+        # Costly things, per signed-in person: uploads, PDFs and exports, chat, service requests, invitations.
+        # The AI assistant is off unless a key is set; the model, the size of a question and an
+        # answer, and the caps on how much it can be used (questions a month, per company and in all).
+        "ANTHROPIC_API_KEY": os.getenv("ANTHROPIC_API_KEY", "").strip(),
+        "AI_MODEL": os.getenv("AI_MODEL", "claude-haiku-5-5").strip(),
+        "AI_MAX_QUESTION_CHARS": int(os.getenv("AI_MAX_QUESTION_CHARS", "500")),
+        "AI_MAX_OUTPUT_TOKENS": int(os.getenv("AI_MAX_OUTPUT_TOKENS", "500")),
+        "AI_RATE_LIMIT": os.getenv("AI_RATE_LIMIT", "5 per minute;30 per day"),
+        "AI_COMPANY_MONTHLY_CAP": int(os.getenv("AI_COMPANY_MONTHLY_CAP", "300")),
+        "AI_SITE_MONTHLY_CAP": int(os.getenv("AI_SITE_MONTHLY_CAP", "5000")),
+        "UPLOAD_RATE_LIMIT": os.getenv("UPLOAD_RATE_LIMIT", "30 per minute;600 per day"),
+        "PDF_RATE_LIMIT": os.getenv("PDF_RATE_LIMIT", "20 per minute;400 per day"),
+        "MESSAGE_RATE_LIMIT": os.getenv("MESSAGE_RATE_LIMIT", "30 per minute;1000 per day"),
+        "REQUEST_RATE_LIMIT": os.getenv("REQUEST_RATE_LIMIT", "10 per hour;40 per day"),
+        "INVITE_RATE_LIMIT": os.getenv("INVITE_RATE_LIMIT", "20 per hour;100 per day"),
         "MPESA_RATE_LIMIT": os.getenv("MPESA_RATE_LIMIT", "5 per minute;40 per day"),
         "MPESA_CALLBACK_RATE_LIMIT": os.getenv("MPESA_CALLBACK_RATE_LIMIT", "120 per minute"),
         # Live M-Pesa (real money) stays refused until the server's owner sets this to 1.
@@ -356,6 +379,7 @@ def create_app(overrides=None):
     from app.routes.shifts import location_bp as location
     from app.routes.users import bp as users
     from app.routes.worksheet import bp as worksheet
+    from app.routes.assistant import bp as assistant
 
     app.register_blueprint(auth, url_prefix="/api/auth")
     app.register_blueprint(company, url_prefix="/api/company")
@@ -385,6 +409,7 @@ def create_app(overrides=None):
     app.register_blueprint(sms, url_prefix="/api/sms")
     app.register_blueprint(invoicing, url_prefix="/api/invoicing")
     app.register_blueprint(platform, url_prefix="/api/platform")
+    app.register_blueprint(assistant, url_prefix="/api/assistant")
     app.register_blueprint(mpesa, url_prefix="/api/mpesa")
     app.register_blueprint(timeoff, url_prefix="/api/time-off")
     app.register_blueprint(integrations, url_prefix="/api/integrations")
