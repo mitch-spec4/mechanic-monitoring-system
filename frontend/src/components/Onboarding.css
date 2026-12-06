@@ -11,7 +11,7 @@
   gap: 8px 14px;
   padding: 10px 20px;
   color: #fff;
-  background: linear-gradient(90deg, #3b1a7a, #6d28d9);
+  background: #4c1d95;
   box-shadow: 0 -10px 26px -14px rgba(23, 32, 51, 0.55);
   font-size: 13px;
 }
@@ -75,10 +75,9 @@
 .setupGuide {
   margin: 0 0 16px;
   padding: 18px 20px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: #fff;
   border: 1px solid #dfe7f1;
-  box-shadow: 0 14px 34px -26px rgba(15, 29, 51, 0.5);
 }
 .setupHead {
   display: flex;

@@ -52,7 +52,7 @@
   align-content: start;
   gap: 10px;
   padding: 14px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 1px solid #e1e8f0;
   background: #fff;
 }

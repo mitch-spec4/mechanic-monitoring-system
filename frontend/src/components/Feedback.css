@@ -68,7 +68,7 @@ body:has(.hasDemoBar) .toasts {
 .confirmDialog {
   width: min(420px, 100%);
   padding: 22px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: #fff;
   color: #0f1d33;
   box-shadow: 0 30px 70px -20px rgba(6, 20, 37, 0.55);
@@ -100,7 +100,7 @@ body:has(.hasDemoBar) .toasts {
   font-weight: 700;
   font-size: 12px;
   color: #fff;
-  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  background: #c62f2f;
 }
 .dangerButton:hover {
   filter: brightness(1.05);

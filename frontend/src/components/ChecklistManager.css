@@ -27,9 +27,9 @@
   display: grid;
   gap: 10px;
   padding: 16px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 1px solid #e1e8f0;
-  background: linear-gradient(180deg, #fff, #fbfcfe);
+  background: var(--surface);
 }
 .checklistCardHead,
 .checklistCardFoot {
@@ -50,7 +50,7 @@
 }
 .checklistCardHead span {
   font-size: 11px;
-  color: #7a889c;
+  color: var(--muted);
 }
 .checklistCard ol {
   display: grid;

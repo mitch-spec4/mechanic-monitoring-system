@@ -18,10 +18,10 @@
   --muted: #566579;
   --line: #e3e9f2;
   --line-strong: #cfd8e5;
-  --shadow-1: 0 1px 2px rgba(12, 22, 38, 0.06), 0 6px 18px -10px rgba(12, 22, 38, 0.16);
-  --shadow-2: 0 2px 6px rgba(12, 22, 38, 0.06), 0 22px 44px -22px rgba(12, 22, 38, 0.32);
-  --radius: 20px;
-  --radius-sm: 13px;
+  --shadow-1: none;
+  --shadow-2: 0 8px 24px -8px rgba(12, 22, 38, 0.22);
+  --radius: 12px;
+  --radius-sm: 8px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* One colour per status, used by every pill. */
@@ -64,8 +64,8 @@
   --muted: #8d9bb0;
   --line: #233148;
   --line-strong: #2f4060;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px -12px rgba(0, 0, 0, 0.7);
-  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.45), 0 26px 50px -24px rgba(0, 0, 0, 0.85);
+  --shadow-1: none;
+  --shadow-2: 0 8px 24px -8px rgba(12, 22, 38, 0.22);
   --st-pending: #fbbf24;
   --st-assigned: #a5b4fc;
   --st-accepted: #22d3ee;
@@ -86,8 +86,8 @@
     --muted: #8d9bb0;
     --line: #233148;
     --line-strong: #2f4060;
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 22px -12px rgba(0, 0, 0, 0.7);
-    --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.45), 0 26px 50px -24px rgba(0, 0, 0, 0.85);
+    --shadow-1: none;
+    --shadow-2: 0 8px 24px -8px rgba(0, 0, 0, 0.6);
     --st-pending: #fbbf24;
     --st-assigned: #a5b4fc;
     --st-accepted: #22d3ee;
@@ -111,11 +111,7 @@ body {
   min-height: 100vh;
   color: var(--ink);
   font-size: 14px;
-  background:
-    radial-gradient(1200px 520px at 100% -10%, color-mix(in srgb, var(--accent-2) 13%, transparent), transparent 70%),
-    radial-gradient(900px 480px at 10% -20%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
-    var(--bg);
-  background-attachment: fixed;
+  background: var(--bg);
 }
 /* :where keeps these broad rules weaker than any page rule that sets its own. */
 .appShell :where(h1, h2, h3, h4) {
@@ -131,34 +127,25 @@ body {
   align-items: center;
   gap: 7px;
   width: fit-content;
-  padding-block: 5px;
-  padding-inline: 9px 11px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  padding: 0;
   color: var(--accent-ink, var(--accent));
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .appShell .eyebrow::before {
   content: "";
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  background: var(--accent);
 }
 
 /* ---------- Sidebar ---------- */
 .appShell .sidebar {
-  background:
-    radial-gradient(240px 260px at 0% 0%, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%),
-    radial-gradient(260px 300px at 100% 100%, color-mix(in srgb, var(--accent-2) 32%, transparent), transparent 70%),
-    var(--accent-deep);
+  background: var(--accent-deep);
   border-inline-end: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: 8px 0 30px -18px rgba(0, 0, 0, 0.6);
 }
 .appShell .sidebarBrand {
   font-family: var(--font-display);
@@ -171,54 +158,31 @@ body {
 }
 .appShell .sidebarLink {
   position: relative;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   padding: 10px 11px;
   color: rgba(226, 235, 247, 0.78);
   font-size: 13px;
   font-weight: 600;
   transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    transform 0.18s var(--ease);
+    background-color 0.12s ease,
+    color 0.12s ease;
 }
 .appShell .sidebarLink svg {
   flex: none;
-  transition: transform 0.25s var(--ease);
 }
 .appShell .sidebarLink:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
-.appShell .sidebarLink:hover svg {
-  transform: scale(1.12);
-}
 .appShell .sidebarLink.active {
   color: #fff;
-  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent-2) 80%, var(--accent)));
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.25),
-    0 10px 24px -10px color-mix(in srgb, var(--accent) 85%, transparent);
-}
-.appShell .sidebarLink.active svg {
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.55));
-}
-.appShell .sidebarLink.active::before {
   /* light-only: the sidebar is dark in both themes */
-  content: "";
-  position: absolute;
-  inset-inline-start: -7px;
-  top: 22%;
-  bottom: 22%;
-  width: 4px;
-  border-radius: 4px;
-  background: #fff;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.8);
+  background: color-mix(in srgb, var(--accent) 78%, #000);
 }
 .appShell .sidebarUser {
-  border-radius: 16px;
+  border-radius: var(--radius-sm);
   background: rgba(255, 255, 255, 0.07);
   border: 1px solid rgba(255, 255, 255, 0.09);
-  backdrop-filter: blur(8px);
 }
 .appShell .sidebarStats span {
   font-size: 11px;
@@ -242,8 +206,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: color-mix(in srgb, var(--surface) 78%, transparent);
-  backdrop-filter: saturate(1.4) blur(14px);
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .appShell .appMain .logo {
@@ -277,95 +240,25 @@ body {
   font-size: 12px;
 }
 
-/* Dashboards open on a banner in the role's colours. */
+/* Dashboards open on a plain header: a greeting, a line under it, and the main action. */
 .appShell :is(.appMain .welcome, .dashHeading) {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  padding: 26px 28px;
-  border-radius: calc(var(--radius) + 4px);
-  color: #fff;
-  background:
-    radial-gradient(420px 220px at 92% 10%, rgba(255, 255, 255, 0.22), transparent 70%),
-    linear-gradient(125deg, var(--accent-deep) 0%, var(--accent) 45%, var(--accent-2) 80%, var(--accent) 100%);
-  background-size:
-    100% 100%,
-    220% 100%;
-  box-shadow: var(--shadow-2);
-  /* The colours drift slowly, like light moving across the banner. */
-  animation: bannerDrift 14s ease-in-out infinite alternate;
-}
-@keyframes bannerDrift {
-  from {
-    background-position:
-      0 0,
-      0% 50%;
-  }
-  to {
-    background-position:
-      0 0,
-      100% 50%;
-  }
-}
-.appShell :is(.appMain .welcome, .dashHeading)::before,
-.appShell :is(.appMain .welcome, .dashHeading)::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.16);
-  pointer-events: none;
-}
-.appShell :is(.appMain .welcome, .dashHeading)::before {
-  width: 260px;
-  height: 260px;
-  inset-inline-end: -60px;
-  top: -120px;
-}
-.appShell :is(.appMain .welcome, .dashHeading)::after {
-  width: 160px;
-  height: 160px;
-  inset-inline-end: 140px;
-  bottom: -110px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.12), transparent 70%);
+  padding: 6px 0 10px;
+  color: var(--ink);
 }
 .appShell :is(.appMain .welcome h1, .dashHeading h1) {
   margin: 0 0 6px;
-  color: #fff;
-  font-size: clamp(24px, 3vw, 34px);
+  color: var(--ink);
+  font-size: clamp(24px, 3vw, 32px);
   font-weight: 800;
   line-height: 1.12;
 }
 .appShell :is(.appMain .welcome p, .dashSubhead) {
   margin: 0;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--muted);
   font-size: 14px;
 }
 .appShell .dashHeading .eyebrow {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.24);
-  margin-bottom: 10px;
-}
-.appShell .dashHeading .eyebrow::before {
-  background: #fff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
-}
-/* The banner's button is white, so it stands out on the colour. */
-.appShell .appMain .welcome .primary {
-  /* light-only: a white button on the coloured banner, in both themes */
-  color: var(--accent);
-  background: #fff;
-  border-color: rgba(255, 255, 255, 0.6);
-  text-shadow: none;
-  font-size: 13px;
-  font-weight: 800;
-  padding: 11px 18px;
-  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.55);
-}
-.appShell .appMain .welcome .primary:hover:not(:disabled) {
-  /* light-only */
-  background: #fff;
+  margin-bottom: 8px;
 }
 
 /* ---------- Cards ---------- */
@@ -398,7 +291,6 @@ body {
   background: transparent;
 }
 .appShell .settingsView div {
-  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
 }
@@ -412,56 +304,10 @@ body {
   color: var(--ink);
 }
 
-/* ---------- Numbers: stat cards everywhere ---------- */
 .appShell :is(.appMain .stat, .subPageStats > div, .kpi, .reportGrid > div, .statCard) {
-  position: relative;
-  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-1);
-  transition:
-    transform 0.22s var(--ease),
-    box-shadow 0.25s var(--ease);
-}
-.appShell :is(.appMain .stat, .subPageStats > div, .kpi, .reportGrid > div):hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-2);
-}
-/* A thin colour line across the top of each card, a different hue per card. */
-.appShell :is(.appMain .stat, .subPageStats > div, .kpi, .reportGrid > div)::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: linear-gradient(90deg, var(--tone, var(--accent)), color-mix(in srgb, var(--tone, var(--accent)) 30%, var(--accent-2)));
-}
-.appShell :is(.appMain .stat, .subPageStats > div, .reportGrid > div):nth-child(4n + 1) {
-  --tone: var(--accent);
-}
-.appShell :is(.appMain .stat, .subPageStats > div, .reportGrid > div):nth-child(4n + 2) {
-  --tone: #f59e0b;
-}
-.appShell :is(.appMain .stat, .subPageStats > div, .reportGrid > div):nth-child(4n + 3) {
-  --tone: #8b5cf6;
-}
-.appShell :is(.appMain .stat, .subPageStats > div, .reportGrid > div):nth-child(4n + 4) {
-  --tone: #10b981;
-}
-.appShell .kpi.blue {
-  --tone: #3b82f6;
-}
-.appShell .kpi.green {
-  --tone: #10b981;
-}
-.appShell .kpi.amber {
-  --tone: #f59e0b;
-}
-.appShell .kpi.violet {
-  --tone: #8b5cf6;
-}
-.appShell .kpi.cyan {
-  --tone: #06b6d4;
 }
 .appShell :is(.appMain .stat b, .subPageStats strong, .kpi strong, .reportGrid strong, .statCard strong) {
   font-family: var(--font-display);
@@ -476,21 +322,20 @@ body {
   font-weight: 600;
   color: var(--muted);
 }
-/* Icon tiles: white icon on the card's colour. */
+/* Icon tiles: a quiet tile with the icon in the text colour (the number is what matters). */
 /* [class] lifts these above the older per-role tile colours. */
 .appShell.appShell[class] :is(.statIcon, .kpi > span, .subPageStats > div > svg, .listIcon, .appMain .stat > svg) {
   display: grid;
   place-items: center;
   flex: none;
-  color: #fff;
-  background: linear-gradient(135deg, var(--tone, var(--accent)), color-mix(in srgb, var(--tone, var(--accent)) 55%, var(--accent-2)));
-  box-shadow: 0 10px 20px -10px color-mix(in srgb, var(--tone, var(--accent)) 90%, transparent);
+  color: var(--ink-2);
+  background: var(--surface-2);
 }
 .appShell :is(.statIcon, .kpi > span) {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
 }
 .appShell .subPageStats {
   gap: 14px;
@@ -504,47 +349,42 @@ body {
   min-width: 190px;
 }
 .appShell .appMain .stat > svg {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   box-sizing: border-box;
 }
 .appShell .subPageStats > div > svg {
   width: 40px;
   height: 40px;
   padding: 10px;
-  border-radius: 13px;
+  border-radius: var(--radius-sm);
   box-sizing: border-box;
 }
 .appShell .listIcon {
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
 }
 .appShell :is(.statIcon, .kpi > span) svg {
   width: 22px;
   height: 22px;
-  color: #fff;
+  color: var(--ink-2);
 }
 
 /* ---------- Rows in lists ---------- */
 .appShell :is(.job, .request, .subPageList article, .pendingJob, .record, .machine, .scheduleRow, .serviceItem, .reviewItem) {
   border-radius: var(--radius-sm);
-  transition:
-    background 0.18s ease,
-    transform 0.18s var(--ease),
-    box-shadow 0.2s var(--ease);
+  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 .appShell :is(.job, .pendingJob) {
   background: var(--surface);
   border: 1px solid var(--line);
 }
 .appShell :is(.job, .pendingJob):hover {
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-  box-shadow: 0 14px 30px -20px color-mix(in srgb, var(--accent) 70%, transparent);
-  transform: translateY(-1px);
+  border-color: var(--line-strong);
 }
 .appShell :is(.subPageList article, .request, .record, .machine):hover {
-  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  background: var(--surface-2);
 }
 .appShell :is(.jobTitle b, .jobTitle strong, .request b, .subPageList strong, .record b, .machine b, .customer-info b) {
   font-size: 14.5px;
@@ -560,16 +400,12 @@ body {
 }
 .appShell .customer-card {
   border-radius: var(--radius-sm);
-  transition:
-    transform 0.2s var(--ease),
-    box-shadow 0.2s var(--ease);
 }
 .appShell .customer-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-2);
+  border-color: var(--line-strong);
 }
 .appShell :is(.avatar, .avatar-lg, .sidebarAvatar, .teamAvatar) {
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  background: var(--accent);
   color: #fff;
   font-family: var(--font-display);
   font-weight: 800;
@@ -585,7 +421,6 @@ body {
   padding-block: 4px;
   padding-inline: 8px 10px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--st) 30%, transparent);
   background: color-mix(in srgb, var(--st) 13%, var(--surface));
   color: color-mix(in srgb, var(--st) 60%, var(--ink));
   font-size: 11.5px;
@@ -626,21 +461,6 @@ body {
 .appShell .statePill.trialing {
   --st: var(--st-assigned);
 }
-/* Work in progress pulses. */
-.appShell :is(.status, .jobStatus, .dataStatus, .jobStatusPill).inprogress::before {
-  animation: livePulse 1.8s ease-out infinite;
-}
-@keyframes livePulse {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--st) 70%, transparent);
-  }
-  70% {
-    box-shadow: 0 0 0 7px transparent;
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
 .appShell .priority {
   --st: var(--st-assigned);
   padding: 3px 9px;
@@ -673,13 +493,11 @@ body {
   min-height: 42px;
   padding: 10px 13px;
   border: 1px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background-color: var(--surface);
   color: var(--ink);
   font-size: 14px;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.2s ease;
+  transition: border-color 0.12s ease;
 }
 .appShell textarea,
 .overlay textarea {
@@ -687,13 +505,13 @@ body {
 }
 .appShell :is(input, select, textarea):hover,
 .overlay :is(input, select, textarea):hover {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--line-strong));
+  border-color: var(--muted);
 }
 .appShell :is(input, select, textarea):focus,
 .overlay :is(input, select, textarea):focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .appShell :is(.formGroup label, .inlineForm label, .signField span),
 .overlay .formGroup label {
@@ -706,15 +524,13 @@ body {
   padding-block: 2px;
   padding-inline: 14px 6px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.2s ease;
+  transition: border-color 0.12s ease;
 }
 .appShell .searchBox:focus-within {
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 .appShell .searchBox input,
 .appShell .searchBox input:is(:hover, :focus) {
@@ -729,16 +545,13 @@ body {
 /* ---------- Dialogs ---------- */
 .overlay {
   background: rgba(6, 12, 24, 0.5);
-  backdrop-filter: blur(6px) saturate(1.1);
-  animation: fadeIn 0.18s ease;
 }
 .overlay :is(.modal, .confirmDialog) {
-  border-radius: 24px;
+  border-radius: var(--radius);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.55);
-  animation: popIn 0.26s var(--ease);
+  box-shadow: var(--shadow-2);
 }
 .overlay :is(.modalHead h2, .modalHeader h2, .confirmDialog h2) {
   font-family: var(--font-display);
@@ -747,20 +560,8 @@ body {
 }
 .overlay .modalIcon {
   color: #fff;
-  background: linear-gradient(135deg, #0b6bdc, #7048ff);
+  background: var(--accent);
 }
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-}
-@keyframes popIn {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.97);
-  }
-}
-
 /* ---------- Empty and loading states (components/States.tsx) ---------- */
 .emptyState {
   display: grid;
@@ -775,12 +576,9 @@ body {
   width: 58px;
   height: 58px;
   margin-bottom: 4px;
-  border-radius: 18px;
-  color: var(--accent);
-  background:
-    radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 60%),
-    color-mix(in srgb, var(--accent) 12%, var(--surface));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: var(--radius);
+  color: var(--ink-2);
+  background: var(--surface-2);
 }
 .emptyState strong {
   font-family: var(--font-display);
@@ -802,9 +600,8 @@ body {
   display: block;
   height: 14px;
   border-radius: 8px;
-  background: linear-gradient(90deg, var(--surface-2) 0%, color-mix(in srgb, var(--accent) 8%, var(--surface-2)) 40%, var(--surface-2) 80%);
-  background-size: 300% 100%;
-  animation: shimmer 1.4s ease infinite;
+  background: var(--surface-2);
+  animation: loading 1.4s ease-in-out infinite;
 }
 .skeleton i:nth-child(1) {
   width: 38%;
@@ -819,58 +616,26 @@ body {
 .skeleton i:nth-child(4) {
   width: 84%;
 }
-@keyframes shimmer {
-  from {
-    background-position: 100% 0;
-  }
-  to {
-    background-position: -50% 0;
+@keyframes loading {
+  50% {
+    opacity: 0.5;
   }
 }
 
 /* ---------- Toasts ---------- */
 .toasts .toast {
-  border-radius: 16px;
+  border-radius: var(--radius-sm);
   font-weight: 600;
-  box-shadow: 0 24px 50px -20px rgba(0, 0, 0, 0.45);
-}
-
-/* ---------- Pages arrive with a short rise ---------- */
-.appShell #content > * > * {
-  /* backwards, not both: a transform left after the rise would trap the dialogs opened inside
-     (a transformed parent is what position: fixed measures from, and it clips them). */
-  animation: rise 0.42s var(--ease) backwards;
-}
-.appShell #content > * > *:nth-child(2) {
-  animation-delay: 0.04s;
-}
-.appShell #content > * > *:nth-child(3) {
-  animation-delay: 0.08s;
-}
-.appShell #content > * > *:nth-child(4) {
-  animation-delay: 0.12s;
-}
-.appShell #content > * > *:nth-child(n + 5) {
-  animation-delay: 0.16s;
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
+  box-shadow: var(--shadow-2);
 }
 
 /* ---------- Sign-in ---------- */
 .login {
-  background:
-    radial-gradient(700px 420px at 85% 10%, rgba(112, 72, 255, 0.45), transparent 70%),
-    radial-gradient(600px 400px at 10% 90%, rgba(11, 107, 220, 0.55), transparent 70%),
-    #050d1c;
+  background: #08213d;
 }
 .login :is(form, .loginCard) {
-  border-radius: 26px;
-  box-shadow: 0 50px 120px -40px rgba(0, 0, 0, 0.8);
-  animation: popIn 0.4s var(--ease);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
 }
 .login h1 {
   font-family: var(--font-display);
@@ -884,7 +649,7 @@ body {
 }
 .login input {
   min-height: 46px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   font-size: 15px;
 }
 .login :is(.loginSwitch, .loginNew) {
@@ -894,11 +659,7 @@ body {
 /* ---------- Phones ---------- */
 @media (max-width: 760px) {
   .appShell :is(.appMain .welcome, .dashHeading) {
-    padding: 20px;
-    border-radius: var(--radius);
-  }
-  .appShell .sidebarLink.active::before {
-    display: none;
+    padding: 4px 0 8px;
   }
   .appShell .subPageStats > div {
     min-width: 0;
@@ -923,7 +684,7 @@ body {
   .appShell.appShell[class] .kpi > span {
     width: 38px;
     height: 38px;
-    border-radius: 12px;
+    border-radius: var(--radius-sm);
   }
   .appShell .kpi :is(small, em) {
     font-size: 12px;
@@ -971,13 +732,19 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .appShell :is(.appMain .welcome, .dashHeading),
-  .appShell #content > * > *,
-  .overlay,
-  .overlay :is(.modal, .confirmDialog),
-  .login :is(form, .loginCard),
-  .skeleton i,
-  .appShell :is(.status, .jobStatus, .dataStatus, .jobStatusPill).inprogress::before {
+  .skeleton i {
     animation: none;
   }
+}
+
+/* Anything that still hovers: borders change, nothing lifts or glows. */
+.appShell .customer-card:hover,
+.appShell .planCard.featured {
+  box-shadow: none;
+}
+
+/* The header's main button: the same primary button, a little larger. */
+.appShell .appMain .welcome .primary {
+  padding: 10px 16px;
+  font-size: 14px;
 }

@@ -10,7 +10,7 @@
   align-content: start;
   gap: 10px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 1px solid #e1e8f0;
   background: #fff;
 }
@@ -101,7 +101,7 @@
 .threadPlaceholder {
   display: grid;
   place-items: center;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 1px dashed #d5dde8;
 }
 
@@ -110,7 +110,7 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-height: 520px;
   max-height: calc(100vh - 220px);
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 1px solid #e1e8f0;
   background: #fff;
 }
@@ -165,7 +165,7 @@
   justify-self: start;
   max-width: min(78%, 520px);
   padding: 9px 12px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border-end-start-radius: 4px;
   background: #fff;
   border: 1px solid #e1e8f0;

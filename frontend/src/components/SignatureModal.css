@@ -18,7 +18,7 @@
   max-width: 100%;
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
-  border-radius: 24px;
+  border-radius: var(--radius);
   background: #fff;
   box-shadow:
     0 30px 80px -20px rgba(2, 12, 8, 0.6),
@@ -174,7 +174,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   padding: 4px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: #eef2f6;
   isolation: isolate;
 }
@@ -228,7 +228,7 @@
   width: 100%;
   padding: 12px 14px;
   border: 1.5px solid #dce5ef;
-  border-radius: 14px;
+  border-radius: var(--radius);
   font: inherit;
   font-size: 16px; /* 16px stops phones zooming in on focus */
   background: #fbfdff;
@@ -250,7 +250,7 @@
   /* light-only: the customer signs in dark ink on white paper, in either theme */
   position: relative;
   height: 230px;
-  border-radius: 18px;
+  border-radius: var(--radius);
   overflow: hidden;
   touch-action: none;
   background:
@@ -462,7 +462,7 @@
 .signBody .signSubmit {
   width: 100%;
   min-height: 54px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   font-size: 15px;
   gap: 9px;
 }
@@ -677,4 +677,35 @@
   .signConfetti {
     display: none;
   }
+}
+
+/* Calm pass: solid colours, no aurora, confetti, shine or blur. */
+.overlay.signOverlay {
+  background: rgba(6, 20, 37, 0.6);
+  backdrop-filter: none;
+}
+.signSheet {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-2);
+  animation: none;
+}
+.signHero {
+  background: color-mix(in srgb, var(--sign) 82%, #000);
+}
+.signAurora,
+.signConfetti,
+.appShell .signBody .signSubmit::before {
+  display: none;
+}
+.signPaper {
+  background: #fff;
+}
+.signCelebrate {
+  background: rgba(255, 255, 255, 0.97);
+}
+.signSeal {
+  background: var(--sign);
+}
+.signLine {
+  background: var(--sign);
 }

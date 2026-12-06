@@ -23,13 +23,13 @@
   align-content: start;
   gap: 10px;
   padding: 14px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   border: 1px solid #e1e8f0;
   background: #fff;
 }
 .machineCard.needsWork {
   border-color: #f6d79b;
-  background: linear-gradient(180deg, #fffaf0, #fff);
+  background: var(--surface-2);
   box-shadow: inset 4px 0 0 #f0a020;
 }
 .machineCardHead {
