@@ -238,3 +238,38 @@ def test_whatsapp_needs_its_settings(monkeypatch):
     monkeypatch.delenv("WHATSAPP_TOKEN", raising=False)
     with pytest.raises(RuntimeError, match="WHATSAPP_TOKEN"):
         create_app({"SQLALCHEMY_DATABASE_URI": "sqlite://", "TESTING": True})
+
+
+TOKEN = "replies-" + "x" * 24
+
+
+def test_stop_and_start_replies_from_every_provider(client, app, data, texting):
+    app.config["SMS_INBOUND_TOKEN"] = TOKEN
+    other = db.session.get(Customer, data["other_customer"])
+    other.phone = "+254 712 345 678"  # the same person, a customer of another company too
+    db.session.commit()
+    url = f"/api/sms/inbound/{TOKEN}"
+    assert client.post("/api/sms/inbound/wrong-token-" + "x" * 20, data={"from": "+254712345678", "text": "STOP"}).status_code == 404
+    # Africa's Talking: STOP opts the number out everywhere it is texted from this app.
+    assert client.post(url, data={"from": "+254712345678", "text": " stop "}).status_code == 200
+    assert db.session.get(Customer, data["acme_customer"]).sms_opt_out and db.session.get(Customer, data["other_customer"]).sms_opt_out
+    # Twilio: START opts back in, with an empty TwiML answer so nothing is texted back.
+    answer = client.post(url, data={"From": "+254712345678", "Body": "START"})
+    assert answer.data == b"<Response></Response>" and not db.session.get(Customer, data["acme_customer"]).sms_opt_out
+    # WhatsApp: its JSON, and Kiswahili.
+    message = {"entry": [{"changes": [{"value": {"messages": [{"from": "254712345678", "type": "text", "text": {"body": "Acha"}}]}}]}]}
+    assert client.post(url, json=message).status_code == 200
+    assert db.session.get(Customer, data["acme_customer"]).sms_opt_out
+    # Anything else, and other numbers, change nothing.
+    client.post(url, data={"from": "+254700000678", "text": "START"})
+    client.post(url, data={"from": "+254712345678", "text": "start please"})
+    assert db.session.get(Customer, data["acme_customer"]).sms_opt_out
+
+
+def test_whatsapp_checks_the_replies_address_and_it_is_off_without_a_token(client, app):
+    assert client.get("/api/sms/inbound/anything").status_code == 404
+    app.config["SMS_INBOUND_TOKEN"] = TOKEN
+    url = f"/api/sms/inbound/{TOKEN}"
+    check = client.get(url, query_string={"hub.mode": "subscribe", "hub.verify_token": TOKEN, "hub.challenge": "1234"})
+    assert check.status_code == 200 and check.data == b"1234"
+    assert client.get(url, query_string={"hub.mode": "subscribe", "hub.verify_token": "nope", "hub.challenge": "1234"}).status_code == 403

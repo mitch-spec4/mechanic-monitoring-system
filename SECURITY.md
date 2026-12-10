@@ -6,7 +6,7 @@ Last full check: 30 November 2026, branch `publish-readiness`. Related: [COST_SA
 
 ## Reporting a problem
 
-There is no security contact address yet, and none is made up here. **Owner: set up a mailbox that someone reads, then put its address here and in a `security.txt` file, before launch.**
+There is no security contact address yet, and none is made up here. **Owner: set up a mailbox that someone reads, put its address here, and set `SECURITY_CONTACT` to it, before launch.** The app then serves `/.well-known/security.txt` (RFC 9116) with that contact; while it is unset, that file answers 404.
 
 ## What the app does
 
@@ -90,6 +90,6 @@ What the app holds, from the code. It is not a legal assessment.
 | Plan, payment reference and token, card label | Managers who pay | Billing | While the company's subscription records exist |
 | Text-message opt-outs and the phone numbers texts go to | Customers | Reminders | With the customer |
 
-A manager can download the company's data as a ZIP (recorded in the activity log). A manager can ask to delete the company; it is removed after a 30-day wait, files included (`services/company_data.py`). A deletion or export request from a customer or a technician is something the company handles; the app has no self-service page for it.
+A manager can download the company's data as a ZIP (recorded in the activity log). A manager can ask to delete the company; it is removed after a 30-day wait, files included (`services/company_data.py`). Anyone signed in can download their own personal data under **Settings → Your personal data** (one JSON file: account, shifts, locations, time off, work entries, job history they made, messages they sent, notifications and their activity log; never passwords or two-step keys; recorded in the activity log). A technician or customer can **Ask to delete my account** there: the company's managers get a notice and remove them (Team or Customers); the app doesn't delete anyone by itself.
 
 Who receives data: see "What leaves the system" in [ARCHITECTURE.md](ARCHITECTURE.md). For the privacy notice that table matters most: the hosting provider, the email and text providers, Paystack, the file bucket, Sentry if used, OpenRouteService (the coordinates of job sites go there to get drive times) and the map tile server (each visitor's address goes there when a map is shown).

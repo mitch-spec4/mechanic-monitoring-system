@@ -908,4 +908,7 @@ SW = {
     "The assistant is not available right now. Please try again later.": "Msaidizi hapatikani sasa hivi. Jaribu tena baadaye.",
     "The assistant is not switched on for your company.": "Msaidizi hajawashwa kwa kampuni yako.",
     "This month's limit for the assistant has been reached. It starts again next month.": "Kikomo cha mwezi huu cha msaidizi kimefikiwa. Kitaanza tena mwezi ujao.",
+    "Account deletion asked": "Ombi la kufuta akaunti",
+    "{name} asked for their account and personal data to be deleted. Remove them under Team or Customers, or reply to them.": "{name} ameomba akaunti yake na taarifa zake binafsi zifutwe. Mwondoe kwenye Timu au Wateja, au umjibu.",
+    "Your request was sent to the company's managers.": "Ombi lako limetumwa kwa wasimamizi wa kampuni.",
 }

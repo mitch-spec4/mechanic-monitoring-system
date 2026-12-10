@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { AlertTriangle, Download, History, Trash2 } from "lucide-react";
-import { activity, cancelCompanyDeletion, company, deleteCompany, exportData, SESSION_EXPIRED_EVENT, type User } from "../services/api";
+import { activity, askToDeleteMe, cancelCompanyDeletion, company, deleteCompany, exportData, myData, SESSION_EXPIRED_EVENT, type User } from "../services/api";
 import { errorMessage, formatDate, formatDateTime } from "../lib/format";
 import { confirmAction, toast } from "./Feedback";
 import { EmptyState, Loading } from "./States";
@@ -90,6 +90,53 @@ export function ActivityLog() {
         </button>
       )}
     </>
+  );
+}
+
+/** "Your personal data" in Settings (everyone): download it; technicians and customers can ask to be deleted. */
+export function MyDataSettings({ user }: { user: User }) {
+  const [busy, setBusy] = useState(false);
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await work();
+    } catch (problem) {
+      toast(errorMessage(problem), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const download = () =>
+    run(async () => {
+      saveFile("my-mechanicpro-data.json", new Blob([JSON.stringify(await myData(), null, 2)], { type: "application/json" }));
+      toast(t("Your data is downloading."));
+    });
+  const ask = async () => {
+    const ok = await confirmAction({
+      title: t("Ask to delete your account?"),
+      message: t("The company's managers are told. They remove your account and personal data, or contact you."),
+      confirmLabel: t("Send request"),
+      danger: true,
+    });
+    if (ok) run(async () => void toast((await askToDeleteMe()).message));
+  };
+  return (
+    <section className="settingsSection" aria-labelledby="settings-my-data">
+      <h3 id="settings-my-data">
+        <Download size={16} /> {t("Your personal data")}
+      </h3>
+      <p className="muted">{t("Your account, shifts, locations, time off, notifications and activity, as one JSON file.")}</p>
+      <div className="actions">
+        <button type="button" className="secondary" onClick={download} disabled={busy}>
+          <Download size={15} /> {t("Download my personal data")}
+        </button>
+        {user.role !== "boss" && (
+          <button type="button" className="dangerButton" onClick={ask} disabled={busy}>
+            <Trash2 size={15} /> {t("Ask to delete my account")}
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 

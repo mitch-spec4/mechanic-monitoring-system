@@ -8,7 +8,7 @@ import { CreateJobModal } from "../components/JobForms";
 import { AddMachine, EditMachine } from "../components/MachineForms";
 import Modal from "../components/Modal";
 import Field from "../components/Field";
-import MapPicker from "../components/MapPicker";
+import { MapPicker } from "../components/Maps";
 import { confirmAction, toast } from "../components/Feedback";
 import { errorMessage, formatDate } from "../lib/format";
 import { usePolling } from "../lib/usePolling";

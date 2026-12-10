@@ -34,7 +34,7 @@ from app.i18n import _, local_time, speaking
 
 RETRY_PAUSE = 2  # seconds before a server error is tried once more
 
-BACKENDS = ("log", "africastalking", "twilio")
+BACKENDS = ("log", "africastalking", "twilio", "whatsapp")
 # Country codes for numbers written the local way (0712 345678), by the company's currency.
 COUNTRY_CODES = {"KES": "254", "TZS": "255", "UGX": "256", "RWF": "250", "NGN": "234", "GHS": "233", "ZAR": "27"}
 MAX_LENGTH = 480
@@ -253,3 +253,35 @@ def usage_out(company):
         ],
     }
 
+
+
+# Replies people send to the texts: these words stop texts from the app, or start them again.
+STOP_WORDS = {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "ACHA"}
+START_WORDS = {"START", "UNSTOP", "ANZA"}
+
+
+def handle_reply(sender_number, body):
+    """A reply to one of the app's texts. STOP (or ACHA) opts that number out for every company that
+    texts it, since they all send from the same number; START (or ANZA) opts it back in. Anything
+    else is ignored. Returns how many customers changed."""
+    word = (body or "").strip().upper().rstrip(".!")
+    if word in STOP_WORDS:
+        opt_out = True
+    elif word in START_WORDS:
+        opt_out = False
+    else:
+        return 0
+    number = phone_number(sender_number if str(sender_number).startswith(("+", "0")) else f"+{sender_number}", None)
+    if not number:
+        return 0
+    changed = 0
+    # Few customers share a number's last three digits, so only those are read and compared.
+    candidates = Customer.query.filter(Customer.phone.like(f"%{number[-3:]}"), Customer.sms_opt_out.is_(not opt_out))
+    for customer in candidates:
+        company = db.session.get(Company, customer.company_id)
+        if company and phone_number(customer.phone, company.currency) == number:
+            customer.sms_opt_out = opt_out
+            changed += 1
+    db.session.commit()
+    current_app.logger.info("Text reply %s: %s customer(s) %s", word, changed, "opted out" if opt_out else "opted back in")
+    return changed
