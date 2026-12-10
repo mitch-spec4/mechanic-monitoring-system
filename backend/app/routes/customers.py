@@ -31,8 +31,12 @@ bp = Blueprint("customers", __name__)
 INVITATION_DAYS = 7
 
 
-def customer_out(customer):
-    login_user = User.query.filter_by(customer_id=customer.id, role="customer", removed_at=None).first()
+def customer_out(customer, logins=None):
+    """`logins` ({customer id: their first sign-in}) saves a query per customer in a list."""
+    if logins is None:
+        login_user = User.query.filter_by(customer_id=customer.id, role="customer", removed_at=None).order_by(User.id).first()
+    else:
+        login_user = logins.get(customer.id)
     return {
         "id": customer.id,
         "name": customer.name,
@@ -61,9 +65,12 @@ def customers():
     company_id = current_user().company_id
     rows = Customer.query.filter_by(company_id=company_id).order_by(Customer.name).all()
     machines = machines_for(company_id, [customer.id for customer in rows])
+    logins = {}
+    for person in User.query.filter(User.company_id == company_id, User.role == "customer", User.removed_at.is_(None)).order_by(User.id.desc()):
+        logins[person.customer_id] = person  # the lowest id wins, as in customer_out
     result = []
     for customer in rows:
-        data = customer_out(customer)
+        data = customer_out(customer, logins)
         data["machine_count"] = len(machines[customer.id])
         data["needs_work_count"] = sum(1 for machine in machines[customer.id] if machine["needs_work"])
         result.append(data)

@@ -37,7 +37,12 @@ test("an expired access token is refreshed silently", async ({ page, context }) 
 });
 
 test("a failed refresh signs the user out", async ({ page, context }) => {
+  // The dashboard loads its data after the page appears: let it finish, so the reload below is
+  // what meets the missing cookies.
+  const dashboardLoaded = page.waitForResponse((answer) => answer.url().includes("/api/jobs"));
   await signIn(page, "abc@example.com");
+  await dashboardLoaded;
+  await page.waitForLoadState("networkidle");
   await context.clearCookies();
   // Without session cookies the next request fails, refresh fails, and the app signs out.
   await page.reload();
