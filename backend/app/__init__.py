@@ -1,6 +1,5 @@
 import gzip
 import logging
-import mimetypes
 import os
 import sys
 from datetime import datetime, timedelta, timezone
@@ -305,11 +304,12 @@ def register_frontend(app):
             path = "index.html"
         if path.startswith("assets/"):
             safe = safe_join(str(root), path)
-            if safe and path.endswith((".js", ".css", ".svg")) and "gzip" in request.headers.get("Accept-Encoding", ""):
+            kind = PACKED_TYPES.get(Path(path).suffix)
+            if safe and kind and "gzip" in request.headers.get("Accept-Encoding", ""):
                 # Hashed files never change: compressed once, then served from memory.
                 if path not in packed:
                     packed[path] = gzip.compress(Path(safe).read_bytes(), compresslevel=9)
-                response = app.response_class(packed[path], mimetype=mimetypes.guess_type(path)[0])
+                response = app.response_class(packed[path], mimetype=kind)
                 response.headers["Content-Encoding"] = "gzip"
                 response.headers["Vary"] = "Accept-Encoding"
                 response.cache_control.public = True
@@ -320,6 +320,10 @@ def register_frontend(app):
             return response
         # Flask sends other files as "no-cache": checked with the server every time.
         return send_from_directory(root, path)
+
+
+# Set here, not guessed: on Windows the registry can name .js text/plain, which browsers refuse to run.
+PACKED_TYPES = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml"}
 
 
 def compress(response):
