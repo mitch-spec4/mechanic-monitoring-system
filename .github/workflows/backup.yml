@@ -26,8 +26,9 @@ jobs:
         id: ready
         run: |
           if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_BUCKET" ]; then
-            echo "::notice::Backups are off: set the BACKUP_DATABASE_URL and BACKUP_BUCKET secrets (SETUP.md, Backups)."
+            echo "::error::Backups are off: set the BACKUP_DATABASE_URL and BACKUP_BUCKET secrets (SETUP.md, Backups)."
             echo "go=false" >> "$GITHUB_OUTPUT"
+            exit 1  # red, not green: no backup is a problem to see
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
