@@ -434,6 +434,7 @@ The app refuses to start if a provider is chosen without its keys. Texts cost mo
 
 **Replies (STOP / START).** Set `SMS_INBOUND_TOKEN` to 24+ random characters, then give the provider this address for incoming messages: `https://<your site>/api/sms/inbound/<SMS_INBOUND_TOKEN>`.
 - Africa's Talking: the SMS inbox callback URL. Twilio: the number's "A message comes in" webhook (HTTP POST). WhatsApp: the app's webhook callback URL, with the same token as the verify token, subscribed to `messages`.
+- While the token is set, every text ends with "Reply STOP to stop these texts." (in the customer's language).
 - A reply of STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT or ACHA opts that number out of texts; START, UNSTOP or ANZA opts it back in. Every customer with that number is changed, in every company. Other replies are ignored (logged only).
 - Without the token the address answers 404. Requests are limited by `SMS_INBOUND_RATE_LIMIT` (default `120 per minute` per IP). Provider signatures are not checked: the token in the address is the secret, so keep it out of logs and screenshots, and change it if it leaks. **Not tested against the real providers**: the tests post what their documentation describes.
 

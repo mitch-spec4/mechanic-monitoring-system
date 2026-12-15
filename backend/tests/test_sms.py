@@ -273,3 +273,10 @@ def test_whatsapp_checks_the_replies_address_and_it_is_off_without_a_token(clien
     check = client.get(url, query_string={"hub.mode": "subscribe", "hub.verify_token": TOKEN, "hub.challenge": "1234"})
     assert check.status_code == 200 and check.data == b"1234"
     assert client.get(url, query_string={"hub.mode": "subscribe", "hub.verify_token": "nope", "hub.challenge": "1234"}).status_code == 403
+
+
+def test_texts_say_how_to_stop_only_when_replies_are_read(client, app, data, texting):
+    assert "STOP" not in sms.text_customer(data["acme_customer"], "on_the_way", "{company}: hi").body
+    app.config["SMS_INBOUND_TOKEN"] = TOKEN
+    message = sms.text_customer(data["acme_customer"], "on_the_way", "{company}: " + "x" * 600)
+    assert message.body.endswith(" Reply STOP to stop these texts.") and len(message.body) <= sms.MAX_LENGTH

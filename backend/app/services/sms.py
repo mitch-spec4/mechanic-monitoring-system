@@ -208,7 +208,9 @@ def text_customer(customer_id, kind, template, **values):
     with speaking(customer_language(company, customer)):
         # Times on the company's clock, and words like the visit's kind, in the customer's language.
         written = {key: local_time(value, company.timezone) if isinstance(value, datetime) else _(value) if key in TRANSLATED else value for key, value in values.items()}
-        body = _(template, company=company.name, **written)[:MAX_LENGTH]
+        # Say how to stop, but only when replies are read (SMS_INBOUND_TOKEN): never a promise the app can't keep.
+        stop = " " + _("Reply STOP to stop these texts.") if current_app.config.get("SMS_INBOUND_TOKEN") else ""
+        body = _(template, company=company.name, **written)[: MAX_LENGTH - len(stop)] + stop
     message = SmsMessage(company_id=company.id, customer_id=customer.id, kind=kind, body=body)
     message.to = phone_number(customer.phone, company.currency)
     if customer.sms_opt_out:

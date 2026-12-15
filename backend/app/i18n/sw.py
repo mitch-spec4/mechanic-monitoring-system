@@ -911,4 +911,5 @@ SW = {
     "Account deletion asked": "Ombi la kufuta akaunti",
     "{name} asked for their account and personal data to be deleted. Remove them under Team or Customers, or reply to them.": "{name} ameomba akaunti yake na taarifa zake binafsi zifutwe. Mwondoe kwenye Timu au Wateja, au umjibu.",
     "Your request was sent to the company's managers.": "Ombi lako limetumwa kwa wasimamizi wa kampuni.",
+    "Reply STOP to stop these texts.": "Jibu ACHA kusitisha ujumbe huu.",
 }
