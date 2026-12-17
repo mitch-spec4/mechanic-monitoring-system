@@ -2090,4 +2090,10 @@ export const SW: Record<string, string> = {
   "Technicians and managers can ask a question about a job and get a short answer. The job's details are sent to an AI service to answer it.": "Mafundi na mameneja wanaweza kuuliza swali kuhusu kazi na kupata jibu fupi. Maelezo ya kazi hutumwa kwa huduma ya AI ili kulijibu.",
   "Let my team ask the assistant": "Waruhusu timu yangu kumuuliza msaidizi",
   "Not set up on the server yet, so it will not answer.": "Bado haijawekwa kwenye seva, kwa hivyo haitajibu.",
+  "Ask to delete your account?": "Uombe akaunti yako ifutwe?",
+  "The company's managers are told. They remove your account and personal data, or contact you.": "Mameneja wa kampuni wanaarifiwa. Wataondoa akaunti yako na taarifa zako binafsi, au watawasiliana nawe.",
+  "Your personal data": "Taarifa zako binafsi",
+  "Your account, shifts, locations, time off, notifications and activity, as one JSON file.": "Akaunti yako, zamu, maeneo, likizo, arifa na shughuli, katika faili moja la JSON.",
+  "Download my personal data": "Pakua taarifa zangu binafsi",
+  "Ask to delete my account": "Omba akaunti yangu ifutwe",
 };

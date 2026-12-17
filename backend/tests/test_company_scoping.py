@@ -67,6 +67,7 @@ NOT_ID_SCOPED = {
     "/api/platform/companies/<int:company_id>/reactivate",
     "/api/platform/companies/<int:company_id>/plan",
     "/api/mpesa/callback/<token>",  # test_mpesa: Safaricom's callbacks, no signed-in user; the token is the secret
+    "/api/sms/inbound/<token>",  # test_sms: providers post replies, no signed-in user; the token is the secret
     "/static/<path:filename>",
 }
 

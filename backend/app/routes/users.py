@@ -11,10 +11,11 @@ from app.models.user import User
 from app.models.location import Shift
 from app.routes.auth import hash_code, user_payload
 from app.services import audit, two_factor
+from app.services.notifications import notify_bosses
 from app.services.accounts import forget_sign_in, send_verification
 from app.services.billing import require_feature
 from app.i18n import LANGUAGES
-from app.utils.auth import current_user, roles
+from app.utils.auth import current_user, limited, roles
 from app.utils.time import utcnow
 from app.utils.validation import ValidationError, choice, json_body, money, text
 from app.utils.validation import email as read_email
@@ -86,6 +87,59 @@ def update_me():
         user.email_notices = data["email_notices"]
     db.session.commit()
     return jsonify(user=user_payload(user))
+
+
+def rows(model, column, user_id):
+    """Every row of a table that is about one person, as plain values."""
+    found = model.query.filter(getattr(model, column) == user_id).order_by(model.id).limit(50000)
+    return [{c.name: (v.isoformat() if hasattr(v, "isoformat") else v) for c in model.__table__.columns for v in [getattr(row, c.name)]} for row in found]
+
+
+@bp.get("/me/export")
+@roles("boss", "mechanic", "customer")
+@limited("own-export", "EXPORT_RATE_LIMIT")
+def export_me():
+    """A person's own data, to keep or take elsewhere: their account, and what the app recorded
+    about them (shifts and locations, time off, work, history, messages, notifications, the
+    activity log). The company's records (jobs, customers, equipment) are the company's to export."""
+    from app.models.location import LocationPoint
+    from app.models.notification import Notification
+    from app.models.request import CustomerMessage
+    from app.models.timeoff import TimeOff
+    from app.models.worksheet import JobEvent, WorkEntry
+
+    user = current_user()
+    account = {key: user_payload(user)[key] for key in ("id", "name", "email", "role", "language", "email_notices", "two_factor_enabled")}
+    data = {
+        "account": account,
+        "shifts": rows(Shift, "user_id", user.id),
+        "location_points": rows(LocationPoint, "user_id", user.id),
+        "time_off": rows(TimeOff, "user_id", user.id),
+        "work_entries": rows(WorkEntry, "mechanic_id", user.id),
+        "job_history": rows(JobEvent, "user_id", user.id),
+        "messages_sent": rows(CustomerMessage, "sender_id", user.id),
+        "notifications": rows(Notification, "user_id", user.id),
+        "activity_log": rows(AuditEvent, "user_id", user.id),
+    }
+    audit.record("own_data_exported", user=user)
+    db.session.commit()
+    response = jsonify(data)
+    response.headers["Content-Disposition"] = "attachment; filename=my-mechanicpro-data.json"
+    return response
+
+
+@bp.post("/me/deletion-request")
+@roles("mechanic", "customer")
+@limited("deletion-ask", "EXPORT_RATE_LIMIT")
+def ask_for_deletion():
+    """A technician or a customer's contact asks for their account and data to be deleted. The
+    company's managers are told and decide (they remove the person under Team or Customers);
+    the request is kept in the activity log."""
+    user = current_user()
+    notify_bosses(user.company_id, N_("Account deletion asked"), N_("{name} asked for their account and personal data to be deleted. Remove them under Team or Customers, or reply to them."), "warning", name=user.name)
+    audit.record("deletion_asked", user=user)
+    db.session.commit()
+    return jsonify(message=_("Your request was sent to the company's managers."))
 
 
 @bp.patch("/<int:uid>")

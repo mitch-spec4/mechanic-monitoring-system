@@ -12,7 +12,7 @@ One Docker image (the web app and the API, served by gunicorn) on Render: the ap
 2. **Choose a map provider** before the live site, and set `VITE_MAP_TILE_URL` (and `VITE_MAP_ATTRIBUTION`) on the app: OpenStreetMap's own server is for development and demos (SETUP.md, Maps). These are build settings: save them, then redeploy.
 3. **Your domain**, with its `https` certificate (Render issues it); `APP_URL` and `CORS_ORIGINS` set to it, and the same `APP_URL` on the daily run.
 4. **Email**: the provider's domain verified (SPF and DKIM), `EMAIL_FROM` on it, and `SMTP_*` set. The app refuses to start in production without them.
-5. **Backups**: the `BACKUP_*` secrets on the GitHub repository, then run **Actions → Backup** and **Restore test** by hand and read the log. **Until the secrets are set both jobs finish green having done nothing**: look for the step "Back up" and check it was not skipped.
+5. **Backups**: the `BACKUP_*` secrets on the GitHub repository, then run **Actions → Backup** and **Restore test** by hand and read the log. **Until the secrets are set both jobs fail (red) with "Backups are off"**; once set, check the step "Back up" ran.
 6. **Monitoring**: `SENTRY_DSN`, an uptime monitor on `/api/health`, Render's failure emails for the app and the daily run, and billing alerts everywhere ([COST_SAFETY.md](COST_SAFETY.md)).
 7. **Legal text**: replace `backend/legal/privacy.md` and `terms.md` (they are placeholders) with text your lawyer has reviewed, and change their `Version:` line.
 8. **Payments**, only when ready: `BILLING_PROVIDER=paystack` with test keys, then the checks in the launch checklist. The code refuses live keys until you switch live payments on on purpose.
