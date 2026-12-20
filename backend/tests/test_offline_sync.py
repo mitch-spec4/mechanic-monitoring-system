@@ -335,3 +335,16 @@ def test_the_checklist_reaches_the_phone_before_work_starts(client, data, auth, 
 def test_api_answers_are_never_kept_in_the_browser_cache(client, data, auth):
     response = client.get(f"/api/jobs/{data['job']}", headers=auth(MECH))
     assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_a_compressed_answer_is_saved_plain_and_replayed(client, data, auth):
+    """Gzip runs after the answer is kept for replay, so a long answer is kept as readable JSON."""
+    import gzip
+
+    headers = {**queued(auth), "Accept-Encoding": "gzip"}
+    note = {"note": "Checked the belts and the pulleys. " * 20}
+    first = client.post(f"/api/jobs/{data['job']}/notes", headers=headers, json=note)
+    assert first.status_code in (200, 201) and first.headers.get("Content-Encoding") == "gzip"
+    again = client.post(f"/api/jobs/{data['job']}/notes", headers={**headers, "Accept-Encoding": ""}, json=note)
+    assert again.headers["Idempotent-Replay"] == "true"
+    assert again.get_json() == __import__("json").loads(gzip.decompress(first.get_data()))

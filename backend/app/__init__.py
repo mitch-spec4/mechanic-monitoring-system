@@ -1,13 +1,15 @@
+import gzip
 import logging
 import os
 import sys
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import click
 from dotenv import load_dotenv
 from flask import Flask, abort, jsonify, request, send_from_directory
 from flask_cors import CORS
+from werkzeug.security import safe_join
 from flask_jwt_extended import JWTManager
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
@@ -86,6 +88,8 @@ def build_config():
     missing_sms = [name for name in sms_needs.get(sms_backend, ()) if not os.getenv(name, "").strip()]
     if missing_sms:
         raise RuntimeError(f"SMS_BACKEND={sms_backend} needs {', '.join(missing_sms)} (see SETUP.md, Text messages)")
+    if 0 < len(os.getenv("SMS_INBOUND_TOKEN", "").strip()) < 24:
+        raise RuntimeError("SMS_INBOUND_TOKEN must be at least 24 random characters: it is the secret part of the replies address")
 
     if is_production:
         problems = []
@@ -170,6 +174,12 @@ def build_config():
         "SMS_API_KEY": os.getenv("SMS_API_KEY", "").strip(),
         "SMS_SENDER": os.getenv("SMS_SENDER", "").strip(),
         # WhatsApp Business Cloud API (the same customer messages, sent as an approved template).
+        # The secret part of the address providers post replies to (STOP, START); empty means off.
+        "SMS_INBOUND_TOKEN": os.getenv("SMS_INBOUND_TOKEN", "").strip(),
+        # Where people report security problems (an email address or an https:// page): served as
+        # /.well-known/security.txt. Unset, that file is not served.
+        "SECURITY_CONTACT": os.getenv("SECURITY_CONTACT", "").strip(),
+        "SMS_INBOUND_RATE_LIMIT": os.getenv("SMS_INBOUND_RATE_LIMIT", "120 per minute"),
         "WHATSAPP_TOKEN": os.getenv("WHATSAPP_TOKEN", "").strip(),
         "WHATSAPP_PHONE_ID": os.getenv("WHATSAPP_PHONE_ID", "").strip(),
         "WHATSAPP_TEMPLATE": os.getenv("WHATSAPP_TEMPLATE", "").strip(),
@@ -283,6 +293,8 @@ def register_frontend(app):
     if not (root / "index.html").is_file():
         raise RuntimeError(f"FRONTEND_DIST={dist} has no index.html: build the frontend first (npm run build)")
 
+    packed = {}
+
     @app.get("/", defaults={"path": ""})
     @app.get("/<path:path>")
     def web_app(path):
@@ -291,11 +303,49 @@ def register_frontend(app):
         if not path or not (root / path).is_file():
             path = "index.html"
         if path.startswith("assets/"):
-            response = send_from_directory(root, path, max_age=31536000)
+            safe = safe_join(str(root), path)
+            kind = PACKED_TYPES.get(Path(path).suffix)
+            if safe and kind and "gzip" in request.headers.get("Accept-Encoding", ""):
+                # Hashed files never change: compressed once, then served from memory.
+                if path not in packed:
+                    packed[path] = gzip.compress(Path(safe).read_bytes(), compresslevel=9)
+                response = app.response_class(packed[path], mimetype=kind)
+                response.headers["Content-Encoding"] = "gzip"
+                response.headers["Vary"] = "Accept-Encoding"
+                response.cache_control.public = True
+                response.cache_control.max_age = 31536000
+            else:
+                response = send_from_directory(root, path, max_age=31536000)
             response.cache_control.immutable = True
             return response
         # Flask sends other files as "no-cache": checked with the server every time.
         return send_from_directory(root, path)
+
+
+# Set here, not guessed: on Windows the registry can name .js text/plain, which browsers refuse to run.
+PACKED_TYPES = {".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml"}
+
+
+def compress(response):
+    """Gzip a JSON answer over 1 KB for a browser that accepts it: lists come to a tenth of their
+    size on a phone's connection. Sign-in answers are left alone (they can hold codes, and a
+    compressed size can hint at them)."""
+    if (
+        response.mimetype != "application/json"
+        or response.direct_passthrough
+        or response.status_code not in (200, 201)
+        or "Content-Encoding" in response.headers
+        or request.path.startswith("/api/auth/")
+        or "gzip" not in request.headers.get("Accept-Encoding", "")
+    ):
+        return response
+    body = response.get_data()
+    if len(body) < 1024:
+        return response
+    response.set_data(gzip.compress(body, compresslevel=5))
+    response.headers["Content-Encoding"] = "gzip"
+    response.headers["Vary"] = "Accept-Encoding"
+    return response
 
 
 def create_app(overrides=None):
@@ -335,6 +385,8 @@ def create_app(overrides=None):
     db.init_app(app)
     jwt.init_app(app)
     migrate.init_app(app, db, render_as_batch=True)
+    # Registered first so it runs last: handlers that read the answer (sync's replay copy) see it plain.
+    app.after_request(compress)
     from app.services.sync import init_sync
 
     init_sync(app)
@@ -579,6 +631,18 @@ def create_app(overrides=None):
             database = "unreachable"
         status = 200 if database == "ok" else 503
         return {"status": "ok" if status == 200 else "error", "database": database, "version": app.config["VERSION"]}, status
+
+    @app.get("/.well-known/security.txt")
+    def security_txt():
+        """RFC 9116: who to tell about a security problem. Only when the owner has set a contact."""
+        contact = app.config["SECURITY_CONTACT"]
+        if not contact:
+            abort(404)
+        if not contact.startswith(("mailto:", "https://")):
+            contact = f"mailto:{contact}"
+        expires = (datetime.now(timezone.utc) + timedelta(days=180)).strftime("%Y-%m-%dT00:00:00Z")
+        body = f"Contact: {contact}\nExpires: {expires}\nPreferred-Languages: en, sw\n"
+        return app.response_class(body, mimetype="text/plain")
 
     register_frontend(app)
 

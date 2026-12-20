@@ -300,6 +300,8 @@ export const resendVerification = () => post<Message & { sent: boolean }>("/auth
 export const me = () => api<Signed>("/users/me");
 export const saveLanguage = (language: string) => patch<Signed>("/users/me", { language });
 export const saveEmailNotices = (emailNotices: boolean) => patch<Signed>("/users/me", { email_notices: emailNotices });
+export const myData = () => api<Record<string, unknown>>("/users/me/export");
+export const askToDeleteMe = () => post<Message>("/users/me/deletion-request", {});
 
 // Company settings (managers): time zone, currency, units, the company's language and booking
 /** When customers can book visits: ISO weekdays (1 = Monday), opening hours, lengths in minutes. */

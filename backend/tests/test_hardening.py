@@ -191,3 +191,21 @@ def test_costly_routes_are_capped_per_person(app, client, auth, data, method, ur
     other = auth("boss2@acme.test" if who.startswith("boss") else who)
     if other is not headers and who.startswith("boss"):
         assert getattr(client, method)(url, json=body, headers=other).status_code != 429
+
+
+def test_large_json_answers_are_gzipped_and_sign_in_answers_are_not(client, auth, data):
+    import gzip as gz
+
+    from app import db
+    from app.models.customer import Customer
+    from tests.conftest import PASSWORD
+
+    db.session.add_all(Customer(name=f"Customer {i}", email=f"c{i}@acme.test", company_id=data["acme"]) for i in range(40))
+    db.session.commit()
+    plain = client.get("/api/customers", headers=auth("boss@acme.test"))
+    packed = client.get("/api/customers", headers={**auth("boss@acme.test"), "Accept-Encoding": "gzip, br"})
+    assert "Content-Encoding" not in plain.headers
+    assert packed.headers["Content-Encoding"] == "gzip" and packed.headers["Vary"] == "Accept-Encoding"
+    assert gz.decompress(packed.data) == plain.data and len(packed.data) < len(plain.data) / 3
+    signed = client.post("/api/auth/login", json={"email": "boss@acme.test", "password": PASSWORD}, headers={"Accept-Encoding": "gzip"})
+    assert signed.status_code == 200 and "Content-Encoding" not in signed.headers

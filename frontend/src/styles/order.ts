@@ -1,0 +1,30 @@
+// Every stylesheet, in the order the app was designed with (bold.css last, so its look wins).
+// Pages load lazily, but their CSS must not: loaded late, it would land after bold.css and win.
+import "../pages/Home.css";
+import "../components/Feedback.css";
+import "../components/Onboarding.css";
+import "../components/Shift.css";
+import "../components/Offline.css";
+import "../components/SignatureModal.css";
+import "../components/ChecklistManager.css";
+import "../components/Forms.css";
+import "../components/ServiceCatalog.css";
+import "../components/Messages.css";
+import "leaflet/dist/leaflet.css";
+import "../components/MapPicker.css";
+import "../pages/JobPage.css";
+import "../pages/CustomerPage.css";
+import "../components/Team.css";
+import "../components/RoutePlanner.css";
+import "../components/Invoicing.css";
+import "../components/Platform.css";
+import "../components/Insights.css";
+import "../pages/RequestPage.css";
+import "../pages/EquipmentPage.css";
+import "../pages/Billing.css";
+import "../components/Profile.css";
+import "../components/Plan.css";
+import "../style.css";
+import "../components/DashboardShell.css";
+import "../components/Buttons.css";
+import "../styles/bold.css";

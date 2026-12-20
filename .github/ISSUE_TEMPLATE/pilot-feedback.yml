@@ -1,0 +1,32 @@
+name: Pilot feedback
+description: A problem or request from the pilot company. The repository is public, so no names, phone numbers or other personal details.
+labels: [pilot]
+body:
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How bad is it?
+      options:
+        - Critical - cannot sign in, wrong or lost data, another company's data visible
+        - Blocks a job
+        - Annoying, has a workaround
+        - Idea
+    validations:
+      required: true
+  - type: dropdown
+    id: role
+    attributes:
+      label: Who hit it?
+      options: [Manager, Technician, Customer]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What they were doing, what happened, what they expected
+    validations:
+      required: true
+  - type: input
+    id: when
+    attributes:
+      label: When (date and time) and on which device or browser

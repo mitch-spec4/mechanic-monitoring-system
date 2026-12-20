@@ -97,3 +97,22 @@ test("customer sees the work but not hours or internal history", async ({ page }
   await expect(sheet.locator(".timeline")).toHaveCount(0);
   await expect(sheet.locator(".partForm")).toHaveCount(0);
 });
+
+test("customer reviews the completed service", async ({ page }) => {
+  const noErrors = failOnPageErrors(page);
+  await signIn(page, "abc@example.com");
+  await page.locator(".record").first().getByRole("button", { name: "Leave review" }).click();
+  const form = page.locator("form.form");
+  await form.locator("select[name=rating]").selectOption("2");
+  await form.locator("textarea[name=comment]").fill("The generator still overheats.");
+  await form.getByRole("button", { name: "Submit review" }).click();
+  await expect(page.getByText("Thanks for your review")).toBeVisible();
+  await expect(page.locator(".record").first().getByRole("button", { name: "Leave review" })).toHaveCount(0);
+  noErrors();
+});
+
+test("the manager is told about the review", async ({ page }) => {
+  await signIn(page, "james@mechanicpro.test");
+  await openPage(page, "Notifications");
+  await expect(page.locator(".subPage")).toContainText("ABC Engineering rated Service Generator G-102 2/5. Get in touch with them soon.");
+});

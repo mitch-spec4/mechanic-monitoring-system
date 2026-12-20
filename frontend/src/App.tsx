@@ -1,19 +1,6 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import Login from "./pages/Login";
-import VerifyEmail from "./pages/VerifyEmail";
-import Feedback from "./pages/Feedback";
-import BossDashboard from "./pages/BossDashboard";
-import MechanicDashboard from "./pages/MechanicDashboard";
-import CustomerDashboard from "./pages/CustomerDashboard";
-import WorkspacePage from "./pages/WorkspacePage";
-import JobPage from "./pages/JobPage";
-import CustomerPage from "./pages/CustomerPage";
-import RequestPage from "./pages/RequestPage";
-import EquipmentPage from "./pages/EquipmentPage";
-import Home from "./pages/Home";
-import Signup from "./pages/Signup";
-import Checkout from "./pages/Checkout";
-import BillingPage from "./pages/BillingPage";
+import { Loading } from "./components/States";
 import { go, openCheckout, readRoute, useRoute } from "./lib/route";
 import type { Interval } from "./components/Plans";
 import Profile from "./components/Profile";
@@ -25,8 +12,6 @@ import { LocationIndicator, ShiftProvider } from "./components/Shift";
 import { confirmAction, FeedbackHost } from "./components/Feedback";
 import { OfflineNotice, SyncPill, UpdateBanner } from "./components/Offline";
 import { startOffline, stopOffline, unsynced } from "./offline";
-import { LegalPage } from "./components/Legal";
-import TwoFactorSetupPage from "./components/TwoFactor";
 import { DeletionBanner } from "./components/CompanyData";
 import PlanBanner from "./components/PlanBanner";
 import { clearSession, logout as endSession, me, saveSession, SESSION_EXPIRED_EVENT, TWO_FACTOR_SETUP_EVENT, type User } from "./services/api";
@@ -37,6 +22,25 @@ import "./components/DashboardShell.css";
 import "./components/Buttons.css";
 // Last, so the look of the app sits on top of each page's layout.
 import "./styles/bold.css";
+
+// Each screen is loaded when it is first opened, so the first visit downloads only what it shows.
+const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
+const Feedback = lazy(() => import("./pages/Feedback"));
+const BossDashboard = lazy(() => import("./pages/BossDashboard"));
+const MechanicDashboard = lazy(() => import("./pages/MechanicDashboard"));
+const CustomerDashboard = lazy(() => import("./pages/CustomerDashboard"));
+const WorkspacePage = lazy(() => import("./pages/WorkspacePage"));
+const JobPage = lazy(() => import("./pages/JobPage"));
+const CustomerPage = lazy(() => import("./pages/CustomerPage"));
+const RequestPage = lazy(() => import("./pages/RequestPage"));
+const EquipmentPage = lazy(() => import("./pages/EquipmentPage"));
+const Home = lazy(() => import("./pages/Home"));
+const Signup = lazy(() => import("./pages/Signup"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const BillingPage = lazy(() => import("./pages/BillingPage"));
+const LegalPage = lazy(() => import("./components/Legal").then((module) => ({ default: module.LegalPage })));
+const TwoFactorSetupPage = lazy(() => import("./components/TwoFactor"));
+const page = (element: ReactNode) => <Suspense fallback={<Loading />}>{element}</Suspense>;
 
 export default function App() {
   return (
@@ -248,22 +252,22 @@ function Screens() {
 
   // The privacy policy and terms are open to everyone, signed in or not.
   if (route.path === "/privacy" || route.path === "/terms") {
-    return <LegalPage key={route.path} name={route.path === "/privacy" ? "privacy" : "terms"} />;
+    return page(<LegalPage key={route.path} name={route.path === "/privacy" ? "privacy" : "terms"} />);
   }
 
   // A customer's "How did we do?" link: no sign-in, whoever is signed in on this browser.
   if (route.path.startsWith("/feedback/")) {
-    return <Feedback token={route.path.slice("/feedback/".length)} />;
+    return page(<Feedback token={route.path.slice("/feedback/".length)} />);
   }
 
   // Two-step sign-in comes before anything else in the app, paying for a plan included.
   if (user?.two_factor_setup_needed && !["/verify", "/join", "/reset"].includes(route.path)) {
-    return <TwoFactorSetupPage onDone={updateUser} onLogout={logout} />;
+    return page(<TwoFactorSetupPage onDone={updateUser} onLogout={logout} />);
   }
 
   // Paying for a plan happens on its own page, after signup or from Billing.
   if (route.path.startsWith("/checkout/")) {
-    return (
+    return page(
       <Checkout
         reference={route.path.slice("/checkout/".length)}
         user={user}
@@ -277,7 +281,7 @@ function Screens() {
 
   // Links from emails work whether or not someone is signed in on this browser.
   if (route.path === "/verify") {
-    return <VerifyEmail token={route.query.get("token") || ""} user={user} onVerified={updateUser} />;
+    return page(<VerifyEmail token={route.query.get("token") || ""} user={user} onVerified={updateUser} />);
   }
   if (route.path === "/join" || route.path === "/reset") {
     return (
@@ -297,7 +301,7 @@ function Screens() {
       return <Login done={afterLogin} />;
     }
     if (route.path === "/signup") {
-      return (
+      return page(
         <Signup
           query={route.query}
           onSignedIn={(newUser, checkoutUrl) => {
@@ -309,7 +313,7 @@ function Screens() {
         />
       );
     }
-    return (
+    return page(
       <Home
         onDemo={(demoUser) => {
           saveSession(demoUser);
@@ -389,7 +393,7 @@ function Screens() {
         <UpdateBanner />
         <OfflineNotice />
         <div id="content" tabIndex={-1}>
-          {dashboard}
+          {page(dashboard)}
         </div>
         {user.demo_until && (
           <DemoBar

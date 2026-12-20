@@ -36,6 +36,8 @@ ACTIONS = {
     "plan_renewal_on",
     "plan_changed",
     "data_exported",
+    "own_data_exported",
+    "deletion_asked",
     "report_exported",
     "api_key_created",
     "api_key_revoked",

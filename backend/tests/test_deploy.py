@@ -1,5 +1,6 @@
 """Running in production: staging without keys, the health check, the web app on the same site,
 the daily run, and backups that really restore."""
+import gzip
 import os
 import shutil
 import subprocess
@@ -95,6 +96,12 @@ def test_the_web_app_is_served_from_the_same_site(tmp_path):
     asset = client.get("/assets/index-abc123.js")
     assert asset.status_code == 200 and "immutable" in asset.headers["Cache-Control"] and "max-age=31536000" in asset.headers["Cache-Control"]
     assert "no-cache" not in asset.headers["Cache-Control"]
+    # Compressed for browsers that accept it, the same file underneath.
+    packed = client.get("/assets/index-abc123.js", headers={"Accept-Encoding": "gzip"})
+    assert packed.headers["Content-Encoding"] == "gzip" and "immutable" in packed.headers["Cache-Control"]
+    assert gzip.decompress(packed.data) == b"console.log(1)" and packed.mimetype == "text/javascript"
+    (tmp_path / "outside.js").write_text("secret")
+    assert b"secret" not in client.get("/assets/../../outside.js", headers={"Accept-Encoding": "gzip"}).data
     # The service worker is always checked, so phones find new versions.
     assert "no-cache" in client.get("/sw.js").headers["Cache-Control"]
     # Any other path is the page (its own routes come after "#"); the API stays the API.
@@ -193,3 +200,12 @@ def test_error_reports_leave_out_personal_data(tmp_path, monkeypatch):
     create_app({"SQLALCHEMY_DATABASE_URI": f"sqlite:///{tmp_path / 'sentry.db'}", "TESTING": True, "SENTRY_DSN": "https://key@o1.ingest.sentry.io/1"})
     assert sent["dsn"] == "https://key@o1.ingest.sentry.io/1" and sent["release"] == "dev"
     assert sent["send_default_pii"] is False and sent["max_request_body_size"] == "never" and sent["include_local_variables"] is False
+
+
+def test_security_txt_is_served_only_when_a_contact_is_set():
+    from app import create_app
+
+    assert create_app().test_client().get("/.well-known/security.txt").status_code == 404
+    answer = create_app({"SECURITY_CONTACT": "security@example.test"}).test_client().get("/.well-known/security.txt")
+    assert answer.status_code == 200 and answer.mimetype == "text/plain"
+    assert "Contact: mailto:security@example.test" in answer.get_data(as_text=True) and "Expires: " in answer.get_data(as_text=True)
