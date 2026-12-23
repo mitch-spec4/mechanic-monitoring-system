@@ -448,7 +448,6 @@ SW = {
     "Reviews": "Tathmini",
     "Insights for {company}": "Takwimu za {company}",
     "Technicians": "Mafundi",
-    "Page": "Ukurasa",
     "Per page": "Kwa kila ukurasa",
     # Routes and job costing
     "Where technicians start": "Mahali mafundi wanapoanzia",
@@ -912,4 +911,12 @@ SW = {
     "{name} asked for their account and personal data to be deleted. Remove them under Team or Customers, or reply to them.": "{name} ameomba akaunti yake na taarifa zake binafsi zifutwe. Mwondoe kwenye Timu au Wateja, au umjibu.",
     "Your request was sent to the company's managers.": "Ombi lako limetumwa kwa wasimamizi wa kampuni.",
     "Reply STOP to stop these texts.": "Jibu ACHA kusitisha ujumbe huu.",
+    "Feature or page": "Kipengele au ukurasa",
+    "Problem reports aren't set up yet. Please tell your manager.": "Kuripoti matatizo bado hakujawekwa. Tafadhali mwambie msimamizi wako.",
+    "Severity": "Uzito",
+    "Steps to repeat it": "Hatua za kulirudia",
+    "What happened": "Kilichotokea",
+    "What you expected": "Ulichotarajia",
+    "Thanks. Your report was sent to support.": "Asante. Ripoti yako imetumwa kwa msaada.",
+    "Page": "Ukurasa",
 }

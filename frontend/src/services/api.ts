@@ -302,6 +302,8 @@ export const saveLanguage = (language: string) => patch<Signed>("/users/me", { l
 export const saveEmailNotices = (emailNotices: boolean) => patch<Signed>("/users/me", { email_notices: emailNotices });
 export const myData = () => api<Record<string, unknown>>("/users/me/export");
 export const askToDeleteMe = () => post<Message>("/users/me/deletion-request", {});
+export type ProblemReport = { feature: string; severity: string; actual: string; steps: string; expected: string; page: string };
+export const reportProblem = (report: ProblemReport) => post<Message>("/users/me/problem-report", report);
 
 // Company settings (managers): time zone, currency, units, the company's language and booking
 /** When customers can book visits: ISO weekdays (1 = Monday), opening hours, lengths in minutes. */

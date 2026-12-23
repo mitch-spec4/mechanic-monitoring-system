@@ -116,3 +116,17 @@ test("technicians and customers don't see company settings", async ({ page }) =>
   await expect(page.locator(".settingsSection", { hasText: "Appearance" })).toBeVisible();
   await expect(page.locator(".settingsSection", { hasText: "Company settings" })).toHaveCount(0);
 });
+
+test("a technician reports a problem from Settings, without GitHub", async ({ page }) => {
+  const noErrors = failOnPageErrors(page);
+  await signIn(page, "brian@mechanicpro.test");
+  await openPage(page, "Settings");
+  const report = page.locator(".settingsSection", { hasText: "Report a problem" });
+  await report.getByLabel("Feature or page").fill("Worksheet photos");
+  await report.getByLabel("How bad is it?").selectOption("major");
+  await report.getByLabel("What happened").fill("The photo stayed on 'waiting' after I got signal back.");
+  await report.getByRole("button", { name: "Send report" }).click();
+  await expect(page.getByText("Thanks. Your report was sent to support.")).toBeVisible();
+  await expect(report.getByLabel("Feature or page")).toHaveValue("");
+  noErrors();
+});

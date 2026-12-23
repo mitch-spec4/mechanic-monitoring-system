@@ -24,7 +24,7 @@ import { setTheme, theme, THEMES, type Theme } from "../lib/theme";
 import { mark, t } from "../i18n";
 import { Loading } from "./States";
 import { TwoFactorSettings } from "./TwoFactor";
-import { CompanyDataSettings, MyDataSettings } from "./CompanyData";
+import { CompanyDataSettings, MyDataSettings, ReportProblem } from "./CompanyData";
 import Field from "./Field";
 import { MapPicker } from "./Maps";
 import "./Forms.css";
@@ -120,6 +120,7 @@ export default function SettingsPanel({ user, onUserChanged }: Props) {
       <ChangePassword />
       <TwoFactorSettings user={user} onUserChanged={onUserChanged} />
       <MyDataSettings user={user} />
+      <ReportProblem />
       {user.role === "boss" && <CompanyDataSettings user={user} onUserChanged={onUserChanged} />}
     </div>
   );

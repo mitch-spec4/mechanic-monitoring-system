@@ -179,6 +179,8 @@ def build_config():
         # Where people report security problems (an email address or an https:// page): served as
         # /.well-known/security.txt. Unset, that file is not served.
         "SECURITY_CONTACT": os.getenv("SECURITY_CONTACT", "").strip(),
+        # Where "Report a problem" (Settings) sends reports: the support inbox of whoever runs the app.
+        "SUPPORT_EMAIL": os.getenv("SUPPORT_EMAIL", "").strip(),
         "SMS_INBOUND_RATE_LIMIT": os.getenv("SMS_INBOUND_RATE_LIMIT", "120 per minute"),
         "WHATSAPP_TOKEN": os.getenv("WHATSAPP_TOKEN", "").strip(),
         "WHATSAPP_PHONE_ID": os.getenv("WHATSAPP_PHONE_ID", "").strip(),

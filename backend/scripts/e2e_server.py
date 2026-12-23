@@ -21,6 +21,7 @@ os.environ.update(
         # Emails go to the log; the tests read them back from /api/test/outbox to open their links.
         "EMAIL_BACKEND": "log",
         "TEST_OUTBOX": "1",
+        "SUPPORT_EMAIL": "support@mechanicpro.test",
     }
 )
 DB_PATH.unlink(missing_ok=True)

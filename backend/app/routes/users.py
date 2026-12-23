@@ -5,6 +5,7 @@ from flask import Blueprint, jsonify
 from sqlalchemy.exc import IntegrityError
 
 from app import db
+from app.models.company import Company
 from app.models.job import Job
 from app.models.security import AuditEvent, PasswordReset
 from app.models.user import User
@@ -140,6 +141,44 @@ def ask_for_deletion():
     audit.record("deletion_asked", user=user)
     db.session.commit()
     return jsonify(message=_("Your request was sent to the company's managers."))
+
+
+SEVERITIES = ("blocker", "major", "minor", "suggestion")
+
+
+@bp.post("/me/problem-report")
+@roles("boss", "mechanic", "customer")
+@limited("problem-report", "EXPORT_RATE_LIMIT")
+def report_problem():
+    """Anyone signed in reports a problem or suggestion from Settings, without GitHub: it goes to
+    the support inbox (SUPPORT_EMAIL) and into the company's activity log."""
+    from flask import current_app
+    from app.services.email import send_email
+
+    to = current_app.config.get("SUPPORT_EMAIL")
+    if not to:
+        return jsonify(error=_("Problem reports aren't set up yet. Please tell your manager.")), 503
+    user = current_user()
+    company = db.session.get(Company, user.company_id)
+    data = json_body()
+    report = {
+        "feature": text(data, "feature", "Feature or page", required=True, max_length=120),
+        "severity": choice(data, "severity", SEVERITIES, "Severity", default="minor"),
+        "actual": text(data, "actual", "What happened", required=True, max_length=2000),
+        "steps": text(data, "steps", "Steps to repeat it", max_length=2000) or "",
+        "expected": text(data, "expected", "What you expected", max_length=1000) or "",
+        "page": text(data, "page", "Page", max_length=200) or "",
+    }
+    lines = [f"{label}: {value}" for label, value in (
+        ("Date (UTC)", utcnow().strftime("%Y-%m-%d %H:%M")), ("Company", company.name if company else "-"),
+        ("From", f"{user.name} <{user.email}> ({user.role})"), ("Severity", report["severity"]), ("Feature or page", report["feature"]),
+        ("Page address", report["page"]), ("What happened", report["actual"]), ("Steps to repeat it", report["steps"]), ("What they expected", report["expected"]),
+    )]
+    lines.append("Reply to the reporter for a screenshot if it would help.")
+    send_email(to, f"[MechanicPro problem] {report['severity']}: {report['feature']}", "\n".join(lines), company_id=user.company_id)
+    audit.record("problem_reported", user=user, detail=f"{report['severity']}: {report['feature']}")
+    db.session.commit()
+    return jsonify(message=_("Thanks. Your report was sent to support."))
 
 
 @bp.patch("/<int:uid>")
