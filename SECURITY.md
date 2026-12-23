@@ -60,7 +60,8 @@ Severity is my judgement for this app, not a score from a scanner. "Cost" is whe
 | Colour contrast and control names failed WCAG AA | Medium (access) | Many pages | People with low vision or screen readers can't read or name parts of the app | Tokens and rules adjusted; names include the visible text | None | Fixed (automated checks only) |
 | Backups do nothing until the owner sets `BACKUP_*` secrets | **High** | `backup.yml`, `restore-test.yml` | A lost database has no copy | Both jobs now fail (red) every run until the secrets are set, instead of showing green | Small | **Open: owner sets the secrets** |
 | Privacy policy and terms are placeholders | **Blocker** | `backend/legal` | Collecting personal data without a lawful notice | Cannot be fixed in code: needs the owner's details and a lawyer | None | **Open: owner and lawyer** |
-| GitHub secret scanning, push protection and Dependabot are off; `main` has no branch protection | High | Repository settings | A leaked key goes unnoticed; a broken change can reach `main` | Settings the owner must change (no code change) | None | **Open: owner** |
+| GitHub secret scanning, push protection and Dependabot alerts are off; `main` has no branch protection | High | Repository settings | A leaked key goes unnoticed; a broken change can reach `main` | Settings the owner must change (no code change). Re-checked 23 December 2026: all still off. These settings can't be changed from Claude's session (GitHub API refused) | None | **Open: owner** |
+| Photos, videos and documents aren't in the database backups | High | File bucket | Deleting or losing the bucket loses every photo and signature | Owner: turn on the provider's copy or versioning for the bucket, or sync it to a second bucket daily | None | **Open: owner** |
 | The git history holds a vendored virtual environment from early commits | Low | History | Third-party files only; no secrets found | Left as is: rewriting history would break every merged pull request | None | Accepted |
 
 ## Not verified
@@ -69,7 +70,7 @@ Each of these could not be checked from here and is not counted as passed:
 
 - A test by anyone outside the project: no outside penetration test, no scanner (such as OWASP ZAP) run against a deployed copy, no load test.
 - A deployed instance: HTTPS and the domain, the production environment settings, email delivery (SPF, DKIM, DMARC), Sentry alerts, uptime monitoring and billing alerts.
-- A real backup restored into a fresh database.
+- Backups of the production database (their secrets aren't set). The backup and restore themselves were verified on a throwaway Postgres 16 database on 23 December 2026: [BACKUP_RESTORE_VERIFICATION.md](BACKUP_RESTORE_VERIFICATION.md).
 - Real phones (Android and iPhone), the offline queue on a bad network, a screen reader.
 - Payments with real money (and refunds, VAT); live keys are refused by the app for now.
 - Whether the privacy policy, terms and the app's handling meet Kenya's Data Protection Act (or any other law).
