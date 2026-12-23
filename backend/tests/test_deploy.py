@@ -209,3 +209,29 @@ def test_security_txt_is_served_only_when_a_contact_is_set():
     answer = create_app({"SECURITY_CONTACT": "security@example.test"}).test_client().get("/.well-known/security.txt")
     assert answer.status_code == 200 and answer.mimetype == "text/plain"
     assert "Contact: mailto:security@example.test" in answer.get_data(as_text=True) and "Expires: " in answer.get_data(as_text=True)
+
+
+@pytest.mark.parametrize("keep_days, left", [("30", 3), ("-1", 1)])
+def test_backups_go_to_the_bucket_and_old_copies_are_removed(monkeypatch, keep_days, left):
+    """Uploaded off the server; copies older than BACKUP_KEEP_DAYS go, and never the new one.
+    (keep -1 makes every earlier copy "old": the bucket can't be given back-dated files.)"""
+    import boto3
+    from moto import mock_aws
+
+    from scripts import backup
+
+    monkeypatch.setattr(backup, "dump", lambda url, path: Path(path).write_bytes(b"PGDMP"))
+    for key, value in {"DATABASE_URL": "postgresql://db/live", "BACKUP_BUCKET": "mp-backups", "BACKUP_KEEP_DAYS": keep_days, "BACKUP_REGION": "us-east-1",
+                       "BACKUP_ACCESS_KEY_ID": "test", "BACKUP_SECRET_ACCESS_KEY": "test"}.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.delenv("BACKUP_ENDPOINT_URL", raising=False)
+    with mock_aws():
+        s3 = boto3.client("s3", region_name="us-east-1")
+        s3.create_bucket(Bucket="mp-backups")
+        for old in ("backups/mechanicpro-20260101-000000.dump", "backups/mechanicpro-20260102-000000.dump"):
+            s3.put_object(Bucket="mp-backups", Key=old, Body=b"PGDMP")
+        s3.put_object(Bucket="mp-backups", Key="photos/kept.jpg", Body=b"x")
+        backup.main()
+        keys = [item["Key"] for item in s3.list_objects_v2(Bucket="mp-backups", Prefix="backups/")["Contents"]]
+        assert len(keys) == left and any(key > "backups/mechanicpro-2026010" + "2" for key in keys)
+        assert s3.get_object(Bucket="mp-backups", Key="photos/kept.jpg")["Body"].read() == b"x"
