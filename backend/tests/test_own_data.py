@@ -31,10 +31,11 @@ def test_technicians_and_customers_ask_to_be_deleted_and_managers_are_told(clien
 
 def test_anyone_signed_in_reports_a_problem_to_support(app, client, auth, data):
     report = {"feature": "Worksheet", "severity": "major", "actual": "Photos did not upload", "steps": "Add a photo offline", "page": "#/jobs/1"}
-    assert client.post("/api/users/me/problem-report", json=report, headers=auth("mech@acme.test")).status_code == 503
-    app.config["SUPPORT_EMAIL"] = "support@mechanicpro.test"
     box = app.extensions["email"].outbox
     box.clear()
+    unset = client.post("/api/users/me/problem-report", json=report, headers=auth("mech@acme.test"))
+    assert unset.status_code == 200 and "activity log" in unset.get_json()["message"] and not box
+    app.config["SUPPORT_EMAIL"] = "support@mechanicpro.test"
     assert client.post("/api/users/me/problem-report", json={"feature": "Jobs"}, headers=auth("mech@acme.test")).status_code == 400
     assert client.post("/api/users/me/problem-report", json={**report, "severity": "urgent!"}, headers=auth("mech@acme.test")).status_code == 400
     for email in ("mech@acme.test", "cust@acme.test", "boss@acme.test"):
@@ -42,5 +43,6 @@ def test_anyone_signed_in_reports_a_problem_to_support(app, client, auth, data):
     assert len(box) == 3 and box[0]["To"] == "support@mechanicpro.test" and box[0]["Subject"] == "[MechanicPro problem] major: Worksheet"
     body = box[0].get_content()
     assert "<mech@acme.test> (mechanic)" in body and "Photos did not upload" in body and "Add a photo offline" in body
-    assert AuditEvent.query.filter_by(action="problem_reported").count() == 3
+    assert AuditEvent.query.filter_by(action="problem_reported").count() == 4
+    assert AuditEvent.query.filter_by(action="problem_reported").first().detail == "major: Worksheet: Photos did not upload"
     assert client.post("/api/users/me/problem-report", json=report).status_code == 401

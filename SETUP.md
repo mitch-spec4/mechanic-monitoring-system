@@ -559,7 +559,7 @@ All backend settings live in `backend/.env` (see `backend/.env.example`).
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | | Twilio's account and token |
 | `SMS_INBOUND_TOKEN` | | 24+ random characters: turns on the address for STOP/START replies (see Text messages) |
 | `SECURITY_CONTACT` | | An email address or `https://` page for reporting security problems; served at `/.well-known/security.txt`. Unset, that file isn't served |
-| `SUPPORT_EMAIL` | | The inbox that gets **Settings → Report a problem** reports (who, company, severity, what happened, steps). Set it before a pilot; unset, the form tells people reporting isn't set up |
+| `SUPPORT_EMAIL` | | The inbox that gets **Settings → Report a problem** reports (who, company, severity, what happened, steps). Set it before a pilot; unset, reports are kept only in the company's activity log (the first 300 characters) |
 | `AUTOMATION_HOURLY_LIMIT` | `200` | Workflow automation runs per company an hour; more are logged as held back |
 | `FEEDBACK_RATE_LIMIT` | `20 per hour` | Wrong customer feedback links per IP. Stored in the database |
 | `LOGIN_RATE_LIMIT` | `10 per minute;50 per hour` | Failed sign-ins per IP and per email; invitation and reset attempts per IP. Stored in the database |

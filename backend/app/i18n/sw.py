@@ -912,7 +912,7 @@ SW = {
     "Your request was sent to the company's managers.": "Ombi lako limetumwa kwa wasimamizi wa kampuni.",
     "Reply STOP to stop these texts.": "Jibu ACHA kusitisha ujumbe huu.",
     "Feature or page": "Kipengele au ukurasa",
-    "Problem reports aren't set up yet. Please tell your manager.": "Kuripoti matatizo bado hakujawekwa. Tafadhali mwambie msimamizi wako.",
+    "Thanks. Your report is saved in the company's activity log; support email isn't set up yet.": "Asante. Ripoti yako imehifadhiwa kwenye kumbukumbu za shughuli za kampuni; barua pepe ya msaada bado haijawekwa.",
     "Severity": "Uzito",
     "Steps to repeat it": "Hatua za kulirudia",
     "What happened": "Kilichotokea",

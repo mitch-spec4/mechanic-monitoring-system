@@ -151,13 +151,11 @@ SEVERITIES = ("blocker", "major", "minor", "suggestion")
 @limited("problem-report", "EXPORT_RATE_LIMIT")
 def report_problem():
     """Anyone signed in reports a problem or suggestion from Settings, without GitHub: it goes to
-    the support inbox (SUPPORT_EMAIL) and into the company's activity log."""
+    the support inbox (SUPPORT_EMAIL, when set) and always into the company's activity log."""
     from flask import current_app
     from app.services.email import send_email
 
     to = current_app.config.get("SUPPORT_EMAIL")
-    if not to:
-        return jsonify(error=_("Problem reports aren't set up yet. Please tell your manager.")), 503
     user = current_user()
     company = db.session.get(Company, user.company_id)
     data = json_body()
@@ -175,9 +173,12 @@ def report_problem():
         ("Page address", report["page"]), ("What happened", report["actual"]), ("Steps to repeat it", report["steps"]), ("What they expected", report["expected"]),
     )]
     lines.append("Reply to the reporter for a screenshot if it would help.")
-    send_email(to, f"[MechanicPro problem] {report['severity']}: {report['feature']}", "\n".join(lines), company_id=user.company_id)
-    audit.record("problem_reported", user=user, detail=f"{report['severity']}: {report['feature']}")
+    if to:
+        send_email(to, f"[MechanicPro problem] {report['severity']}: {report['feature']}", "\n".join(lines), company_id=user.company_id)
+    audit.record("problem_reported", user=user, detail=f"{report['severity']}: {report['feature']}: {report['actual']}")
     db.session.commit()
+    if not to:
+        return jsonify(message=_("Thanks. Your report is saved in the company's activity log; support email isn't set up yet."))
     return jsonify(message=_("Thanks. Your report was sent to support."))
 
 

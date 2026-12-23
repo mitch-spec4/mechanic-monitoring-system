@@ -14,9 +14,9 @@ Anyone (manager, technician or customer) opens **Settings → Report a problem**
 | Steps to repeat it (optional) | Took two photos offline, drove back to town |
 | What you expected (optional) | The photos upload when there's signal |
 
-The app adds who sent it, their role, the company, the date and the page. The report goes by email to the support inbox (`SUPPORT_EMAIL`) and into the company's activity log. Support replies by email if a screenshot would help. No GitHub account or developer tools are needed.
+The app adds who sent it, their role, the company, the date and the page. The report goes by email to the support inbox (`SUPPORT_EMAIL`), and a short copy goes into the company's activity log. Support replies by email if a screenshot would help. No GitHub account or developer tools are needed.
 
-**Owner, before the pilot:** set `SUPPORT_EMAIL` on Render. Until it's set, the form tells people reporting isn't set up.
+**Owner, before the pilot:** set `SUPPORT_EMAIL` on Render. Until it's set, reports are kept only in the company's activity log (shortened to 300 characters), where only its managers see them.
 
 ## For the owner: triage
 
