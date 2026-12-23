@@ -1,4 +1,4 @@
-Version: draft-2
+Version: draft-3
 
 # Terms of service
 
@@ -23,6 +23,10 @@ The software lets a service company write quotations and invoices and record pay
 ## Your data
 
 The service company owns the data it enters and is responsible for having the right to use it (including its customers' and technicians' details and any location data it collects, which needs the person's agreement). We process it to run the service, as described in the privacy policy. A manager can export all of a company's data and can ask to delete the company; deletion happens after a 30-day wait.
+
+## Our software
+
+The MechanicPro software, its design, name and logo belong to us. Using the service gives you a right to use it while your company's plan is active; it does not give you any ownership of the software. You may not copy, resell, rebrand or reverse-engineer it, or use it to build a competing product. Ideas or feedback you send us may be used to improve the service.
 
 ## Acceptable use
 

@@ -38,6 +38,7 @@ ACTIONS = {
     "data_exported",
     "own_data_exported",
     "deletion_asked",
+    "problem_reported",
     "report_exported",
     "api_key_created",
     "api_key_revoked",

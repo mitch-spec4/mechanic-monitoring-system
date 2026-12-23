@@ -2,7 +2,7 @@
 # Works on Render (render.yaml), Railway, Fly.io or any server with Docker. See SETUP.md, Deploying.
 
 # 1. The web app.
-FROM node:20-slim AS web
+FROM node:24-slim AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund

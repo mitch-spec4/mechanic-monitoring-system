@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { AlertTriangle, Download, History, Trash2 } from "lucide-react";
-import { activity, askToDeleteMe, cancelCompanyDeletion, company, deleteCompany, exportData, myData, SESSION_EXPIRED_EVENT, type User } from "../services/api";
+import { AlertTriangle, Download, History, LifeBuoy, Trash2 } from "lucide-react";
+import { activity, askToDeleteMe, cancelCompanyDeletion, company, deleteCompany, exportData, myData, reportProblem, SESSION_EXPIRED_EVENT, type User } from "../services/api";
 import { errorMessage, formatDate, formatDateTime } from "../lib/format";
 import { confirmAction, toast } from "./Feedback";
 import { EmptyState, Loading } from "./States";
@@ -11,6 +11,7 @@ import Field from "./Field";
 // The server logs short codes; each reader sees them in their own language.
 const ACTIONS: Record<string, string> = {
   sign_in: mark("Signed in"),
+  problem_reported: mark("Reported a problem"),
   sign_in_failed: mark("Wrong password or code"),
   account_locked: mark("Account locked after too many wrong tries"),
   password_changed: mark("Changed their password"),
@@ -299,5 +300,66 @@ export function DeletionBanner({ user, onUserChanged }: { user: User; onUserChan
       </span>
       <CancelDeletion user={user} onUserChanged={onUserChanged} />
     </div>
+  );
+}
+
+const SEVERITIES = [
+  ["blocker", mark("It stops my work")],
+  ["major", mark("Serious, but I can work around it")],
+  ["minor", mark("Small problem")],
+  ["suggestion", mark("Suggestion")],
+] as const;
+
+/** Anyone reports a problem or an idea to support, without GitHub or developer tools. */
+export function ReportProblem() {
+  const empty = { feature: "", severity: "minor", actual: "", steps: "", expected: "" };
+  const [form, setForm] = useState(empty);
+  const [busy, setBusy] = useState(false);
+  const set = (key: keyof typeof empty) => (event: { target: { value: string } }) => setForm({ ...form, [key]: event.target.value });
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    try {
+      toast((await reportProblem({ ...form, page: window.location.hash })).message);
+      setForm(empty);
+    } catch (problem) {
+      toast(errorMessage(problem), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="settingsSection" aria-labelledby="settings-report">
+      <h3 id="settings-report">
+        <LifeBuoy size={16} /> {t("Report a problem")}
+      </h3>
+      <p className="muted">{t("Something broken, confusing or missing? Tell support here. They may reply by email for a screenshot.")}</p>
+      <form onSubmit={send}>
+        <Field label={t("Feature or page")}>
+          <input value={form.feature} onChange={set("feature")} maxLength={120} placeholder={t("For example: worksheet photos")} required />
+        </Field>
+        <Field label={t("How bad is it?")}>
+          <select value={form.severity} onChange={set("severity")}>
+            {SEVERITIES.map(([value, label]) => (
+              <option key={value} value={value}>
+                {t(label)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t("What happened")}>
+          <textarea value={form.actual} onChange={set("actual")} maxLength={2000} rows={3} required />
+        </Field>
+        <Field label={t("Steps to repeat it")} optional>
+          <textarea value={form.steps} onChange={set("steps")} maxLength={2000} rows={3} />
+        </Field>
+        <Field label={t("What you expected")} optional>
+          <textarea value={form.expected} onChange={set("expected")} maxLength={1000} rows={2} />
+        </Field>
+        <button className="primary" disabled={busy}>
+          {t("Send report")}
+        </button>
+      </form>
+    </section>
   );
 }
