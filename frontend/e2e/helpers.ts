@@ -159,7 +159,8 @@ export async function confirmDialog(page: Page, button: string | RegExp) {
 /** Fail the test on uncaught page errors. */
 export function failOnPageErrors(page: Page) {
   const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  // WebKit reports a request cancelled by sign-out or navigation as "... due to access control checks".
+  page.on("pageerror", (error) => { if (!error.message.endsWith("due to access control checks.")) errors.push(error.message); });
   return () => expect(errors, "uncaught page errors").toEqual([]);
 }
 

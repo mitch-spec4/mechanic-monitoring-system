@@ -1,5 +1,5 @@
 """Workflow automations: rules, conditions, actions, the log, and the safety limits."""
-from datetime import date, timedelta
+from datetime import timedelta
 
 import pytest
 
@@ -7,6 +7,7 @@ from app import db
 from app.models import Company, Job, Machine, Notification, Subscription
 from app.models.automation import AutomationRule, AutomationRun
 from app.services import automations
+from app.services.equipment import company_today
 from conftest import SIGNED
 
 
@@ -130,7 +131,7 @@ def test_a_failed_action_is_logged_and_changes_nothing(client, auth, data, busin
 def test_overdue_runs_once_per_job(client, auth, data, business):
     add_rule(client, auth, trigger="job_overdue", action="notify_role", params={"message": "{job} is late"})
     job = db.session.get(Job, data["job"])
-    job.due_date = date.today() - timedelta(days=3)
+    job.due_date = company_today(db.session.get(Company, job.company_id)) - timedelta(days=3)
     db.session.commit()
     assert automations.daily()["overdue"] == 1
     assert automations.daily()["overdue"] == 0
@@ -140,7 +141,7 @@ def test_overdue_runs_once_per_job(client, auth, data, business):
 def test_tomorrows_jobs(client, auth, data, business, outbox):
     add_rule(client, auth, trigger="visit_tomorrow", action="email_staff", params={"to": "technician", "message": "Tomorrow: {job} ({equipment})"})
     job = db.session.get(Job, data["job"])
-    job.due_date = date.today() + timedelta(days=1)
+    job.due_date = company_today(db.session.get(Company, job.company_id)) + timedelta(days=1)
     db.session.commit()
     assert automations.daily()["tomorrow"] == 1
     assert outbox[-1]["To"] == "mech@acme.test"

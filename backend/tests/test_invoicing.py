@@ -5,6 +5,8 @@ import pytest
 from app import db
 from app.models.customer import Customer
 from app.models.invoicing import Invoice
+from app.models import Company
+from app.services.equipment import company_today
 from app.utils.time import utcnow
 
 LINES = [{"description": "Call-out", "quantity": "1", "unit_price": "2000"}, {"description": "Labour", "quantity": "2.5", "unit_price": "1500.50"}]
@@ -105,7 +107,7 @@ def test_payments_add_up_and_cannot_overpay_or_repeat(client, auth, data):
     assert client.post(url, json={"amount": "5000", "method": "Cash"}, headers=boss).status_code == 409  # more than owed
     assert client.post(url, json={"amount": "10", "method": "Barter"}, headers=boss).status_code == 400
     assert client.post(url, json={"amount": "0", "method": "Cash"}, headers=boss).status_code == 400
-    tomorrow = (utcnow().date() + timedelta(days=1)).isoformat()
+    tomorrow = (company_today(db.session.get(Company, data["acme"])) + timedelta(days=1)).isoformat()
     assert client.post(url, json={"amount": "10", "method": "Cash", "paid_on": tomorrow}, headers=boss).status_code == 400
     done = client.post(url, json={"amount": "4751.25", "method": "Bank transfer"}, headers=boss).get_json()["invoice"]
     assert (done["payment_status"], done["balance_cents"]) == ("Paid", 0)
@@ -198,7 +200,7 @@ def test_the_activity_log_notes_money_events_and_customers_are_told(client, auth
 
 def test_the_dashboard_counts_billing_collected_owed_and_quote_answers(client, auth, data):
     boss, customer = auth("boss@acme.test"), auth("cust@acme.test")
-    today = utcnow().date()
+    today = company_today(db.session.get(Company, data["acme"]))
     late = (today - timedelta(days=2)).isoformat()
     first = make_issued_invoice(client, boss, data, due_on=late)  # 5,751.25 owed, overdue
     second = make_issued_invoice(client, boss, data)
