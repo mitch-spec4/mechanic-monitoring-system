@@ -12,7 +12,7 @@ It becomes **READY WITH DOCUMENTED LIMITATIONS** when the five items under *Owne
 
 ## 2–3. Issues found and fixed
 
-All 18 are in [PRE_PILOT_AUDIT.md](PRE_PILOT_AUDIT.md). Fixed on branch `pre-pilot`:
+All 19 are in [PRE_PILOT_AUDIT.md](PRE_PILOT_AUDIT.md). Fixed on branch `pre-pilot`:
 
 | Commit | Change |
 | --- | --- |
@@ -22,6 +22,7 @@ All 18 are in [PRE_PILOT_AUDIT.md](PRE_PILOT_AUDIT.md). Fixed on branch `pre-pil
 | `c58144f` | Vite 6.4.6 (critical dev-server advisory) |
 | `eebec26` | Onboarding, training, feedback and backup-evidence docs; four-week pilot plan |
 | `6e53008` | Node 24 LTS in the image and CI; this audit |
+| PP-19, after the audit | Payments, invoices and quotes use the company's own date, not UTC's |
 
 ## 4–6. Files, migrations, tests
 
@@ -34,7 +35,7 @@ All 18 are in [PRE_PILOT_AUDIT.md](PRE_PILOT_AUDIT.md). Fixed on branch `pre-pil
 | Suite | Result |
 | --- | --- |
 | Backend, SQLite (`pytest -n 4`) | **1,476 passed, 0 failed, 1 skipped** (the Postgres-only backup test) |
-| Backend, Postgres 16 (`TEST_DATABASE_URL`, no parallelism) | **1,477 passed, 0 failed, 0 skipped** in 14 min 46 s, on the code at `a3f0877` (later commits change only Docker, CI and docs). The backup-and-restore test ran and passed |
+| Backend, Postgres 16 (`TEST_DATABASE_URL`, no parallelism) | **1,477 passed, 0 failed, 0 skipped** in 14 min 46 s, on the code at `a3f0877`. The payment-date fix came later (PP-19) and has been run on SQLite only. The backup-and-restore test ran and passed |
 | Coverage, backend (line + branch) | **94%**: 12,037 statements (471 not run), 3,194 branches (339 partly). Auth 99%, jobs 98%, worksheet 96%, sync 96%, two-step sign-in 99%, users 100% |
 | Coverage, frontend | Not measured: the frontend has no unit tests; it's covered by the browser tests |
 | TypeScript, Kiswahili check, production build | Pass |
@@ -91,18 +92,18 @@ Use a throwaway company on the production address. Tick each item; any failure i
 
 [COMPANY_ONBOARDING.md](COMPANY_ONBOARDING.md), [MANAGER_TRAINING.md](MANAGER_TRAINING.md), [TECHNICIAN_TRAINING.md](TECHNICIAN_TRAINING.md), [PILOT_FEEDBACK.md](PILOT_FEEDBACK.md); the four weeks in [PILOT.md](PILOT.md).
 
-## Dependency updates (Dependabot, reviewed 23 Dec; the owner merges)
+## Dependency updates (Dependabot, reviewed 23 Dec; merged 25 Dec at the owner's request)
 
 | PR | Update | CI | Verdict |
 | --- | --- | --- | --- |
-| #45 | GitHub Actions group | Green | Merge |
-| #46 | npm group (fonts, idb, Playwright 1.66, types) | Green | Merge |
-| #49 | `@vitejs/plugin-basic-ssl` 2.3 (development only) | Green | Merge |
-| #52 | tzdata 2026.6 | Green | Merge |
-| #53 | cryptography 51 | Green | Merge |
-| #54 | gunicorn 27 | Green | Merge. Its one breaking change rejects unusual `Transfer-Encoding` headers, which the app doesn't use |
-| #55 | sentry-sdk 3 | Green | Merge. The test that strips personal data from error reports passes. Check that an error reaches Sentry after deploying |
-| #48 | vite-plugin-pwa 2 | Green (offline tests pass on every browser) | Merge, then re-check *Add to Home screen* on the phone |
+| #45 | GitHub Actions group | Green on a re-run (WebKit had failed on cancelled requests, a test problem since fixed) | **Merged** |
+| #46 | npm group (fonts, idb, Playwright 1.66, types) | Firefox failed twice, on different tests each time (4, then 2) | **Hold.** Probably timing with the Firefox that Playwright 1.66 installs; not confirmed |
+| #49 | `@vitejs/plugin-basic-ssl` 2.3 (development only) | Green | **Merged** |
+| #52 | tzdata 2026.6 | Green | **Merged** |
+| #53 | cryptography 51 | Green | **Merged** |
+| #54 | gunicorn 27 | Green | **Merged.** Its one breaking change rejects unusual `Transfer-Encoding` headers, which the app doesn't use |
+| #55 | sentry-sdk 3 | Green after a rebase | **Merged.** The test that strips personal data from error reports passes. Check that an error reaches Sentry after deploying |
+| #48 | vite-plugin-pwa 2 | Green (offline tests pass on every browser) | **Merged.** Re-check *Add to Home screen* on the phone |
 | #51 | Python group (14 packages) | Firefox invitation test failed twice | **Hold.** Merge the others first, then comment `@dependabot recreate` and see if Firefox passes |
 | #44 | Node 25 | Firefox flake | **Close:** Node 25 isn't a long-term-support release. Replaced by Node 24 on `pre-pilot` |
 | #47 | TypeScript 7 | Build fails | **Close** for now: the build tools don't support it yet |
