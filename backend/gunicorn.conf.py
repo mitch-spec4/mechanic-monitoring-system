@@ -11,6 +11,9 @@ threads = int(os.getenv("GUNICORN_THREADS", "4"))
 # for the daily run, which /api/cron/daily does in one request.
 timeout = int(os.getenv("GUNICORN_TIMEOUT", "180"))
 graceful_timeout = 30
+# Longer than the proxy in front keeps an idle connection. At gunicorn's 2 seconds, the proxy sometimes sends
+# a request down a connection the server is just closing, and the visitor gets an error.
+keepalive = 75
 # Access lines and errors to stdout and stderr, where the host keeps them. Who the client is comes
 # from the host's proxy (X-Forwarded-*): the app reads that itself, with TRUSTED_PROXY_COUNT.
 accesslog = "-"

@@ -68,7 +68,7 @@ Severity is my judgement for this app, not a score from a scanner. "Cost" is whe
 
 Each of these could not be checked from here and is not counted as passed:
 
-- A test by anyone outside the project: no outside penetration test, no scanner (such as OWASP ZAP) run against a deployed copy, no load test.
+- A test by anyone outside the project: no outside penetration test, no scanner (such as OWASP ZAP) run against a deployed copy, no load test of a deployed copy (a local one is in SETUP.md, *How many people it can carry*).
 - A deployed instance: HTTPS and the domain, the production environment settings, email delivery (SPF, DKIM, DMARC), Sentry alerts, uptime monitoring and billing alerts.
 - Backups of the production database (their secrets aren't set). The backup and restore themselves were verified on a throwaway Postgres 16 database on 23 December 2026: [BACKUP_RESTORE_VERIFICATION.md](BACKUP_RESTORE_VERIFICATION.md).
 - Real phones (Android and iPhone), the offline queue on a bad network, a screen reader.

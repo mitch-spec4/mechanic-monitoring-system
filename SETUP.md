@@ -820,6 +820,20 @@ To switch to production, on the **mechanicpro-settings** group (or the service's
 
 `SECRET_KEY` also encrypts the two-step sign-in keys: never change it once people have set up their phones (Render keeps the generated value; don't regenerate it).
 
+### How many people it can carry
+
+Measured on 26 December 2026 on a local copy, with processor and memory capped to Render's plan sizes: 20 companies, 30,000 jobs, and each person's screen refreshing on the app's own timers (30 and 60 seconds). These are read requests only: no photo uploads, no phones on slow networks, and Render's processors may be slower or faster. Treat them as a guide, not a promise.
+
+| App | Database | `WEB_CONCURRENCY` | People with the app open at once | Half of answers within | 95% within |
+| --- | --- | --- | --- | --- | --- |
+| 0.5 CPU, 512 MB (the blueprint) | 0.1 CPU, 256 MB (the blueprint) | 2 | **100** | 0.02 s | 0.5 s |
+| The same | The same | 2 | 200 | 0.3 s | 1.1 s |
+| The same | The same | 2 | 300: **too many** | 4 s | 11 s |
+| 1 CPU, 2 GB | 0.5 CPU, 1 GB | 4 | **500** | 0.03 s | 0.3 s |
+| 2 CPU, 4 GB | 1 CPU, 4 GB | 6 | **1,000** | 0.02 s | 0.15 s |
+
+The blueprint's sizes are enough for a pilot. The database runs out first: when screens turn slow, look at its CPU on Render, and move the app and the database up together. More than one copy of the app needs `STORAGE_BACKEND=s3` first (a Render service with a disk can't have two).
+
 ### Rolling back
 
 On the app's **Events**, pick an earlier deploy and **Rollback**. Migrations are not undone: they're written to work with the version before them (new columns are optional), so going back one version is safe. To undo a migration itself, run `flask --app run.py db downgrade` from the service's **Shell** first.
