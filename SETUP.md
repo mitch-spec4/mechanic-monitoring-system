@@ -840,9 +840,16 @@ Both are off (they say so and stop) until these repository secrets are set, unde
 | `BACKUP_ENDPOINT_URL` / `BACKUP_REGION` | As for [file storage](#file-storage): for R2, `https://<account-id>.r2.cloudflarestorage.com` and `auto` |
 | `BACKUP_ACCESS_KEY_ID` / `BACKUP_SECRET_ACCESS_KEY` | A key for that bucket only |
 
+Once uploads are in a bucket (`STORAGE_BACKEND=s3`), these copy the photos, videos and documents to the backup bucket each night too, under `files/`. A file deleted in the app is kept under `files-removed/` for `BACKUP_KEEP_DAYS`, then deleted:
+
+| Secret | What |
+| --- | --- |
+| `PHOTOS_BUCKET` / `PHOTOS_ENDPOINT_URL` / `PHOTOS_REGION` | The app's own `S3_BUCKET`, `S3_ENDPOINT_URL` and `S3_REGION` |
+| `PHOTOS_ACCESS_KEY_ID` / `PHOTOS_SECRET_ACCESS_KEY` | A **read-only** key for that bucket |
+
 Then run **Actions → Backup → Run workflow**, and after it **Restore test → Run workflow**, and check both pass. `BACKUP_KEEP_DAYS` (default 30) sets how long copies are kept.
 
-To restore for real: create a new database in Render, run `RESTORE_DATABASE_URL=<its URL> python scripts/restore_check.py` from `backend/` (it restores the newest copy and checks it; it refuses the live `DATABASE_URL`), then point the app's `DATABASE_URL` at it. The files on the app's disk (photos, videos, signatures) are not in these copies: Render snapshots the disk daily (**Disks** on the app, **Restore**), and a bucket keeps its own copies once uploads move to one.
+To restore for real: create a new database in Render, run `RESTORE_DATABASE_URL=<its URL> python scripts/restore_check.py` from `backend/` (it restores the newest copy and checks it; it refuses the live `DATABASE_URL`), then point the app's `DATABASE_URL` at it. While uploads are on the app's disk they are not in these copies: Render snapshots the disk daily (**Disks** on the app, **Restore**). Once they are in a bucket, the `PHOTOS_*` secrets above copy them, and to restore, copy everything under `files/` back into the app's bucket without that prefix.
 
 Locally, with Postgres: `python scripts/backup.py` writes a copy to `backend/backups/` (or `BACKUP_DIR`; git ignores both `backups/` and `*.dump` files), and `RESTORE_DATABASE_URL=... python scripts/restore_check.py` restores it. `tests/test_deploy.py` does exactly this against `TEST_DATABASE_URL`. Both scripts use the Postgres tools of the database's own version when they're installed (`/usr/lib/postgresql/16/bin` on Debian and Ubuntu, from `postgresql-client-16`), because a newer `pg_restore` can't restore into Postgres 16.
 

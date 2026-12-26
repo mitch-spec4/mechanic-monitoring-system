@@ -235,3 +235,52 @@ def test_backups_go_to_the_bucket_and_old_copies_are_removed(monkeypatch, keep_d
         keys = [item["Key"] for item in s3.list_objects_v2(Bucket="mp-backups", Prefix="backups/")["Contents"]]
         assert len(keys) == left and any(key > "backups/mechanicpro-2026010" + "2" for key in keys)
         assert s3.get_object(Bucket="mp-backups", Key="photos/kept.jpg")["Body"].read() == b"x"
+
+
+def test_photos_are_copied_to_the_backup_bucket_and_deleted_ones_set_aside(monkeypatch):
+    import boto3
+    from datetime import datetime, timedelta, timezone
+    from moto import mock_aws
+
+    from scripts import backup
+
+    now = datetime.now(timezone.utc)
+    with mock_aws():
+        s3 = boto3.client("s3", region_name="us-east-1")
+        for name in ("app-files", "mp-backups"):
+            s3.create_bucket(Bucket=name)
+
+        def copies(prefix):
+            return sorted(backup.listing(s3, "mp-backups", prefix))
+
+        def run(at=now):
+            backup.copy_files(s3, "app-files", s3, "mp-backups", 30, at)
+
+        s3.put_object(Bucket="app-files", Key="1/a.jpg", Body=b"one")
+        s3.put_object(Bucket="app-files", Key="1/b.jpg", Body=b"two")
+        run()
+        assert copies("files/") == ["1/a.jpg", "1/b.jpg"]
+        assert s3.get_object(Bucket="mp-backups", Key="files/1/a.jpg")["Body"].read() == b"one"
+
+        # Nothing new: nothing is downloaded again. A changed file is.
+        with monkeypatch.context() as patch:
+            patch.setattr(s3, "download_fileobj", lambda *args: pytest.fail("copied again"))
+            run()
+        s3.put_object(Bucket="app-files", Key="1/a.jpg", Body=b"changed")
+        run()
+        assert s3.get_object(Bucket="mp-backups", Key="files/1/a.jpg")["Body"].read() == b"changed"
+
+        # Deleted in the app: set aside, then really gone after the 30 days.
+        s3.delete_object(Bucket="app-files", Key="1/b.jpg")
+        run()
+        assert copies("files/") == ["1/a.jpg"] and copies("files-removed/") == ["1/b.jpg"]
+        run(now + timedelta(days=31))
+        assert copies("files-removed/") == []
+
+        # An emptied bucket stops the run and leaves the copies alone.
+        s3.delete_object(Bucket="app-files", Key="1/a.jpg")
+        with pytest.raises(SystemExit):
+            run()
+        assert copies("files/") == ["1/a.jpg"]
+        with pytest.raises(SystemExit):
+            backup.copy_files(s3, "mp-backups", s3, "mp-backups", 30, now)
