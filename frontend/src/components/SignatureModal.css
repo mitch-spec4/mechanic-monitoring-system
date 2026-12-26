@@ -403,7 +403,6 @@
 .signTool:hover:not(:disabled) {
   color: var(--sign);
   border-color: color-mix(in srgb, var(--sign) 40%, transparent);
-  transform: translateY(-1px);
 }
 .signTool:disabled {
   opacity: 0.45;
