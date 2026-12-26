@@ -10,7 +10,7 @@ What a manager does in MechanicPro day to day. About 45 minutes with the demo co
 
 ## Jobs
 
-- **Jobs → Create job:** customer, site, equipment, what's wrong, priority, technician and time. **Create & notify technician** tells them straight away.
+- **Jobs → Create job:** customer, site, equipment, what's wrong, priority, technician and time. **Create & notify technician** shows it to them in the app within about 30 seconds, if they have it open. The phone doesn't buzz when the app is closed: call them, or have an email sent each time (**Automations**, on the Business plan: *A job is assigned* → *Email staff*, the job's technician).
 - **Schedule:** who is doing what today and this week. Move a job by changing its technician or time.
 - **Reassign** a job by changing its technician. The job's history keeps who did what and when.
 - A job moves through its statuses in order: Pending → Assigned → Accepted → In Progress ⇄ Paused → Completed, or Cancelled. The app refuses any other change, such as completing a job that never started. Technicians can't cancel or decline: only managers can.
