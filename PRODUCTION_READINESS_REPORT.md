@@ -4,7 +4,7 @@
 
 The software is in a state to pilot: no open Critical or High code issues, verified company isolation, a backup and restore that works, and 94% backend test coverage. But four acceptance criteria depend on things only the owner can do, and none is done yet: **production deployment**, **email**, **production backups** and **the legal text**. Real-phone offline testing hasn't happened either.
 
-It becomes **READY WITH DOCUMENTED LIMITATIONS** when the five items under *Owner actions before day 1* are done and checked. The limitations that remain are listed at the end.
+It becomes **READY WITH DOCUMENTED LIMITATIONS** when the items under *Owner actions before day 1* are done and checked. The limitations that remain are listed at the end.
 
 ## 1. Starting condition
 
@@ -65,7 +65,8 @@ Verified on a throwaway database, not yet in production (PP-01). Photos and docu
 3. **Backups:** the `BACKUP_*` secrets; run *Backup* and *Restore test* until both are green; protect the photo bucket (PP-02).
 4. **Legal:** fill in the 16 placeholders; have a lawyer review; ODPC registration if required.
 5. **Settings:** `SUPPORT_EMAIL`, `SECURITY_CONTACT`; GitHub secret scanning, push protection, Dependabot alerts and branch protection on `main`.
-6. **Phone check** (below) on at least one real Android phone.
+6. **Maps:** choose a tile provider whose terms cover commercial use and set `VITE_MAP_TILE_URL` (SETUP.md, *Maps*). OpenStreetMap's own server, the default, can withdraw access at any time.
+7. **Phone check** (below) on at least one real Android phone.
 
 ### Phone check (real Android phone, Chrome, about 30 minutes)
 
@@ -84,6 +85,7 @@ Use a throwaway company on the production address. Tick each item; any failure i
 
 - No outside penetration test; no load test against production.
 - Firefox invitation tests are flaky in CI (PP-14). The pilot's phones use Chrome.
+- No phone push notifications: a new job shows only while the app is open, unless the company adds an email rule (Automations, Business plan).
 - Uploaded files are checked by type, not scanned for viruses.
 - Kiswahili hasn't been checked by a fluent reader.
 - Problem reports have no in-app status screen. Status is tracked in GitHub issues (PILOT_FEEDBACK.md).
