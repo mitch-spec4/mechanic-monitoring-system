@@ -144,12 +144,23 @@ test("the whole job with no signal, sent once when it's back", async ({ page, co
     await route.fetch();
     await route.abort("connectionreset");
   });
+  // And of the answer to clocking in, only the first half arrives: that one is sent again too.
+  let clockIns = 0;
+  await page.route("**/api/shifts/clock-in", async (route) => {
+    clockIns += 1;
+    if (clockIns > 1) return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).slice(0, 12) });
+  });
   onlineAt = Date.now();
   await context.setOffline(false);
-  await expect.poll(() => dropped).toBe(true);
+  await expect.poll(() => clockIns).toBeGreaterThan(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(() => dropped, { timeout: 30_000 }).toBe(true);
   // The next try (when the signal comes back, or within 30 seconds).
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect(pill).toHaveText("All synced", { timeout: 30_000 });
+  expect(clockIns).toBe(2);
   await expect(sheet.locator(".waitingTag")).toHaveCount(0);
   await expect(sheet.locator(".jobStatusPill")).toHaveText("Completed");
 
@@ -175,6 +186,21 @@ test("the whole job with no signal, sent once when it's back", async ({ page, co
   await page.locator(".profileTrigger").click();
   await page.locator(".profileLogout").click();
   await expect(page.getByLabel("Email")).toBeVisible();
+});
+
+test("an answer cut off by a weak signal doesn't replace the work saved on the phone", async ({ page }) => {
+  await signIn(page, "mitch@mechanicpro.test");
+  const pill = page.getByTestId("sync-pill");
+  await expect(pill).toHaveText("All synced");
+  const job = page.locator(".pendingJob").first();
+  const title = (await job.locator("strong").first().textContent())!;
+
+  await page.route("**/api/jobs", (route) => route.fulfill({ contentType: "application/json", body: '{"jobs": [{"id": 1, "ti' }));
+  await Promise.all([page.waitForResponse("**/api/jobs"), page.reload()]);
+  await expect(job).toContainText(title);
+  await page.unroute("**/api/jobs");
+  await page.reload();
+  await expect(pill).toHaveText("All synced");
 });
 
 test("the manager sees work done offline with the time it happened", async ({ page }) => {
