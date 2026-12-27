@@ -6,6 +6,7 @@ changing where its forms post, and limits where the page may send data. Styles m
 app sets some on elements); images may come from any https site (map tiles, signed file addresses) and
 from data: and blob: (signatures, photo previews). When files live in a bucket (STORAGE_BACKEND=s3), the
 phone uploads straight to it with a signed address, so the bucket's address is allowed for connections.
+So is OpenFreeMap's, where the maps come from.
 
 Permissions-Policy turns off the phone features the app never uses, and keeps the ones it does (location
 for clock-in, camera for photos) to the app's own pages.
@@ -49,7 +50,7 @@ def content_security_policy(config):
         "img-src": "'self' data: blob: https:",
         "media-src": "'self' blob: https:",
         "font-src": "'self' data:",
-        "connect-src": " ".join(["'self'", *storage_origins(config)]),
+        "connect-src": " ".join(["'self'", "https://tiles.openfreemap.org", *storage_origins(config)]),
         "worker-src": "'self'",
         "manifest-src": "'self'",
         "object-src": "'none'",

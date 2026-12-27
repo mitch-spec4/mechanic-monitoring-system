@@ -169,14 +169,14 @@ Optional, off by default. Each company enters its own Safaricom Daraja details u
 
 ## Maps
 
-The maps (the team map, the pin pickers, the route plan) draw their pictures from a **tile server** that the visitor's browser asks directly. The default is OpenStreetMap's own server. That is fine for development and demos, but its usage policy rules out a busy production site, so **before the live site, choose a tile provider whose terms cover your use** (some are free up to a quota, some are paid) and set, as build settings:
+The maps (the team map, the pin pickers, the route plan) come from [OpenFreeMap](https://openfreemap.org), which the visitor's browser asks directly. It is free, needs no key or account, and allows business use. It makes no promise to stay up and can stop without notice; the pins still show without it, and so they do in a browser that can't draw it (no WebGL 2). To use a provider with a guarantee instead, set these build settings to its picture (raster) tiles:
 
 | Setting | What |
 | --- | --- |
 | `VITE_MAP_TILE_URL` | The provider's tile address, like `https://<provider>/{z}/{x}/{y}.png?key=<key>` |
 | `VITE_MAP_ATTRIBUTION` | The credit the provider asks for (HTML allowed), shown on the map |
 
-Empty means OpenStreetMap's own server. These are **build** settings (the Docker image and `npm run build` read them), so after changing them, redeploy. On Render they are the app's environment variables of the same names. They end up in the page for anyone to read, so use a key the provider lets you restrict to your own address. The page's content policy lets maps load from any `https` address.
+Empty means OpenFreeMap. These are **build** settings (the Docker image and `npm run build` read them), so after changing them, redeploy. On Render they are the app's environment variables of the same names. They end up in the page for anyone to read, so use a key the provider lets you restrict to your own address. The page's content policy lets maps load from any `https` address.
 
 Drive times are a separate service (OpenRouteService, above) with its own budgets: `ROUTING_COMPANY_LIMIT` and `ROUTING_SITE_LIMIT` (see Environment variables). At most 25 stops are sent in one call; a longer day, or a spent budget, gets straight-line estimates.
 
@@ -859,6 +859,6 @@ Locally, with Postgres: `python scripts/backup.py` writes a copy to `backend/bac
 
 - Never run `seed.py` in production. The demo company for **Try the demo** is created by the app itself, a fresh copy for each visitor, and the daily run deletes copies after 24 hours.
 - Replace the placeholder `backend/legal/privacy.md` and `backend/legal/terms.md` with your own, reviewed text.
-- Map tiles come from the free OpenStreetMap servers, which are not meant for heavy commercial use. Switch to a paid tile provider before launch.
+- The maps come from OpenFreeMap: free, business use allowed, no promise to stay up (see [Maps](#maps)).
 - Move uploads to a bucket (`STORAGE_BACKEND=s3`, see [File storage](#file-storage)) before running more than one copy of the app.
 - Never commit `.env` files; set the variables in your host's settings.

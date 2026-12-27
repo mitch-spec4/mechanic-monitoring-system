@@ -9,7 +9,7 @@ One Docker image (the web app and the API, served by gunicorn) on Render: the ap
 ## In order
 
 1. **Staging first.** A new blueprint starts as `APP_ENV=staging`: production's security, but email goes to the log and payments to a test checkout. Use it to try the app yourself. It is **not for real customers** (anyone can "pay" with a test card, and sign-in links are in the log).
-2. **Choose a map provider** before the live site, and set `VITE_MAP_TILE_URL` (and `VITE_MAP_ATTRIBUTION`) on the app: OpenStreetMap's own server is for development and demos (SETUP.md, Maps). These are build settings: save them, then redeploy.
+2. **Maps** need nothing: they come from OpenFreeMap, free. To use another provider, see SETUP.md, Maps.
 3. **Your domain**, with its `https` certificate (Render issues it); `APP_URL` and `CORS_ORIGINS` set to it, and the same `APP_URL` on the daily run.
 4. **Email**: the provider's domain verified (SPF and DKIM), `EMAIL_FROM` on it, and `SMTP_*` set. The app refuses to start in production without them.
 5. **Backups**: the `BACKUP_*` secrets on the GitHub repository, then run **Actions → Backup** and **Restore test** by hand and read the log. **Until the secrets are set both jobs fail (red) with "Backups are off"**; once set, check the step "Back up" ran.

@@ -97,9 +97,9 @@ def test_pages_carry_a_content_security_policy_and_every_answer_the_other_header
 
 
 def test_files_in_a_bucket_add_its_address_to_what_the_page_may_connect_to():
-    assert "connect-src 'self';" in content_security_policy({"STORAGE_BACKEND": "local"})
+    assert "connect-src 'self' https://tiles.openfreemap.org;" in content_security_policy({"STORAGE_BACKEND": "local"})
     r2 = content_security_policy({"STORAGE_BACKEND": "s3", "S3_ENDPOINT_URL": "https://abc123.r2.cloudflarestorage.com"})
-    assert "connect-src 'self' https://abc123.r2.cloudflarestorage.com https://*.abc123.r2.cloudflarestorage.com;" in r2
+    assert "connect-src 'self' https://tiles.openfreemap.org https://abc123.r2.cloudflarestorage.com https://*.abc123.r2.cloudflarestorage.com;" in r2
     assert "https://*.amazonaws.com" in content_security_policy({"STORAGE_BACKEND": "s3", "S3_ENDPOINT_URL": ""})
 
 

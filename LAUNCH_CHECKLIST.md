@@ -42,7 +42,7 @@ Everything to do before MechanicPro takes real customers. The steps are in [SETU
 ## Files and maps
 
 - [ ] Uploads: the 5 GB disk is enough for now, or `STORAGE_BACKEND=s3` with a private bucket and its CORS rule (SETUP.md, File storage). Required before running more than one copy of the app.
-- [ ] Map tiles from a paid provider (or an agreement with one): the free OpenStreetMap servers don't allow heavy commercial use.
+- [ ] The maps show streets (they come from OpenFreeMap; nothing to set up).
 - [ ] Optional: `ROUTING_API_KEY` for real drive times in route plans.
 
 ## Security

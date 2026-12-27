@@ -49,7 +49,7 @@ Passwords are hashed. Everyone signs in with a code from an authenticator app as
 | OpenRouteService | Driving times for route planning | Key stays on the server; a budget per company and per site; 25 points at most |
 | A customer's own server | Signed webhooks for job and request events | https only; the address is checked when saved and again when sent; no redirects; time limits |
 | Sentry | Error reports, if `SENTRY_DSN` is set | Stack trace and request path only: no cookies, body or visitor address |
-| Map tile server | The pictures the maps are made of, fetched by the visitor's browser | Configurable (`VITE_MAP_TILE_URL`); the default is OpenStreetMap's own server, for development |
+| OpenFreeMap | Which part of the map is being looked at, and the visitor's internet address: the browser fetches the map from it directly. Not the pins, names or jobs | `VITE_MAP_TILE_URL` uses another provider instead |
 
 ## Background work
 
