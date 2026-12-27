@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         map: [drawn, off]
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -25,6 +25,11 @@ jobs:
         working-directory: frontend
       - run: npx playwright install --with-deps webkit
         working-directory: frontend
-      - run: npx playwright test e2e/freeze.spec.ts --project=webkit --trace off --reporter=line
+      - run: |
+          [ "$MAP" = off ] && export VITE_MAP_TILE_URL="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" VITE_MAP_ATTRIBUTION=none
+          DEBUG=pw:api timeout 600 npx playwright test e2e/routes.spec.ts:57 --project=webkit --trace off --reporter=line --repeat-each=70 > /tmp/run.log 2>&1 || true
+          sed -i 's/\x1b\[[0-9;]*[mAK]//g' /tmp/run.log
+          echo "FREEZE $MAP: $(grep -cE 'POST /api/routes' /tmp/run.log || true) saved routes; $(grep -E '^ +[0-9]+ (passed|failed|did not run|flaky)' /tmp/run.log | tr '\n' ' ')"
+          grep -n 'Test timeout of' /tmp/run.log | head -3 | cut -d: -f1 | while read n; do echo "FREEZE steps before a failure:"; head -n $n /tmp/run.log | grep -E 'pw:api' | grep -v WebServer | tail -45 | cut -c1-230 | sed 's/^/FREEZE   /'; done
         working-directory: frontend
         env: { E2E_PYTHON: python, MAP: "${{ matrix.map }}" }
