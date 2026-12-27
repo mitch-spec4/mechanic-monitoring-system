@@ -56,7 +56,6 @@ body:has(.site) {
     box-shadow 0.2s;
 }
 .site .btn:hover:not(:disabled) {
-  transform: translateY(-2px);
 }
 .site .btn.primary {
   background: #2563eb;
@@ -477,7 +476,6 @@ body:has(.site) {
 }
 .site .demoChoice:hover:not(:disabled) {
   border-color: var(--blue);
-  transform: translateY(-2px);
 }
 .site .demoChoice:disabled {
   cursor: wait;
