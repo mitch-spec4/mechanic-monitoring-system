@@ -1313,6 +1313,7 @@ export const SW: Record<string, string> = {
   "The customer is offered times that fit it. Set it after the inspection.": "Mteja hupewa muda unaotosha kwa hili. Liweke baada ya ukaguzi.",
   "The customer picks a time for the work itself, as long as the service takes.": "Mteja huchagua muda wa kazi yenyewe, kwa muda ambao huduma inachukua.",
   "The download failed. Check your connection and try again.": "Upakuaji umeshindikana. Angalia mtandao wako kisha ujaribu tena.",
+  "The connection dropped. Check it and try again.": "Muunganisho umekatika. Uangalie kisha ujaribu tena.",
   "The earliest a customer can book, from now.": "Mapema zaidi ambapo mteja anaweza kupanga, kuanzia sasa.",
   "The Excel file also lists every completed job, with its times.": "Faili ya Excel pia inaorodhesha kila kazi iliyokamilika, na nyakati zake.",
   "The form {name}": "Fomu {name}",

@@ -69,6 +69,8 @@ export async function finishSignIn(page: Page, email: string, landed = ".appShel
   await expect(page.locator(landed).or(codeStep)).toBeVisible();
   if (await codeStep.isVisible()) await enterSignInCode(page, email, landed);
   await expect(page.locator(landed)).toBeVisible();
+  // The home screen has loaded: leaving halfway cuts its files off, which the browser reports as an error.
+  await expect(page.locator(".skeleton")).toHaveCount(0);
 }
 
 /** Sign out of this browser completely: the next visit is a stranger's (a remembered device too). */
