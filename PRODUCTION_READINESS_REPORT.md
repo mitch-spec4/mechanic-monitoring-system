@@ -85,7 +85,7 @@ Use a throwaway company on the production address. Tick each item; any failure i
 
 - No outside penetration test; no load test against production.
 - Firefox invitation tests are flaky in CI (PP-14). The pilot's phones use Chrome.
-- No phone push notifications: a new job shows only while the app is open, unless the company adds an email rule (Automations, Business plan).
+- Job alerts on phones haven't been seen arriving on a real phone yet. Google accepted them and the app shows them with the page closed; check one on each pilot phone.
 - Uploaded files are checked by type, not scanned for viruses.
 - Kiswahili hasn't been checked by a fluent reader.
 - Problem reports have no in-app status screen. Status is tracked in GitHub issues (PILOT_FEEDBACK.md).

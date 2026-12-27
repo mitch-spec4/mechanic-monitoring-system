@@ -2,6 +2,7 @@ from app import db
 from app.i18n import _, speaking
 from app.models.notification import Notification
 from app.models.user import User
+from app.services import push
 
 
 def notify(user_id, title, message, kind="info", translate=(), /, **values):
@@ -14,6 +15,8 @@ def notify(user_id, title, message, kind="info", translate=(), /, **values):
         values = {key: _(value) if key in translate else value for key, value in values.items()}
         notification = Notification(user_id=user_id, title=_(title), message=_(message, **values), type=kind)
     db.session.add(notification)
+    if kind == "job":
+        push.after_response(notification)
     return notification
 
 

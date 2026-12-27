@@ -43,6 +43,7 @@ Passwords are hashed. Everyone signs in with a code from an authenticator app as
 | To | What | How it is protected |
 | --- | --- | --- |
 | Email provider (SMTP) | Confirmation, reset, invitation, reminder and notification emails | Needs `SMTP_HOST` and `EMAIL_FROM` in production; sending is rate limited |
+| The phone's alert service (Google, Apple, Mozilla or Microsoft) | Job alerts (the job's title), if the technician turned them on | Encrypted for that phone, so the service can't read them; the server sends to these companies' addresses only |
 | SMS provider (Africa's Talking or Twilio) | Booking reminders, "on my way", service due | Off until a manager switches it on; a monthly cap per plan; `log` mode sends nothing |
 | Bucket (S3-compatible) | Files, and nightly database backups | Signed addresses; keys only on the server |
 | Paystack | Plan payments | Test keys only for now (live keys are refused); webhooks are verified and counted once |

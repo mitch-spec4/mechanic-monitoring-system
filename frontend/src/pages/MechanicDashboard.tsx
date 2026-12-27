@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { CalendarClock, CheckCircle2, ClipboardList, FileText, MapPin, Navigation, Play, Star, Wrench } from "lucide-react";
 import { ApiError, jobs, machines, myRoute, reviews as fetchReviews, services, type User } from "../services/api";
 import { ClockCard, changeJobStatus, useShift } from "../components/Shift";
+import { JobAlertsCard } from "../components/JobAlerts";
 import { InstallCard, Waiting } from "../components/Offline";
 import { offlineState } from "../offline";
 import SignatureModal, { type SignOff } from "../components/SignatureModal";
@@ -123,6 +124,7 @@ export default function MechanicDashboard({ u, onOpenJob }: Props) {
       </div>
       <ClockCard />
       <InstallCard />
+      <JobAlertsCard />
       <TodaysJobs jobs={todaysJobs(activeJobs)} userId={u.id} routeHref={routeHref} changing={changing} onChange={change} onOpenJob={onOpenJob} />
       <div className="kpiGrid">
         <Kpi icon={<FileText />} color="blue" number={activeJobs.length} label={t("Pending work")} detail={t("Needs attention")} />

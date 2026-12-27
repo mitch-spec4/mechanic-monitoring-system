@@ -2110,4 +2110,13 @@ export const SW: Record<string, string> = {
   "Steps to repeat it": "Hatua za kulirudia",
   "What you expected": "Ulichotarajia",
   "Send report": "Tuma ripoti",
+  "Notifications are blocked. Allow them for MechanicPro in this phone's settings.": "Arifa zimezuiwa. Ruhusu arifa za MechanicPro katika mipangilio ya simu hii.",
+  "Job alerts are on for this phone.": "Arifa za kazi zimewashwa kwenye simu hii.",
+  "Job alerts": "Arifa za kazi",
+  "Get an alert when you're given a job": "Pata arifa unapopewa kazi",
+  "This phone tells you about new and cancelled jobs, even with the app closed.": "Simu hii itakuarifu kuhusu kazi mpya na zilizoghairiwa, hata programu ikiwa imefungwa.",
+  "Turn on": "Washa",
+  "Alert me on this phone": "Niarifu kwenye simu hii",
+  "On an iPhone: tap Share, then Add to Home Screen, and turn this on in the app you open from there.": "Kwenye iPhone: gusa Share, kisha Add to Home Screen, halafu washa hii katika programu utakayofungua kutoka hapo.",
+  "Job alerts don't work in this browser.": "Arifa za kazi hazifanyi kazi katika kivinjari hiki.",
 };

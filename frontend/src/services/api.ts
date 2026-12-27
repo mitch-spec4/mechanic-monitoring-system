@@ -289,6 +289,8 @@ export async function exportData(password: string) {
   const name = /filename="?([^";]+)"?/.exec(response.headers.get("Content-Disposition") || "")?.[1] || "mechanicpro-export.zip";
   return { blob: await response.blob(), name };
 }
+export const pushKey = () => api<{ key: string }>("/notifications/push");
+export const pushOn = (phone: PushSubscriptionJSON) => post<Ok>("/notifications/push", phone);
 export const logout = () => post<Ok>("/auth/logout", {}).catch(() => {});
 export const acceptInvitation = (invitation: Payload) => post<Message>("/auth/accept-invitation", invitation);
 export const resetPassword = (data: Payload) => post<Message & { email?: string }>("/auth/reset-password", data);

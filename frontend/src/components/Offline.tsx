@@ -248,28 +248,32 @@ export function UpdateBanner() {
   );
 }
 
-const DISMISSED = "mechanicpro:install-dismissed";
-
-/** Installing the app on a technician's phone: a button on Android, the steps on iPhone. */
-export function InstallCard() {
-  const { canInstall } = usePwa();
+/** A card closed with "Not now" stays closed on this phone. */
+export function useDismissed(key: string) {
   const [dismissed, setDismissed] = useState(() => {
     try {
-      return localStorage.getItem(DISMISSED) === "1";
+      return localStorage.getItem(key) === "1";
     } catch {
       return false;
     }
   });
-  const iphone = onIphone();
-  if (dismissed || installed() || (!canInstall && !iphone)) return null;
   const close = () => {
     setDismissed(true);
     try {
-      localStorage.setItem(DISMISSED, "1");
+      localStorage.setItem(key, "1");
     } catch {
       // Private browsing: shown again next visit.
     }
   };
+  return [dismissed, close] as const;
+}
+
+/** Installing the app on a technician's phone: a button on Android, the steps on iPhone. */
+export function InstallCard() {
+  const { canInstall } = usePwa();
+  const [dismissed, close] = useDismissed("mechanicpro:install-dismissed");
+  const iphone = onIphone();
+  if (dismissed || installed() || (!canInstall && !iphone)) return null;
   return (
     <section className="installCard" aria-label={t("Install the app")}>
       <span className="installIcon">

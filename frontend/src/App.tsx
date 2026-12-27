@@ -16,6 +16,7 @@ import { DeletionBanner } from "./components/CompanyData";
 import PlanBanner from "./components/PlanBanner";
 import { clearSession, logout as endSession, me, saveSession, SESSION_EXPIRED_EVENT, TWO_FACTOR_SETUP_EVENT, type User } from "./services/api";
 import { setCurrency, setTimeZone, setUnits } from "./lib/format";
+import { keepAlerts, turnOffAlerts } from "./lib/push";
 import { LANGUAGE_CHANGED_EVENT, setLanguage, t } from "./i18n";
 import "./style.css";
 import "./components/DashboardShell.css";
@@ -82,8 +83,14 @@ function Screens() {
   }, [user?.language, user?.timezone, user?.units, user?.currency]);
   // Technicians work offline too: their changes wait on the phone (see src/offline/).
   useEffect(() => {
-    if (user?.role === "mechanic") void startOffline(user);
-    else void stopOffline({ wipe: false });
+    if (user?.role === "mechanic") {
+      void startOffline(user);
+      void keepAlerts().catch(() => {});
+    } else {
+      void stopOffline({ wipe: false });
+      // Someone else on a technician's phone doesn't get their alerts.
+      if (user) void turnOffAlerts().catch(() => {});
+    }
   }, [user?.id, user?.role]);
   const [active, setActive] = useState("Dashboard");
   const [openJobId, setOpenJobId] = useState<number | null>(null);
@@ -167,6 +174,7 @@ function Screens() {
     )
       return;
     endSession();
+    void turnOffAlerts().catch(() => {});
     await stopOffline({ wipe: true });
     signedOut();
     go("/signin");

@@ -6,7 +6,7 @@ from app.models.equipment import MaintenancePlan, Meter, MeterReading, Site
 from app.models.job import Job
 from app.models.service_record import ServiceRecord
 from app.models.review import FeedbackRequest, Review
-from app.models.notification import Notification
+from app.models.notification import Notification, PushSubscription
 from app.models.invitation import Invitation
 from app.models.request import CustomerMessage, ServiceRequest
 from app.models.security import AuditEvent, AuthAttempt, BackupCode, PasswordReset, TrustedDevice
