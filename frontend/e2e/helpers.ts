@@ -75,8 +75,11 @@ export async function finishSignIn(page: Page, email: string, landed = ".appShel
 export async function forget(page: Page) {
   await page.evaluate(() => localStorage.clear());
   await page.context().clearCookies();
+  // One full load, finished before the test goes on: changing the address and reloading at once sometimes
+  // ended on another page (the homepage, in Firefox) or cut the app's files off halfway (WebKit).
+  await page.goto("about:blank");
   await page.goto("/#/signin");
-  await page.reload();
+  await expect(page.locator("main.login")).toBeVisible();
 }
 
 export async function signIn(page: Page, email: string, password = DEMO_PASSWORD) {
