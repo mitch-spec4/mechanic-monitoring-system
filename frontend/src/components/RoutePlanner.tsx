@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { TILE_ATTRIBUTION, TILE_URL } from "../lib/mapTiles";
+import { addMapPictures } from "../lib/mapTiles";
 import "leaflet/dist/leaflet.css";
 import { CalendarClock, CheckCircle2, Navigation, Route as RouteIcon } from "lucide-react";
 import { mechanics, routePlan, saveRoute } from "../services/api";
@@ -222,10 +222,7 @@ function RouteMap({ plan }: { plan: RoutePlan }) {
   useEffect(() => {
     if (!holder.current) return;
     map.current = L.map(holder.current, { scrollWheelZoom: false }).setView([-1.29, 36.82], 11);
-    L.tileLayer(TILE_URL, {
-      maxZoom: 19,
-      attribution: TILE_ATTRIBUTION,
-    }).addTo(map.current);
+    addMapPictures(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     return () => {
       map.current?.stop();

@@ -65,7 +65,7 @@ Verified on a throwaway database, not yet in production (PP-01). Photos and docu
 3. **Backups:** the `BACKUP_*` secrets; run *Backup* and *Restore test* until both are green; protect the photo bucket (PP-02).
 4. **Legal:** fill in the 16 placeholders; have a lawyer review; ODPC registration if required.
 5. **Settings:** `SUPPORT_EMAIL`, `SECURITY_CONTACT`; GitHub secret scanning, push protection, Dependabot alerts and branch protection on `main`.
-6. **Maps:** choose a tile provider whose terms cover commercial use and set `VITE_MAP_TILE_URL` (SETUP.md, *Maps*). OpenStreetMap's own server, the default, can withdraw access at any time.
+6. **Maps:** nothing to do. They come from OpenFreeMap, which is free and allows business use but makes no promise to stay up (SETUP.md, *Maps*).
 7. **Phone check** (below) on at least one real Android phone.
 
 ### Phone check (real Android phone, Chrome, about 30 minutes)

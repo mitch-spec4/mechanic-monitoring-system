@@ -32,7 +32,8 @@ const pwa = VitePWA({
       { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   },
-  injectManifest: { globPatterns: ["**/*.{js,css,html,png,svg,woff2,webmanifest}"] },
+  // Not the map library: it's big, and a map needs a signal anyway.
+  injectManifest: { globPatterns: ["**/*.{js,css,html,png,svg,woff2,webmanifest}"], globIgnores: ["**/freeMap-*"] },
   devOptions: { enabled: false },
 });
 
