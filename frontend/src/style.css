@@ -639,7 +639,6 @@ header {
 }
 .primary-sm:hover {
   background: #0856b3;
-  transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(9, 105, 215, 0.3);
 }
 .primary {
@@ -650,7 +649,6 @@ header {
 .primary:hover {
   background: #0856b3;
   box-shadow: 0 4px 12px rgba(9, 105, 215, 0.3);
-  transform: translateY(-1px);
 }
 .customer-card {
   display: flex;
@@ -667,7 +665,6 @@ header {
   border-color: #0969d7;
   background: #f8fbff;
   box-shadow: 0 2px 8px rgba(9, 105, 215, 0.15);
-  transform: translateY(-2px);
 }
 .avatar-lg {
   width: 40px;

@@ -26,10 +26,12 @@ from flask import current_app
 
 from app import db
 from app.i18n import N_, _
+from app.models.company import Company
 from app.models.invoicing import Invoice, InvoicePayment
 from app.models.mpesa import MpesaRequest, MpesaSetting
 from app.models.user import User
 from app.services import audit, two_factor
+from app.services.equipment import company_today
 from app.services.invoicing import payment_sums, totals
 from app.services.notifications import notify, notify_bosses
 from app.utils.time import utcnow
@@ -225,7 +227,7 @@ def handle_callback(token, payload):
     if invoice.status != "Issued" or pending.amount_cents > balance:
         pending.receipt = receipt
         return _hold_for_review(pending, "invoice no longer owes this much")
-    db.session.add(InvoicePayment(company_id=invoice.company_id, invoice_id=invoice.id, amount_cents=pending.amount_cents, method="M-Pesa", reference=receipt, paid_on=utcnow().date(), note="M-Pesa prompt", recorded_by_name="M-Pesa"))
+    db.session.add(InvoicePayment(company_id=invoice.company_id, invoice_id=invoice.id, amount_cents=pending.amount_cents, method="M-Pesa", reference=receipt, paid_on=company_today(db.session.get(Company, invoice.company_id)), note="M-Pesa prompt", recorded_by_name="M-Pesa"))
     pending.status, pending.receipt, pending.resulted_at = "paid", receipt, utcnow()
     audit.record("payment_recorded", company_id=invoice.company_id, detail=f"{invoice.number} {pending.amount_cents} M-Pesa")
     for person in User.query.filter_by(customer_id=invoice.customer_id, role="customer", removed_at=None).all():
