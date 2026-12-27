@@ -10,7 +10,7 @@ import { errorMessage, formatDate, formatDay, formatTime, greeting, toZoneInput 
 import { usePolling } from "../lib/usePolling";
 import { routeLink } from "../lib/directions";
 import { t } from "../i18n";
-import { EmptyState } from "../components/States";
+import { EmptyState, Loading } from "../components/States";
 import type { Job, Machine, Review as CustomerReview, ServiceRecord } from "../services/types";
 
 type Props = { u: User; onOpenJob: (id: number) => void };
@@ -43,6 +43,7 @@ export default function MechanicDashboard({ u, onOpenJob }: Props) {
   const [serviceList, setServiceList] = useState<ServiceRecord[]>([]);
   const [machineList, setMachineList] = useState<Machine[]>([]);
   const [reviewList, setReviewList] = useState<CustomerReview[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [actionError, setActionError] = useState("");
   const load = () =>
     Promise.all([jobs(), services(), machines(), fetchReviews()])
@@ -52,7 +53,8 @@ export default function MechanicDashboard({ u, onOpenJob }: Props) {
         setMachineList(machineData.machines);
         setReviewList(reviewData.reviews);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   usePolling(load, 30000, true);
   // A "clock in first" error is out of date once the technician clocks in or out.
   const shiftId = useShift()?.status?.shift?.id;
@@ -114,7 +116,7 @@ export default function MechanicDashboard({ u, onOpenJob }: Props) {
     load();
   };
   return (
-    <div className="mechanicDashboard" id="dashboard-top">
+    <div className="mechanicDashboard" id="dashboard-top" aria-busy={!loaded}>
       <div className="dashHeading">
         <div>
           <span className="eyebrow">{t("SERVICE MANAGEMENT SYSTEM")}</span>
@@ -125,6 +127,7 @@ export default function MechanicDashboard({ u, onOpenJob }: Props) {
       <ClockCard />
       <InstallCard />
       <JobAlertsCard />
+      {!loaded && <Loading />}
       <TodaysJobs jobs={todaysJobs(activeJobs)} userId={u.id} routeHref={routeHref} changing={changing} onChange={change} onOpenJob={onOpenJob} />
       <div className="kpiGrid">
         <Kpi icon={<FileText />} color="blue" number={activeJobs.length} label={t("Pending work")} detail={t("Needs attention")} />

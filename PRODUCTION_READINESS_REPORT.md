@@ -84,7 +84,6 @@ Use a throwaway company on the production address. Tick each item; any failure i
 ## 14. Remaining limitations (acceptable for a pilot)
 
 - No outside penetration test; no load test against production.
-- Firefox invitation tests are flaky in CI (PP-14). The pilot's phones use Chrome.
 - Job alerts on phones haven't been seen arriving on a real phone yet. Google accepted them and the app shows them with the page closed; check one on each pilot phone.
 - Uploaded files are checked by type, not scanned for viruses.
 - Kiswahili hasn't been checked by a fluent reader.

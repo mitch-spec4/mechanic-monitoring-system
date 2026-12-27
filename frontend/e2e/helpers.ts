@@ -69,14 +69,19 @@ export async function finishSignIn(page: Page, email: string, landed = ".appShel
   await expect(page.locator(landed).or(codeStep)).toBeVisible();
   if (await codeStep.isVisible()) await enterSignInCode(page, email, landed);
   await expect(page.locator(landed)).toBeVisible();
+  // The home screen has loaded: leaving halfway cuts its files off, which the browser reports as an error.
+  await expect(page.locator(".skeleton")).toHaveCount(0);
 }
 
 /** Sign out of this browser completely: the next visit is a stranger's (a remembered device too). */
 export async function forget(page: Page) {
   await page.evaluate(() => localStorage.clear());
   await page.context().clearCookies();
+  // One full load, finished before the test goes on: changing the address and reloading at once sometimes
+  // ended on another page (the homepage, in Firefox) or cut the app's files off halfway (WebKit).
+  await page.goto("about:blank");
   await page.goto("/#/signin");
-  await page.reload();
+  await expect(page.locator("main.login")).toBeVisible();
 }
 
 export async function signIn(page: Page, email: string, password = DEMO_PASSWORD) {

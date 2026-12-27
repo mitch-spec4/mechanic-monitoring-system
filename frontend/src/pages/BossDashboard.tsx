@@ -29,6 +29,7 @@ import type { User } from "../services/api";
 import type { CustomerSummary, Job, Machine, Mechanic, Report, ServiceRequest } from "../services/types";
 import { t } from "../i18n";
 import Field from "../components/Field";
+import { Loading } from "../components/States";
 
 type Props = {
   u: User;
@@ -48,6 +49,7 @@ export default function BossDashboard({ u, onOpenJob, onOpenCustomer, onOpenRequ
   const [ms, setMs] = useState<Mechanic[]>([]);
   const [rs, setRs] = useState<ServiceRequest[]>([]);
   const [machineList, setMachineList] = useState<Machine[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [modal, setModalState] = useState("");
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
@@ -66,7 +68,8 @@ export default function BossDashboard({ u, onOpenJob, onOpenCustomer, onOpenRequ
         setMachineList(mc.machines);
         setJobTypes(cl.checklists.map((template) => template.job_type));
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   usePolling(load, 30000);
   const setModal = (name: string) => {
     setFormError("");
@@ -87,7 +90,7 @@ export default function BossDashboard({ u, onOpenJob, onOpenCustomer, onOpenRequ
   return (
     <>
       <Header u={u} />
-      <main className="page">
+      <main className="page" aria-busy={!loaded}>
         {u.email_verified === false && <VerifyBanner user={u} onVerified={onUserChanged} />}
         <SetupGuide onAction={(step: SetupStep) => setModal(SETUP_MODALS[step])} />
         <div className="welcome">
@@ -99,6 +102,7 @@ export default function BossDashboard({ u, onOpenJob, onOpenCustomer, onOpenRequ
             <Plus size={17} /> {t("Create job")}
           </button>
         </div>
+        {!loaded && <Loading />}
         {notice && (
           <div className="error" role="alert">
             {notice}
