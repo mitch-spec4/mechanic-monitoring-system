@@ -12,8 +12,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        map: [drawn]
-        part: [1, 2, 3, 4, 5, 6]
+        map: [webkit, firefox]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -23,8 +23,8 @@ jobs:
       - run: pip install -q -r backend/requirements.txt
       - run: npm ci
         working-directory: frontend
-      - run: npx playwright install --with-deps webkit
+      - run: npx playwright install --with-deps ${{ matrix.map }}
         working-directory: frontend
-      - run: npx playwright test e2e/blank.spec.ts --project=webkit --trace off --reporter=line
+      - run: npx playwright test e2e/blank.spec.ts --project=${{ matrix.map }} --trace off --reporter=line
         working-directory: frontend
-        env: { E2E_PYTHON: python }
+        env: { E2E_PYTHON: python, SECS: 200 }
