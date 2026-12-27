@@ -43,6 +43,16 @@ const env: SendEnv = {
   goodConnection: () => goodConnection(self.navigator as WorkerNavigator & { onLine: boolean; connection?: { effectiveType?: string; saveData?: boolean } }),
 };
 
+// A job alert (backend/app/services/push.py). Phones require every one to be shown.
+self.addEventListener("push", (event) => {
+  const { title, body } = event.data?.json() as { title: string; body: string };
+  event.waitUntil(self.registration.showNotification(title, { body, icon: "/icons/icon-192.png" }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window" }).then(([open]) => (open ? open.focus() : self.clients.openWindow("/"))));
+});
+
 /** Background Sync (Android): send the signed-in technician's queue with the app closed. */
 async function sendQueue() {
   // With still no signal this fails, and the browser tries again later.

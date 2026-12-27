@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request
 
 from app import db
 from app.models.notification import Notification
+from app.services import push
 from app.utils.auth import current_user, roles
 from app.utils.pages import listing, searched
 
@@ -27,6 +28,21 @@ def notifications():
     if "page" not in request.args:
         query = query.limit(100)
     return listing(query, "notifications", out)
+
+
+@bp.get("/push")
+@roles("mechanic")
+def push_key():
+    return jsonify(key=push.public_key())
+
+
+@bp.post("/push")
+@roles("mechanic")
+def push_on():
+    """Job alerts on this phone. The browser turns them off itself; the push service then says so."""
+    push.remember(current_user(), request.get_json(silent=True))
+    db.session.commit()
+    return jsonify(ok=True)
 
 
 @bp.patch("/read-all")

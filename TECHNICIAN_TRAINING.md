@@ -6,7 +6,8 @@ For technicians, on their phone. About 30 minutes, with one practice job.
 
 1. Open the invitation email on your phone, set a password and two-step sign-in (authenticator app). **Save your backup codes.**
 2. Install the app: browser menu → **Add to Home screen**. Open it from the home screen from now on.
-3. Choose English or Kiswahili under **Settings**.
+3. On your home screen, **Get an alert when you're given a job → Turn on**, and allow notifications. Your phone then tells you about new jobs even with the app closed. (Later: **Settings → Job alerts**.)
+4. Choose English or Kiswahili under **Settings**.
 
 ## Each day
 

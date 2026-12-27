@@ -752,6 +752,14 @@ Technicians can do their whole day with no signal; managers' and customers' scre
 
 To try it on a computer: `npm run build && npm run preview` (with the backend running), open http://localhost:4173 in Chrome, sign in as a technician, then turn the network off in DevTools (Network → Offline) and keep working. The development server (`npm run dev`) has offline mode too, but no service worker, so it can't be reloaded while offline.
 
+### Job alerts on phones
+
+A technician turns them on, per phone: the card on their home screen, or **Settings → Job alerts**. The phone then shows an alert for a new or cancelled job, being added to or taken off a crew, and a planned route, even with the app closed. Nothing to set up and nothing to pay: the browser makers (Google, Apple, Mozilla, Microsoft) deliver them, and the site's key is made from `SECRET_KEY`.
+
+- **iPhone:** iOS 16.4 or later, and only in the app added to the Home Screen.
+- **They stop** when the technician turns them off, signs out, or is removed, or when someone who isn't a technician signs in on that phone. A password change made elsewhere stops them until the technician opens the app and signs in again.
+- **Not guaranteed:** a phone that is off for more than 24 hours misses the alert, and some phones hold alerts back to save battery. The app's own notifications always have it.
+
 ## Deploying
 
 The app ships as one Docker image (`Dockerfile`): the web app is built into it and Flask serves it on the same site as the API, so the secure session cookies work without any extra setup. Gunicorn runs it (`backend/gunicorn.conf.py`). The image runs on any host that runs containers. The repository includes a ready setup for one of them: [Render](https://render.com).

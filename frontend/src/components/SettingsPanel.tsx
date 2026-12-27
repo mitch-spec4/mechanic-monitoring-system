@@ -16,6 +16,8 @@ import {
   type User,
 } from "../services/api";
 import { errorMessage } from "../lib/format";
+import { keepAlerts } from "../lib/push";
+import { JobAlertsSetting } from "./JobAlerts";
 import { LocationSettings } from "./Shift";
 import LanguagePicker from "./LanguagePicker";
 import { toast } from "./Feedback";
@@ -108,6 +110,7 @@ export default function SettingsPanel({ user, onUserChanged }: Props) {
       {user.role === "boss" && <AssistantSettings />}
       {user.role === "customer" && can(user, "sms") && <SmsOptOut user={user} />}
       {user.role === "boss" && <ServiceCatalog />}
+      {user.role === "mechanic" && <JobAlertsSetting />}
       {user.role === "mechanic" && <LocationSettings />}
       {user.role === "mechanic" && can(user, "api") && <CalendarLink />}
       {user.role === "mechanic" && can(user, "scheduling") && (
@@ -542,6 +545,7 @@ function ChangePassword() {
     }
     try {
       await changePassword({ current_password: data.current_password, new_password: data.new_password });
+      void keepAlerts().catch(() => {});
       form.reset();
       toast(t("Password changed. You've been signed out on your other devices."));
     } catch (problem) {
