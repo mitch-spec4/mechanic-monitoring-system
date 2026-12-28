@@ -1,4 +1,4 @@
-Version: draft-3
+Version: draft-4
 
 # Terms of service
 
@@ -42,7 +42,7 @@ You can stop using the service at any time and export your data first. We may en
 
 ## Changes
 
-If these terms change, the version changes and people are asked to agree again before continuing.
+If these terms change, the version changes. The version each person agreed to is kept with their account. [How people are told about a change, and when they must agree again.]
 
 ## Law and contact
 

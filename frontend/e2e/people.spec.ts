@@ -109,7 +109,7 @@ test("a manager deletes equipment and a customer added by mistake, but not ones 
   const abc = page.locator(".subPageList article", { hasText: "ABC Engineering" });
   await abc.getByRole("button", { name: "Delete" }).click();
   await confirmDialog(page, "Delete customer");
-  await expect(page.locator(".toast").last()).toContainText("This customer has equipment or service history and cannot be deleted.");
+  await expect(page.locator(".toast").last()).toContainText("This customer has equipment, service history, quotations or invoices and cannot be deleted.");
   await expect(abc).toBeVisible();
 
   const row = page.locator(".subPageList article", { hasText: CUSTOMER.name });

@@ -113,6 +113,9 @@ body {
   font-size: 14px;
   background: var(--bg);
 }
+.appShell :is(.appMain .logo span, .status.accepted, .shiftRow a, .workReasons .reasonLink, .mapPickerTyped summary) {
+  color: var(--accent-ink);
+}
 /* :where keeps these broad rules weaker than any page rule that sets its own. */
 .appShell :where(h1, h2, h3, h4) {
   font-family: var(--font-display);

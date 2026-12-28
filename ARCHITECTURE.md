@@ -45,6 +45,9 @@ Passwords are hashed. Everyone signs in with a code from an authenticator app as
 | Email provider (SMTP) | Confirmation, reset, invitation, reminder and notification emails | Needs `SMTP_HOST` and `EMAIL_FROM` in production; sending is rate limited |
 | The phone's alert service (Google, Apple, Mozilla or Microsoft) | Job alerts (the job's title), if the technician turned them on | Encrypted for that phone, so the service can't read them; the server sends to these companies' addresses only |
 | SMS provider (Africa's Talking or Twilio) | Booking reminders, "on my way", service due | Off until a manager switches it on; a monthly cap per plan; `log` mode sends nothing |
+| WhatsApp (Meta) | The same texts, if WhatsApp is set up as the message service | Off until its token is set |
+| Safaricom (M-Pesa) | The phone number and amount of an invoice payment | Off until a company adds its own details; sandbox only for now; secrets stored encrypted |
+| Anthropic (AI assistant) | The question, the job's description and checklist, the equipment's notes and last three services. No customer names or contacts, unless someone typed them there | Off without a key and until the company switches it on; caps per person, company and site |
 | Bucket (S3-compatible) | Files, and nightly database backups | Signed addresses; keys only on the server |
 | Paystack | Plan payments | Test keys only for now (live keys are refused); webhooks are verified and counted once |
 | OpenRouteService | Driving times for route planning | Key stays on the server; a budget per company and per site; 25 points at most |
