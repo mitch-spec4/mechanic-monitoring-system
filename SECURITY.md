@@ -39,7 +39,7 @@ There is no security contact address yet, and none is made up here. **Owner: set
 | Dependencies, JavaScript: `npm audit` | Shipped packages: 0. Including build tools: 4 moderate, all in the build-time chain `vite-plugin-pwa` → `workbox-build` → `glob` / `minimatch`; none reaches users. The fix is a major-version change of `vite-plugin-pwa`, not made here |
 | Secrets: pattern scan of the whole git history (keys, tokens, private keys, `.env` files) | None found |
 | Content policy on the real built app (served by Flask, Chromium): each role's pages, a photo upload, the service worker | 0 violations |
-| Accessibility: axe-core 4.14.1, WCAG 2.0 and 2.1 A and AA rules, 26 page states (public pages, manager, technician on a phone, customer, the job page in the dark theme) | 0 violations after fixes. 268 flagged elements before: colour contrast and visible text missing from a control's name. Automated rules find only part of the problems; no screen-reader or keyboard-only walk-through was done |
+| Accessibility: axe-core 4.14.1, WCAG 2.0 and 2.1 A and AA rules, 26 page states (public pages, manager, technician on a phone, customer, the job page in the dark theme) | 0 violations after fixes. 268 flagged elements before: colour contrast and visible text missing from a control's name. Automated rules find only part of the problems; no screen-reader or keyboard-only walk-through was done Run again on 28 December over 125 page states (every menu page for a manager, a technician and a customer, light and dark, and the technician's on a phone): 0 violations after fixing text colours and one table (PP-23 in PRE_PILOT_AUDIT.md) |
 | Frontend checks: `build`, `i18n:check` (1,901 texts, all in Kiswahili), `types:check`, `rtl:check` | Pass |
 
 ## Findings

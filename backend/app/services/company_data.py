@@ -1,7 +1,7 @@
 """Removing a whole company: every row that belongs to it, then its stored files.
 
 Used to clear away expired demo companies. Rows go child-first so foreign keys never point at
-something already deleted; a test checks that no table is left with rows after a company goes.
+something already deleted; tests/test_every_table.py checks that no table is left with rows.
 """
 from datetime import timedelta
 
@@ -10,6 +10,7 @@ from sqlalchemy import delete, select
 
 from app import db
 from app.models import (
+    AiUsage,
     ApiKey,
     AuditEvent,
     WebhookDelivery,
@@ -31,6 +32,8 @@ from app.models import (
     CustomStatus,
     CustomerMessage,
     Invitation,
+    Invoice,
+    InvoicePayment,
     Job,
     JobChecklistItem,
     Downtime,
@@ -46,10 +49,13 @@ from app.models import (
     MaintenancePlan,
     Meter,
     MeterReading,
+    MpesaRequest,
+    MpesaSetting,
     Notification,
     PasswordReset,
     Payment,
     PushSubscription,
+    Quote,
     Review,
     ServiceRecord,
     ServiceRequest,
@@ -59,6 +65,7 @@ from app.models import (
     Shift,
     Site,
     Subscription,
+    TimeOff,
     TrustedDevice,
     User,
     WorkEntry,
@@ -102,6 +109,12 @@ def delete_company(company_id):
         delete(ServiceRecord).where(ServiceRecord.company_id == company_id),
         delete(MeterReading).where(MeterReading.company_id == company_id),
         delete(Downtime).where(Downtime.company_id == company_id),
+        delete(AiUsage).where(AiUsage.company_id == company_id),
+        delete(MpesaRequest).where(MpesaRequest.company_id == company_id),
+        delete(MpesaSetting).where(MpesaSetting.company_id == company_id),
+        delete(InvoicePayment).where(InvoicePayment.company_id == company_id),
+        delete(Invoice).where(Invoice.company_id == company_id),
+        delete(Quote).where(Quote.company_id == company_id),
         delete(Job).where(Job.company_id == company_id),
         delete(CustomStatus).where(CustomStatus.company_id == company_id),
         delete(CustomField).where(CustomField.company_id == company_id),
@@ -125,6 +138,7 @@ def delete_company(company_id):
         delete(Payment).where(Payment.company_id == company_id),
         delete(Subscription).where(Subscription.company_id == company_id),
         delete(TechnicianSkill).where(TechnicianSkill.company_id == company_id),
+        delete(TimeOff).where(TimeOff.company_id == company_id),
         delete(User).where(User.company_id == company_id),
         delete(Machine).where(Machine.company_id == company_id),
         delete(Site).where(Site.company_id == company_id),

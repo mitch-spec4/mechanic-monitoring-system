@@ -436,7 +436,7 @@ function MachineHistory({ machine, records }: { machine: Machine | null; records
         </div>
       )}
       {items.length ? (
-        <div className="historyRows">
+        <div className="historyRows" tabIndex={0}>
           <b>{t("Date")}</b>
           <b>{t("Service type")}</b>
           <b>{t("Problem / work summary")}</b>

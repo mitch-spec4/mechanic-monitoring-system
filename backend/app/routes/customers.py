@@ -8,11 +8,13 @@ from app.services.custom_fields import read_custom, values_out
 from app.models.customer import Customer
 from app.models.equipment import Site
 from app.models.invitation import Invitation
+from app.models.invoicing import Invoice, Quote
 from app.models.job import Job
 from app.models.machine import Machine
 from app.models.request import CustomerMessage, ServiceRequest
 from app.models.review import Review
 from app.models.service_record import ServiceRecord
+from app.models.sms import SmsMessage
 from app.models.user import User
 from app.routes.machines import out as machine_out
 from app.routes.services import out as record_out
@@ -232,14 +234,14 @@ def delete_customer(cid):
     customer = Customer.query.filter_by(id=cid, company_id=current_user().company_id).first_or_404()
     has_history = any(
         model.query.filter_by(customer_id=customer.id).first()
-        for model in (Machine, Job, ServiceRecord, ServiceRequest, Review)
+        for model in (Machine, Job, ServiceRecord, ServiceRequest, Review, Quote, Invoice)
     )
     if has_history:
-        return jsonify(error=_("This customer has equipment or service history and cannot be deleted.")), 409
+        return jsonify(error=_("This customer has equipment, service history, quotations or invoices and cannot be deleted.")), 409
 
-    # Their chat with the company and their sites go with them.
-    CustomerMessage.query.filter_by(customer_id=customer.id).delete()
-    Site.query.filter_by(customer_id=customer.id).delete()
+    # Their chat with the company, texts, invitations and sites go with them.
+    for model in (CustomerMessage, SmsMessage, Invitation, Site):
+        model.query.filter_by(customer_id=customer.id).delete()
     for customer_user in User.query.filter_by(customer_id=customer.id).all():
         forget_sign_in(customer_user)
         AuditEvent.query.filter_by(user_id=customer_user.id).update({"user_id": None})

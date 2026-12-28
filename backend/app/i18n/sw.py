@@ -150,7 +150,7 @@ SW = {
     "{subject} was submitted.": "{subject} limetumwa.",
     "Service request updated": "Ombi la huduma limesasishwa",
     "Your request is now {status}.": "Hali ya ombi lako sasa ni: {status}.",
-    "This customer has equipment or service history and cannot be deleted.": "Mteja huyu ana vifaa au historia ya huduma, kwa hivyo hawezi kufutwa.",
+    "This customer has equipment, service history, quotations or invoices and cannot be deleted.": "Mteja huyu ana vifaa, historia ya huduma, nukuu za bei au ankara, kwa hivyo hawezi kufutwa.",
     "Customer not found": "Mteja hakupatikana",
     # Jobs
     "New job assigned": "Umepewa kazi mpya",
