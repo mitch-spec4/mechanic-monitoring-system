@@ -176,7 +176,7 @@ body:has(.site) {
   margin: auto;
   font-size: clamp(42px, 7vw, 70px);
   line-height: 1.04;
-  letter-spacing: -2px;
+  letter-spacing: -0.04em;
 }
 .site .gradient {
   color: #83bcff;
@@ -744,6 +744,7 @@ body:has(.site) {
 .site .cta h2 {
   font-size: clamp(30px, 4vw, 40px);
   line-height: 1.15;
+  letter-spacing: -1px;
 }
 .site .cta p {
   max-width: 600px;
