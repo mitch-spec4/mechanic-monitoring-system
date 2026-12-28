@@ -1,0 +1,50 @@
+name: Security
+
+# Stands guard on every change: no database, key or settings file gets committed, and no package with a
+# known vulnerability is used. The packages are also checked every Monday, since new
+# vulnerabilities are published without any change here.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 4 * * 1" # Mondays, 07:00 in Nairobi
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  private-files:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: No databases, backups, keys or settings files
+        run: |
+          found=$(git ls-files | grep -iE '\.(db|sqlite3?|dump|pem|key|p12|pfx|jks|keystore)$|(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example$' || true)
+          if [ -n "$found" ]; then
+            echo "::error::These files must not be in the repository:"
+            echo "$found"
+            exit 1
+          fi
+
+  packages:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Python packages
+        # CVE-2026-137940 (Pillow): a crash in ImageMath, which the app never uses; there was no fixed
+        # version on 27 December 2026. Remove the exception once there is one.
+        run: |
+          pip install pip-audit
+          pip-audit -r backend/requirements.txt --ignore-vuln CVE-2026-137940
+      - name: JavaScript packages that reach users
+        if: always()
+        working-directory: frontend
+        run: npm audit --omit=dev --package-lock-only

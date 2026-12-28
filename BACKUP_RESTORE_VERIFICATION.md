@@ -15,7 +15,7 @@ How backups work is in [SETUP.md](SETUP.md) (*Backups*); recovery steps are in [
 | Failure alerts | **Verified** | The backup run failed on 21, 22 and 23 December because its secrets aren't set; GitHub marks each run failed and, for scheduled runs, emails the account that last changed the workflow's schedule (check that it reaches you: GitHub → Settings → Notifications → Actions) |
 | Production backups and storage | **BLOCKED: owner** | `BACKUP_DATABASE_URL` and `BACKUP_BUCKET` (plus the bucket keys) are not set in GitHub → Settings → Secrets and variables → Actions. Steps: SETUP.md, *Backups* |
 | Encryption | Provider-side only | Copies travel over TLS and Cloudflare R2, B2 and S3 encrypt stored files. The app doesn't encrypt the file itself: anyone with the bucket keys can read the copies, so keep those keys apart from the photo bucket's |
-| Photos, videos and documents | **Not covered by these backups** | They live in the file bucket (`STORAGE_BACKEND=s3`), not the database. The database backups don't copy them. Before real data arrives, owner: turn on the provider's copy or versioning for that bucket, or sync it to a second bucket once a day |
+| Photos, videos and documents | **Verified with a simulated bucket; off until the owner sets the secrets** | Copied nightly once uploads are in a bucket and the `PHOTOS_*` secrets are set (SETUP.md, *Backups*): `test_photos_are_copied_to_the_backup_bucket_and_deleted_ones_set_aside` (moto). While uploads are on Render's disk, only Render's daily disk snapshots cover them |
 
 ## The drill (23 December 2026, throwaway Postgres 16 in Docker; no real data)
 
