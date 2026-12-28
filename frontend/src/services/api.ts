@@ -243,7 +243,11 @@ async function request<T>(path: string, options: RequestInit, announce: boolean)
       window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
     }
   }
-  const data: T & ErrorBody = await response.json().catch(() => ({}));
+  const data: T & ErrorBody = await response.json().catch(() => {
+    // An answer cut off by a weak signal is no answer: the same as no connection, never an empty success.
+    if (response.ok) throw new TypeError(t("The connection dropped. Check it and try again."));
+    return {};
+  });
   if (response.status === 403 && data.two_factor_setup) window.dispatchEvent(new Event(TWO_FACTOR_SETUP_EVENT));
   if (!response.ok) {
     throw new ApiError(data.error || data.message || data.msg || t("Request failed ({status})", { status: response.status }), response.status, data);
@@ -289,6 +293,8 @@ export async function exportData(password: string) {
   const name = /filename="?([^";]+)"?/.exec(response.headers.get("Content-Disposition") || "")?.[1] || "mechanicpro-export.zip";
   return { blob: await response.blob(), name };
 }
+export const pushKey = () => api<{ key: string }>("/notifications/push");
+export const pushOn = (phone: PushSubscriptionJSON) => post<Ok>("/notifications/push", phone);
 export const logout = () => post<Ok>("/auth/logout", {}).catch(() => {});
 export const acceptInvitation = (invitation: Payload) => post<Message>("/auth/accept-invitation", invitation);
 export const resetPassword = (data: Payload) => post<Message & { email?: string }>("/auth/reset-password", data);

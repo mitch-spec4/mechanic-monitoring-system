@@ -596,6 +596,11 @@ body {
   gap: 12px;
   padding: 18px;
 }
+/* A home screen's lists wait until they're loaded: empty ones would say "no jobs", and buttons would move. */
+[aria-busy="true"] > .skeleton ~ * {
+  visibility: hidden;
+}
+
 .skeleton i {
   display: block;
   height: 14px;

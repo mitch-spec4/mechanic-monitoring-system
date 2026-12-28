@@ -5,6 +5,9 @@ from app.models.constants import DEFAULT_PRIORITY
 
 
 class Job(db.Model):
+    # The job lists: one company's jobs, newest first, without reading every other company's.
+    __table_args__ = (db.Index("ix_job_company_id_id", "company_id", "id"),)
+
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=False)

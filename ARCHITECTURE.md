@@ -43,13 +43,14 @@ Passwords are hashed. Everyone signs in with a code from an authenticator app as
 | To | What | How it is protected |
 | --- | --- | --- |
 | Email provider (SMTP) | Confirmation, reset, invitation, reminder and notification emails | Needs `SMTP_HOST` and `EMAIL_FROM` in production; sending is rate limited |
+| The phone's alert service (Google, Apple, Mozilla or Microsoft) | Job alerts (the job's title), if the technician turned them on | Encrypted for that phone, so the service can't read them; the server sends to these companies' addresses only |
 | SMS provider (Africa's Talking or Twilio) | Booking reminders, "on my way", service due | Off until a manager switches it on; a monthly cap per plan; `log` mode sends nothing |
 | Bucket (S3-compatible) | Files, and nightly database backups | Signed addresses; keys only on the server |
 | Paystack | Plan payments | Test keys only for now (live keys are refused); webhooks are verified and counted once |
 | OpenRouteService | Driving times for route planning | Key stays on the server; a budget per company and per site; 25 points at most |
 | A customer's own server | Signed webhooks for job and request events | https only; the address is checked when saved and again when sent; no redirects; time limits |
 | Sentry | Error reports, if `SENTRY_DSN` is set | Stack trace and request path only: no cookies, body or visitor address |
-| Map tile server | The pictures the maps are made of, fetched by the visitor's browser | Configurable (`VITE_MAP_TILE_URL`); the default is OpenStreetMap's own server, for development |
+| OpenFreeMap | Which part of the map is being looked at, and the visitor's internet address: the browser fetches the map from it directly. Not the pins, names or jobs | `VITE_MAP_TILE_URL` uses another provider instead |
 
 ## Background work
 

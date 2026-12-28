@@ -919,4 +919,5 @@ SW = {
     "What you expected": "Ulichotarajia",
     "Thanks. Your report was sent to support.": "Asante. Ripoti yako imetumwa kwa msaada.",
     "Page": "Ukurasa",
+    "Job alerts don't work in this browser.": "Arifa za kazi hazifanyi kazi katika kivinjari hiki.",
 }

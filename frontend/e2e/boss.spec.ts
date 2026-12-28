@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { confirmDialog, failOnPageErrors, openPage, setUpTwoFactor, signIn } from "./helpers";
+import { confirmDialog, failOnPageErrors, forget, openPage, setUpTwoFactor, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
@@ -107,6 +107,31 @@ test("machines are grouped by customer with a needs-work filter", async ({ page 
   await expect(page.locator(".customerPage h1")).toHaveText("XYZ Factory");
 });
 
+test("home screens don't say there is nothing before they have loaded", async ({ page }) => {
+  for (const [email, list, numbers] of [
+    ["james@mechanicpro.test", "users/mechanics", ".stats"],
+    ["mitch@mechanicpro.test", "services", ".kpiGrid"],
+    ["abc@example.com", "services", ".stats"],
+  ]) {
+    await signIn(page, email);
+    let arrive = () => {};
+    const held = new Promise<void>((resolve) => (arrive = resolve));
+    await page.route(`**/api/${list}*`, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: /^(Good|Welcome)/ })).toBeVisible();
+    await expect(page.locator(".skeleton")).toBeVisible();
+    await expect(page.locator(numbers)).toBeHidden();
+    arrive();
+    await expect(page.locator(numbers)).toBeVisible();
+    await expect(page.locator(".skeleton")).toHaveCount(0);
+    await page.unrouteAll({ behavior: "wait" });
+    await forget(page);
+  }
+});
+
 test("boss adds a machine and duplicate serials are rejected", async ({ page }) => {
   await signIn(page, "james@mechanicpro.test");
   await openPage(page, "Equipment");
@@ -143,10 +168,8 @@ test("invited customer joins with the code and signs in", async ({ page, context
   if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
   await page.getByRole("button", { name: "Done" }).click();
 
-  // A fresh visit as someone else: forget the signed-in user and reload on the sign-in page.
-  await page.evaluate(() => localStorage.clear());
-  await page.goto("/#/signin");
-  await page.reload();
+  // A fresh visit as someone else.
+  await forget(page);
   await page.getByRole("button", { name: "Have an invitation code?" }).click();
   await page.getByLabel("Invitation code").fill(code);
   await page.getByLabel("Full name").fill("Delta Industries");

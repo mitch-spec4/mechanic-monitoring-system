@@ -133,13 +133,14 @@ def send_invitation(invitation, inviter):
 
 def forget_sign_in(user):
     """Everything that lets someone in, or only matters while they can sign in: their notifications,
-    remembered offline changes, reset codes, two-step sign-in and remembered browsers."""
-    from app.models.notification import Notification
+    phones that get alerts, remembered offline changes, reset codes, two-step sign-in and remembered browsers."""
+    from app.models.notification import Notification, PushSubscription
     from app.models.security import PasswordReset
     from app.models.sync import ClientRequest
     from app.services import two_factor
 
     Notification.query.filter_by(user_id=user.id).delete()
+    PushSubscription.query.filter_by(user_id=user.id).delete()
     ClientRequest.query.filter_by(user_id=user.id).delete()
     PasswordReset.query.filter((PasswordReset.user_id == user.id) | (PasswordReset.created_by == user.id)).delete()
     two_factor.disable(user)

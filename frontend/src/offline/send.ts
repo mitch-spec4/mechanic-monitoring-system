@@ -108,11 +108,17 @@ async function call(env: SendEnv, item: QueueItem, method: string, path: string,
     });
   try {
     const response = await send();
-    if (response.status === 401 && (await env.refresh())) return await send();
-    return response;
+    if (response.status === 401 && (await env.refresh())) return await whole(await send());
+    return await whole(response);
   } catch {
     return "offline";
   }
+}
+
+/** Waits for all of a good answer. One cut off by a weak signal fails here, like no connection, so it's sent again. */
+async function whole(response: Response) {
+  if (response.ok) await response.clone().json();
+  return response;
 }
 
 async function get<T>(env: SendEnv, path: string): Promise<T | null> {

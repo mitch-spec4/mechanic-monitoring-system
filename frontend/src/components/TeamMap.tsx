@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
-import { TILE_ATTRIBUTION, TILE_URL } from "../lib/mapTiles";
+import { addMapPictures } from "../lib/mapTiles";
 import "leaflet/dist/leaflet.css";
 import { MapPin } from "lucide-react";
 import { teamLocations } from "../services/api";
@@ -64,12 +64,8 @@ export default function TeamMap({ onOpenJob }: { onOpenJob?: (id: number) => voi
 
   useEffect(() => {
     if (!holder.current) return;
-    // Free OpenStreetMap tiles for now; switch to a paid tile provider before launch.
     map.current = L.map(holder.current, { scrollWheelZoom: false }).setView([-1.29, 36.82], 11);
-    L.tileLayer(TILE_URL, {
-      maxZoom: 19,
-      attribution: TILE_ATTRIBUTION,
-    }).addTo(map.current);
+    addMapPictures(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     return () => {
       // Stop any zoom in flight first: Leaflet throws if a removed map finishes animating.

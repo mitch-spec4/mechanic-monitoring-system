@@ -1,5 +1,5 @@
 import { expect, test, type Request } from "@playwright/test";
-import { failOnPageErrors, finishSignIn, goTo, openPage, signIn } from "./helpers";
+import { failOnPageErrors, finishSignIn, forget, goTo, openPage, signIn } from "./helpers";
 
 // Each test puts back what it changes: the database is shared with the other spec files.
 test.describe.configure({ mode: "serial" });
@@ -34,10 +34,7 @@ test("a technician switches the whole app to Kiswahili in Settings", async ({ pa
   await expect(page.locator(".subPage .eyebrow")).toContainText("FUNDI");
 
   // The choice belongs to the account, so it follows the technician to a fresh browser.
-  await page.context().clearCookies();
-  await page.evaluate(() => localStorage.clear());
-  await page.goto("/#/signin");
-  await page.reload();
+  await forget(page);
   await expect(page.locator("h1")).toHaveText("Welcome back");
   await page.getByLabel("Email").fill("brian@mechanicpro.test");
   await page.getByLabel("Password").fill("password");

@@ -169,14 +169,14 @@ Optional, off by default. Each company enters its own Safaricom Daraja details u
 
 ## Maps
 
-The maps (the team map, the pin pickers, the route plan) draw their pictures from a **tile server** that the visitor's browser asks directly. The default is OpenStreetMap's own server. That is fine for development and demos, but its usage policy rules out a busy production site, so **before the live site, choose a tile provider whose terms cover your use** (some are free up to a quota, some are paid) and set, as build settings:
+The maps (the team map, the pin pickers, the route plan) come from [OpenFreeMap](https://openfreemap.org), which the visitor's browser asks directly. It is free, needs no key or account, and allows business use. It makes no promise to stay up and can stop without notice; the pins still show without it, and so they do in a browser that can't draw it (no WebGL 2). To use a provider with a guarantee instead, set these build settings to its picture (raster) tiles:
 
 | Setting | What |
 | --- | --- |
 | `VITE_MAP_TILE_URL` | The provider's tile address, like `https://<provider>/{z}/{x}/{y}.png?key=<key>` |
 | `VITE_MAP_ATTRIBUTION` | The credit the provider asks for (HTML allowed), shown on the map |
 
-Empty means OpenStreetMap's own server. These are **build** settings (the Docker image and `npm run build` read them), so after changing them, redeploy. On Render they are the app's environment variables of the same names. They end up in the page for anyone to read, so use a key the provider lets you restrict to your own address. The page's content policy lets maps load from any `https` address.
+Empty means OpenFreeMap. These are **build** settings (the Docker image and `npm run build` read them), so after changing them, redeploy. On Render they are the app's environment variables of the same names. They end up in the page for anyone to read, so use a key the provider lets you restrict to your own address. The page's content policy lets maps load from any `https` address.
 
 Drive times are a separate service (OpenRouteService, above) with its own budgets: `ROUTING_COMPANY_LIMIT` and `ROUTING_SITE_LIMIT` (see Environment variables). At most 25 stops are sent in one call; a longer day, or a spent budget, gets straight-line estimates.
 
@@ -752,6 +752,14 @@ Technicians can do their whole day with no signal; managers' and customers' scre
 
 To try it on a computer: `npm run build && npm run preview` (with the backend running), open http://localhost:4173 in Chrome, sign in as a technician, then turn the network off in DevTools (Network → Offline) and keep working. The development server (`npm run dev`) has offline mode too, but no service worker, so it can't be reloaded while offline.
 
+### Job alerts on phones
+
+A technician turns them on, per phone: the card on their home screen, or **Settings → Job alerts**. The phone then shows an alert for a new or cancelled job, being added to or taken off a crew, and a planned route, even with the app closed. Nothing to set up and nothing to pay: the browser makers (Google, Apple, Mozilla, Microsoft) deliver them, and the site's key is made from `SECRET_KEY`.
+
+- **iPhone:** iOS 16.4 or later, and only in the app added to the Home Screen.
+- **They stop** when the technician turns them off, signs out, or is removed, or when someone who isn't a technician signs in on that phone. A password change made elsewhere stops them until the technician opens the app and signs in again.
+- **Not guaranteed:** a phone that is off for more than 24 hours misses the alert, and some phones hold alerts back to save battery. The app's own notifications always have it.
+
 ## Deploying
 
 The app ships as one Docker image (`Dockerfile`): the web app is built into it and Flask serves it on the same site as the API, so the secure session cookies work without any extra setup. Gunicorn runs it (`backend/gunicorn.conf.py`). The image runs on any host that runs containers. The repository includes a ready setup for one of them: [Render](https://render.com).
@@ -820,6 +828,20 @@ To switch to production, on the **mechanicpro-settings** group (or the service's
 
 `SECRET_KEY` also encrypts the two-step sign-in keys: never change it once people have set up their phones (Render keeps the generated value; don't regenerate it).
 
+### How many people it can carry
+
+Measured on 26 December 2026 on a local copy, with processor and memory capped to Render's plan sizes: 20 companies, 30,000 jobs, and each person's screen refreshing on the app's own timers (30 and 60 seconds). These are read requests only: no photo uploads, no phones on slow networks, and Render's processors may be slower or faster. Treat them as a guide, not a promise.
+
+| App | Database | `WEB_CONCURRENCY` | People with the app open at once | Half of answers within | 95% within |
+| --- | --- | --- | --- | --- | --- |
+| 0.5 CPU, 512 MB (the blueprint) | 0.1 CPU, 256 MB (the blueprint) | 2 | **100** | 0.02 s | 0.5 s |
+| The same | The same | 2 | 200 | 0.3 s | 1.1 s |
+| The same | The same | 2 | 300: **too many** | 4 s | 11 s |
+| 1 CPU, 2 GB | 0.5 CPU, 1 GB | 4 | **500** | 0.03 s | 0.3 s |
+| 2 CPU, 4 GB | 1 CPU, 4 GB | 6 | **1,000** | 0.02 s | 0.15 s |
+
+The blueprint's sizes are enough for a pilot. The database runs out first: when screens turn slow, look at its CPU on Render, and move the app and the database up together. More than one copy of the app needs `STORAGE_BACKEND=s3` first (a Render service with a disk can't have two).
+
 ### Rolling back
 
 On the app's **Events**, pick an earlier deploy and **Rollback**. Migrations are not undone: they're written to work with the version before them (new columns are optional), so going back one version is safe. To undo a migration itself, run `flask --app run.py db downgrade` from the service's **Shell** first.
@@ -866,6 +888,6 @@ Locally, with Postgres: `python scripts/backup.py` writes a copy to `backend/bac
 
 - Never run `seed.py` in production. The demo company for **Try the demo** is created by the app itself, a fresh copy for each visitor, and the daily run deletes copies after 24 hours.
 - Replace the placeholder `backend/legal/privacy.md` and `backend/legal/terms.md` with your own, reviewed text.
-- Map tiles come from the free OpenStreetMap servers, which are not meant for heavy commercial use. Switch to a paid tile provider before launch.
+- The maps come from OpenFreeMap: free, business use allowed, no promise to stay up (see [Maps](#maps)).
 - Move uploads to a bucket (`STORAGE_BACKEND=s3`, see [File storage](#file-storage)) before running more than one copy of the app.
 - Never commit `.env` files; set the variables in your host's settings.

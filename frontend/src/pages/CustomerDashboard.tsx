@@ -9,6 +9,7 @@ import { PRIORITIES, statusClass } from "../lib/labels";
 import { usePolling } from "../lib/usePolling";
 import { mark, t } from "../i18n";
 import Field from "../components/Field";
+import { Loading } from "../components/States";
 import type { BookableService, Job, Machine, Review, ServiceRecord, ServiceRequest } from "../services/types";
 
 // The request form, or the review form for one service visit.
@@ -32,6 +33,7 @@ export default function CustomerDashboard({ u, onOpenJob, onOpenRequest, onOpenM
   const [reviewList, setReviewList] = useState<Review[]>([]);
   const [requestList, setRequestList] = useState<ServiceRequest[]>([]);
   const [modal, setModalState] = useState<ModalState>(null);
+  const [loaded, setLoaded] = useState(false);
   const [formError, setFormError] = useState("");
   const load = () =>
     Promise.all([jobs(), machines(), services(), reviews(), requests()])
@@ -42,7 +44,8 @@ export default function CustomerDashboard({ u, onOpenJob, onOpenRequest, onOpenM
         setReviewList(d.reviews);
         setRequestList(e.requests);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoaded(true));
   usePolling(load, 60000);
   const setModal = (value: ModalState) => {
     setFormError("");
@@ -71,7 +74,7 @@ export default function CustomerDashboard({ u, onOpenJob, onOpenRequest, onOpenM
   return (
     <>
       <Header u={u} />
-      <main className="page">
+      <main className="page" aria-busy={!loaded}>
         <div className="welcome">
           <div>
             <h1>{t("Welcome, {name}.", { name: u.name.split(" ")[0] })}</h1>
@@ -86,6 +89,7 @@ export default function CustomerDashboard({ u, onOpenJob, onOpenRequest, onOpenM
             </button>
           </div>
         </div>
+        {!loaded && <Loading />}
         <div className="stats">
           <div className="stat">
             <Wrench />

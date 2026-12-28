@@ -16,6 +16,7 @@ from app.models.invoicing import Invoice, InvoicePayment, Quote
 from app.models.job import Job
 from app.models.user import User
 from app.services import audit, invoicing, mpesa
+from app.services.equipment import company_today
 from app.services.notifications import notify, notify_bosses
 from app.utils.auth import current_user, limited, require_permission, roles
 from app.utils.pages import listing, only
@@ -24,8 +25,9 @@ from app.utils.validation import ValidationError, choice, integer, iso_date, jso
 bp = Blueprint("invoicing", __name__)
 
 
-def today():
-    return utcnow().date()
+def today(company_id):
+    """Today where the company is (a payment at 1 a.m. in Nairobi belongs to that day, not UTC's)."""
+    return company_today(db.session.get(Company, company_id))
 
 
 def not_found():
@@ -133,7 +135,7 @@ def quote_out(quote, company=None):
         "id": quote.id,
         "number": quote.number,
         "status": quote.status,
-        "display_status": invoicing.quote_display_status(quote, today()),
+        "display_status": invoicing.quote_display_status(quote, today(quote.company_id)),
         "customer_id": quote.customer_id,
         "customer_name": invoicing.customer_name(quote.customer_id),
         "job_id": quote.job_id,
@@ -242,7 +244,7 @@ def decide_quote(quote_id):
     quote = load(Quote, quote_id, user, customer_sees=QUOTE_VISIBLE)
     if quote.status != "Sent":
         raise ValidationError(_("This quote has already been answered."), 409)
-    if invoicing.quote_display_status(quote, today()) == "Expired":
+    if invoicing.quote_display_status(quote, today(quote.company_id)) == "Expired":
         raise ValidationError(_("This quote has expired. Ask for a new one."), 410)
     data = json_body()
     decision = choice(data, "decision", ("approve", "reject"), "Decision")
@@ -304,7 +306,7 @@ def invoice_out(invoice, company=None, paid=None):
         "id": invoice.id,
         "number": invoice.number,
         "status": invoice.status,
-        "payment_status": invoicing.payment_status(invoice, paid, today()),
+        "payment_status": invoicing.payment_status(invoice, paid, today(invoice.company_id)),
         "customer_id": invoice.customer_id,
         "customer_name": invoicing.customer_name(invoice.customer_id),
         "job_id": invoice.job_id,
@@ -481,8 +483,8 @@ def record_payment(invoice_id):
     # The same receipt number (an M-Pesa code, a bank slip) can't be entered twice on one invoice.
     if reference and InvoicePayment.query.filter_by(invoice_id=invoice.id, reference=reference, kind="payment").first():
         raise ValidationError(_("This reference was already recorded."), 409)
-    paid_on = iso_date(data, "paid_on", "Date") or today()
-    if paid_on > today():
+    paid_on = iso_date(data, "paid_on", "Date") or today(invoice.company_id)
+    if paid_on > today(invoice.company_id):
         raise ValidationError(_("The date can't be in the future"))
     payment = InvoicePayment(company_id=invoice.company_id, invoice_id=invoice.id, amount_cents=cents, method=method, reference=reference, paid_on=paid_on, note=text(data, "note", N_("Note"), max_length=200), recorded_by=user.id, recorded_by_name=user.name)
     db.session.add(payment)
@@ -503,7 +505,7 @@ def reverse_payment(payment_id):
     if InvoicePayment.query.filter_by(reverses_id=payment.id).first():
         raise ValidationError(_("This payment was already reversed."), 409)
     reason = text(json_body(), "reason", N_("Reason"), required=True, max_length=200)
-    db.session.add(InvoicePayment(company_id=payment.company_id, invoice_id=payment.invoice_id, amount_cents=payment.amount_cents, kind="reversal", reverses_id=payment.id, method=payment.method, reference=payment.reference, paid_on=today(), note=reason, recorded_by=user.id, recorded_by_name=user.name))
+    db.session.add(InvoicePayment(company_id=payment.company_id, invoice_id=payment.invoice_id, amount_cents=payment.amount_cents, kind="reversal", reverses_id=payment.id, method=payment.method, reference=payment.reference, paid_on=today(payment.company_id), note=reason, recorded_by=user.id, recorded_by_name=user.name))
     audit.record("payment_reversed", user=user, detail=f"{payment.invoice_id} {payment.amount_cents}")
     db.session.commit()
     return jsonify(invoice=invoice_out(db.session.get(Invoice, payment.invoice_id)))
