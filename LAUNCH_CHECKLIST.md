@@ -27,7 +27,7 @@ Everything to do before MechanicPro takes real customers. The steps are in [SETU
 
 ## Legal and data
 
-- [ ] `backend/legal/privacy.md` and `backend/legal/terms.md` replaced with your own text, reviewed by a lawyer, with the `Version:` line at the top changed, so people who signed up earlier are asked to agree to the new text.
+- [ ] Every [square bracket] in `backend/legal/privacy.md`, `backend/legal/terms.md` and `LICENSE` filled in, the text reviewed by a lawyer, the draft notice removed and the `Version:` line at the top changed. The app doesn't ask people who signed up earlier to agree again, so do this before the first customer.
 - [ ] You know how you'll answer a request to export or delete a company's data (the app does both, under **Settings**: **Export your data** and **Delete your company**).
 - [ ] Registered with the Office of the Data Protection Commissioner, if the Kenya Data Protection Act requires it for your business (it does for most businesses handling customers' personal data at scale; check with the lawyer).
 
