@@ -1,6 +1,6 @@
 -r requirements.txt
-pytest==9.0.3
+pytest==9.2.0
 # Runs the tests in parallel: pytest -n auto (each test has its own SQLite database).
-pytest-xdist==3.8.0
-moto[s3]==5.2.4
+pytest-xdist==3.9.0
+moto[s3]==5.2.7
 requests==2.34.2
